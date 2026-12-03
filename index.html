@@ -1,1 +1,42 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Baubegleiter</title><p>Messbox 13.10.26 – Baubegleiter – wird gebaut</p></html>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="Bauanleitung, Teileliste und Messkarten für die Messbox 13.10.26 – Testreihe von AI-Photoguard.">
+<title>Messbox Baubegleiter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css">
+<script>try{var t=localStorage.getItem('mb-bb-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="Hauptmenü">
+    <div class="marke">
+      <span class="marke-zeichen" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><rect x="3" y="7" width="26" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h26" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="19.5" r="3.4" fill="var(--akzent)"/></svg>
+      </span>
+      <span class="marke-text"><b>Messbox 13.10.26</b><small>Baubegleiter · Testreihe</small></span>
+    </div>
+    <a href="#uebersicht" data-ziel="uebersicht"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Übersicht</span></a>
+    <a href="#teile" data-ziel="teile"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Teile</span></a>
+    <a href="#masse" data-ziel="masse"><svg viewBox="0 0 24 24"><path d="M3 15 15 3l6 6L9 21zM7 11l2 2M10 8l2 2M13 5l2 2"/></svg><span>Maße</span><i class="zahl" id="nav-masse"></i></a>
+    <a href="#bauen" data-ziel="bauen"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Bauen</span></a>
+    <a href="#werkzeug" data-ziel="werkzeug"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM8 7V5h8v2M3 12h18"/></svg><span>Werkzeug</span></a>
+    <a href="#notizen" data-ziel="notizen"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg><span>Notizen</span></a>
+    <a href="#sichern" data-ziel="sichern"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span>Sichern</span></a>
+    <div class="nav-fuss">
+      <button class="knopf-leise" id="thema" type="button" aria-label="Hell oder dunkel umschalten">◐ Hell / Dunkel</button>
+      <p>AI-Photoguard – Testreihe.<br>Offizielle Version bleibt die Messbox v4.1.</p>
+    </div>
+  </nav>
+  <main id="inhalt" tabindex="-1"></main>
+</div>
+<div class="gespeichert" id="gespeichert" aria-live="polite">gespeichert ✓</div>
+<script src="assets/js/daten.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
