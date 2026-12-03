@@ -298,7 +298,7 @@
     const P = D.druck, jetzt = P.teile.filter(t => t.status === 'jetzt'), masse = P.teile.filter(t => t.status === 'masse'), wartet = P.teile.filter(t => t.status === 'wartet');
     const dl = (pfad, text, kb, zweit) => `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(pfad)}" download>${text}<span class="mono zahl-leise">${kb} KB</span></a>`;
     const teilZ = t => {
-      const offen = t.masse.filter(id => !hatWert(MASS[id]));
+      const offen = t.masse.filter(id => !hatWert(MASS[id])).sort(natur);
       const z = t.status === 'masse' ? (offen.length ? 'gesperrt' : 'neu') : t.status;
       return `<div class="druckteil">
         <div class="t-nr">${gr(TEIL[t.nr])}<a class="mono" href="#teil-${encodeURIComponent(t.nr)}">${esc(t.nr)}</a></div>
@@ -311,7 +311,7 @@
           ${t.schritt ? `<a class="detail" href="#schritt-${t.schritt}">Schritt ${t.schritt} →</a>` : ''}
         </div></div>`;
     };
-    const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id]));
+    const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id])).sort(natur);
     return `
       <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon · Stand ${esc(P.stand)}</p><h1>Druckdateien</h1>
         <p class="unter">${P.platten.length} fertige Druckplatten und ${jetzt.length} einzelne Teile kannst du sofort drucken. ${masse.length} Teile brauchen erst noch Maße – sie bekommen neue Dateien, sobald Claude sie neu berechnet hat.</p></div>
