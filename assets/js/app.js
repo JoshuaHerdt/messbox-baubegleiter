@@ -1,22 +1,38 @@
-/* Messbox Baubegleiter – alles läuft im Browser, gespeichert wird in localStorage (nur auf diesem Gerät). */
+/* Messbox Baubegleiter – läuft komplett im Browser; Fortschritt liegt in localStorage (nur auf diesem Gerät). */
 (function () {
   'use strict';
   const D = window.DATEN;
   const SCHLUESSEL = 'mb-bb-v1';
   const $ = (q, el) => (el || document).querySelector(q);
+  const $$ = (q, el) => [...(el || document).querySelectorAll(q)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const zahlDe = x => (x == null || x === '') ? '' : String(Math.round(x * 100) / 100).replace('.', ',');
+  const zahlDe = x => (x == null || x === '' || isNaN(x)) ? '' : String(Math.round(x * 100) / 100).replace('.', ',');
   const TEIL = Object.fromEntries(D.teile.map(t => [t.nr, t]));
   const MASS = Object.fromEntries(D.masse.map(m => [m.id, m]));
   const GRUPPE = Object.fromEntries(D.gruppen.map(g => [g.k, g.name]));
+  const GRUPPEN_TEXT = {
+    A: 'Vor dem Druck des Lichtkopfs und dem Fräsen des Deckels', B: 'Sensorclip, BME280-Halter und Kabelweg',
+    C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen'
+  };
+  const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
 
   // ---------------------------------------------------------------- Speicher
   const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, notizen: '', bestueckt: false, letzter: 1 });
+  const istObj = o => o && typeof o === 'object' && !Array.isArray(o);
+  function bereinigen(s) {
+    const z = leer();
+    if (!istObj(s)) return z;
+    for (const k of ['vorhanden', 'fertig', 'hg', 'masse']) if (istObj(s[k])) z[k] = s[k];
+    if (typeof s.notizen === 'string') z.notizen = s.notizen;
+    z.bestueckt = s.bestueckt === true;
+    if (Number.isInteger(s.letzter)) z.letzter = s.letzter;
+    return z;
+  }
   let Z = leer();
-  try { const s = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null'); if (s && typeof s === 'object') Z = Object.assign(leer(), s); } catch (e) { /* ohne Speicher weiter */ }
+  try { Z = bereinigen(JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null')); } catch (e) { /* ohne Speicher weiter */ }
   let zeitGesp;
   function speichern() {
-    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { return; }
+    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { navZahlen(); return; }
     const el = $('#gespeichert'); el.classList.add('zeigen');
     clearTimeout(zeitGesp); zeitGesp = setTimeout(() => el.classList.remove('zeigen'), 1200);
     navZahlen();
@@ -25,10 +41,10 @@
   // ---------------------------------------------------------------- Maße
   function lies(text) {
     if (text == null) return null;
-    const t = String(text).trim().replace(',', '.');
+    const t = String(text).trim().replace(/\s/g, '').replace(',', '.');
     if (t === '') return null;
-    const n = Number(t);
-    return isFinite(n) ? n : NaN;
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+    return Number(t);
   }
   function wert(m) {                      // eingetragener Wert, sonst Wert vom 22.09.
     const e = Z.masse[m.id];
@@ -42,146 +58,166 @@
     if (isNaN(v)) return 'fehler';
     return Math.round(Math.abs(v - m.modell) * 100) / 100 <= m.tol ? 'wie' : 'ab';
   }
-  const STATUS_TEXT = { offen: 'offen', wie: 'wie angenommen', ab: 'weicht ab – Claude passt an', fehler: 'keine Zahl' };
+  const STATUS_TEXT = { offen: 'offen', wie: 'wie angenommen', ab: 'weicht ab – Claude passt an', fehler: 'keine gültige Zahl' };
   const STATUS_KL = { offen: '', wie: 'gut', ab: 'warn', fehler: 'stopp' };
   const hatWert = m => { const w = wert(m).v; return w != null && !isNaN(w); };
-  window.__mbStatus = status;            // für die Prüfung
+  window.__mbStatus = status; window.__mbLies = lies;
 
   // ---------------------------------------------------------------- Schritte
   function zustand(s) {
     if (s.abschnitt === 'loeten' && Z.bestueckt) return 'uebersprungen';
     if (Z.fertig[s.nr]) return 'fertig';
-    if (s.masse.length) {
-      const fehlt = s.masse.filter(id => !hatWert(MASS[id]));
-      if (fehlt.length) return 'gesperrt';
-      return 'neu';
-    }
+    if (s.masse.length) return s.masse.some(id => !hatWert(MASS[id])) ? 'gesperrt' : 'neu';
     if (s.wartet) return 'wartet';
     return 'offen';
   }
   const erledigt = s => ['fertig', 'uebersprungen'].includes(zustand(s));
-  function fortschritt(liste) { const n = liste.length; const f = liste.filter(erledigt).length; return { n, f, p: n ? Math.round(100 * f / n) : 0 }; }
-  function naechster() { return D.schritte.find(s => !erledigt(s) && zustand(s) !== 'gesperrt') || D.schritte.find(s => !erledigt(s)); }
+  function fortschritt(liste) { const n = liste.length, f = liste.filter(erledigt).length; return { n, f, p: n ? Math.round(100 * f / n) : 0 }; }
+  function naechster() { return D.schritte.find(s => !erledigt(s) && ['offen', 'wartet'].includes(zustand(s))) || D.schritte.find(s => !erledigt(s)); }
+  const PUNKT = { fertig: ['fertig', '✓'], uebersprungen: ['fertig', '✓'], gesperrt: ['gesperrt', ''], neu: ['neu', ''], wartet: ['wartet', ''], offen: ['', ''] };
+  const ZUSTAND_PILLE = {
+    gesperrt: '<span class="pille stopp">gesperrt</span>', neu: '<span class="pille warn">neu berechnen</span>',
+    wartet: '<span class="pille warn">wartet</span>', uebersprungen: '<span class="pille">übersprungen</span>', fertig: '', offen: ''
+  };
 
-  // ---------------------------------------------------------------- kleine Bausteine
-  const gr = t => `<span class="marke-gr g-${t.gruppe}" title="${esc(GRUPPE[t.gruppe])}">${t.gruppe === 'GDE' ? t.nr[0] : t.gruppe}</span>`;
-  const teilLink = nr => { const t = TEIL[nr]; return `<a class="teilchip" href="#teil-${encodeURIComponent(nr)}">${gr(t)}<span><b class="mono">${esc(nr)}</b> ${esc(t.name)}</span></a>`; };
+  // ---------------------------------------------------------------- Bausteine
+  const grKurz = t => t.gruppe === 'GDE' ? t.nr[0] : t.gruppe;
+  const gr = t => `<span class="marke-gr g-${t.gruppe}" title="${esc(GRUPPE[t.gruppe])}">${grKurz(t)}</span>`;
+  const teilLink = nr => { const t = TEIL[nr]; return t ? `<a class="teilchip" href="#teil-${encodeURIComponent(nr)}">${gr(t)}<span><b class="mono">${esc(nr)}</b> ${esc(t.name)}</span></a>` : ''; };
   const bild = (k, alt) => { const b = D.bilder[k]; return b ? `<img src="bilder/${k}.webp" width="${b.w}" height="${b.h}" alt="${esc(alt || '')}" loading="lazy" decoding="async">` : ''; };
-  const balken = p => `<div class="balken" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
-  function fehlendeMasseVon(nr) { return D.masse.filter(m => m.teile.includes(nr) && !hatWert(m)); }
-  function navZahlen() {
-    const offen = D.masse.filter(m => m.blockiert && !hatWert(m)).length;
-    $('#nav-masse').textContent = offen || '';
-  }
+  const balken = (p, klein) => `<div class="balken${klein ? ' klein' : ''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+  const punkt = (s, z) => { const [k, t] = PUNKT[z]; return `<span class="punkt ${k}" aria-hidden="true">${t || s.nr}</span>`; };
+  const fehlendeMasseVon = nr => D.masse.filter(m => m.teile.includes(nr) && !hatWert(m));
+  function navZahlen() { $('#nav-masse').textContent = D.masse.filter(m => m.blockiert && !hatWert(m)).length || ''; }
+  const NEUBAU = (() => { const m = new Map(); D.schritte.forEach(s => s.neubau.forEach(t => { if (!m.has(t)) m.set(t, []); m.get(t).push(s.nr); })); return [...m]; })();
 
   // ---------------------------------------------------------------- Ansichten
   const V = {};
 
   V.uebersicht = () => {
-    const g = fortschritt(D.schritte);
-    const n = naechster();
-    const offen = D.masse.filter(m => !hatWert(m));
-    const offenBlk = offen.filter(m => m.blockiert);
-    const gesperrt = D.schritte.filter(s => zustand(s) === 'gesperrt');
-    const neu = D.schritte.filter(s => zustand(s) === 'neu');
-    const r = 64, u = 2 * Math.PI * r;
+    const g = fortschritt(D.schritte), n = naechster();
+    const offen = D.masse.filter(m => !hatWert(m)), offenBlk = offen.filter(m => m.blockiert);
+    const gesperrt = D.schritte.filter(s => zustand(s) === 'gesperrt'), neu = D.schritte.filter(s => zustand(s) === 'neu');
+    const r = 62, u = 2 * Math.PI * r;
     return `
-      <div class="kopf"><div><h1>Messbox 13.10.26 bauen</h1><p>Testreihe von AI-Photoguard · Stand ${esc(D.stand)} · offiziell bleibt die Messbox v4.1</p></div></div>
-      <section class="karte aktiv held">
-        <div class="ring" aria-label="Gesamtfortschritt ${g.p} Prozent">
-          <svg viewBox="0 0 150 150" width="150" height="150"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--flaeche-2)" stroke-width="12"/>
-          <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--akzent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${u}" stroke-dashoffset="${u * (1 - g.p / 100)}" style="transition:stroke-dashoffset .2s"/></svg>
-          <div class="ring-wert"><span>${g.p} %</span><small>${g.f} von ${g.n} Schritten</small></div>
+      <header class="seitenkopf"><p class="oberzeile">Testreihe · Stand ${esc(D.stand)}</p><h1>Messbox 13.10.26 bauen</h1>
+        <p class="unter">Schritt für Schritt von den Einzelteilen bis zum Endtest. Offiziell bleibt die Messbox v4.1.</p></header>
+      <section class="karte held">
+        <div class="ring" role="img" aria-label="Gesamtfortschritt ${g.p} Prozent">
+          <svg viewBox="0 0 150 150" width="140" height="140"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--flaeche-2)" stroke-width="11"/>
+          <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--akzent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${u}" stroke-dashoffset="${u * (1 - g.p / 100)}"/></svg>
+          <div class="ring-wert"><span>${g.p}<small>%</small></span><em>${g.f} / ${g.n} Schritte</em></div>
         </div>
-        <div>
-          ${n ? `<p class="klein-titel">Als Nächstes</p><h2>Schritt ${n.nr}: ${esc(n.titel)}</h2>
-          <a class="knopf gross" href="#schritt-${n.nr}">Weiter bei Schritt ${n.nr} →</a>` : '<h2>Alles erledigt</h2>'}
+        <div class="held-text">
+          ${n ? `<p class="klein-titel">Als Nächstes</p><h2><span class="mono akz">${n.nr}</span> ${esc(n.titel)}</h2>
+            <p class="detail">${esc(D.abschnitte.find(a => a.id === n.abschnitt).titel)}</p>
+            <a class="knopf gross" href="#schritt-${n.nr}">Weiter bei Schritt ${n.nr} →</a>` : '<h2>Alles erledigt</h2>'}
         </div>
       </section>
-      <div class="raster" style="margin-top:12px">
-        <a class="karte" href="#masse" style="text-decoration:none;color:inherit">
-          <div class="kennzahl">${offen.length}</div><p>Maße offen – davon <b>${offenBlk.length}</b> blockieren einen Bauschritt</p></a>
-        <a class="karte" href="#bauen" style="text-decoration:none;color:inherit">
-          <div class="kennzahl">${gesperrt.length}</div><p>Schritte gesperrt (warten auf Maße)</p></a>
-        <a class="karte" href="#teile" style="text-decoration:none;color:inherit">
-          <div class="kennzahl">${Object.values(Z.vorhanden).filter(Boolean).length}<span style="font-size:1rem;color:var(--text-2)"> / ${D.teile.length}</span></div><p>Teile als „vorhanden“ abgehakt</p></a>
+      <div class="kennzahlen">
+        <a class="kennkarte" href="#masse"><b>${offen.length}</b><span>Maße offen</span><em>${offenBlk.length} blockieren einen Schritt</em></a>
+        <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
+        <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
-      <section class="karte" style="margin-top:12px"><h2>Bauabschnitte</h2>
-        ${D.abschnitte.map(a => { const l = D.schritte.filter(s => s.abschnitt === a.id); const f = fortschritt(l); const erst = l.find(s => !erledigt(s)) || l[0];
-          return `<a class="abschnitt" href="#schritt-${erst.nr}" style="display:block;padding:10px 0;border-top:1px solid var(--linie)"><div class="abschnitt-kopf"><b>${esc(a.titel)}</b><span>${f.f}/${f.n}</span></div>${balken(f.p)}</a>`; }).join('')}
-      </section>
-      ${gesperrt.length || neu.length ? `<section class="karte"><h2>Gesperrt auf einen Blick</h2><ul class="liste-einfach">
-        ${gesperrt.map(s => `<li><span class="punkt gesperrt">${s.nr}</span><a href="#schritt-${s.nr}">${esc(s.titel)}</a><span class="pille stopp">erst Maß ${esc(s.masse.filter(id => !hatWert(MASS[id]))[0])}</span></li>`).join('')}
-        ${neu.map(s => `<li><span class="punkt neu">${s.nr}</span><a href="#schritt-${s.nr}">${esc(s.titel)}</a><span class="pille warn">Maße da – Claude rechnet neu</span></li>`).join('')}
-      </ul></section>` : ''}`;
+      <div class="zwei-spalten">
+        <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
+          ${D.abschnitte.map((a, i) => { const l = D.schritte.filter(s => s.abschnitt === a.id), f = fortschritt(l), erst = l.find(s => !erledigt(s)) || l[0];
+            const sperr = l.filter(s => ['gesperrt', 'neu'].includes(zustand(s))).length;
+            return `<li><a href="#schritt-${erst.nr}"><span class="phase-nr${f.p === 100 ? ' fertig' : ''}">${f.p === 100 ? '✓' : i + 1}</span>
+              <span class="phase-text"><b>${esc(a.titel)}</b><span class="detail">${f.f} von ${f.n}${sperr ? ` · ${sperr} warten` : ''}</span>${balken(f.p, true)}</span></a></li>`; }).join('')}
+        </ol></section>
+        <div>
+          ${NEUBAU.length ? `<section class="karte rand-akz"><h2>Kommt mit dem Neubau</h2>
+            <p class="detail" style="margin-top:-4px">Konstruktionspunkte aus der Prüfung vom 18.10. Die betroffenen Teile werden erst nach dem Messblatt neu berechnet – nicht nach den alten Dateien bauen.</p>
+            <ul class="liste-einfach">${NEUBAU.map(([t, nrs]) => `<li><span>${esc(t)}<span class="detail"> → Schritt ${nrs.map(x => `<a href="#schritt-${x}">${x}</a>`).join(', ')}</span></span></li>`).join('')}</ul></section>` : ''}
+          ${gesperrt.length ? `<section class="karte"><h2>Gesperrt</h2><ul class="liste-einfach">
+            ${gesperrt.map(s => `<li>${punkt(s, 'gesperrt')}<a href="#schritt-${s.nr}">${esc(s.titel)}</a><a class="pille stopp" href="#mass-${s.masse.find(id => !hatWert(MASS[id]))}">Maß ${esc(s.masse.find(id => !hatWert(MASS[id])))}</a></li>`).join('')}</ul></section>` : ''}
+        </div>
+      </div>`;
   };
 
-  let teilFilter = { q: '', g: 'alle', hervor: null };
+  let teilFilter = { q: '', g: 'alle', fehlt: false, hervor: null };
+  const ORDNUNG = D.gruppen.map(g => g.k);
   V.teile = () => {
     const chips = [['alle', 'Alle']].concat(D.gruppen.map(g => [g.k, g.name]));
     return `
-      <div class="kopf"><div><h1>Teileliste</h1><p>${D.teile.length} Teile · Haken = „vorhanden“</p></div></div>
-      <div class="werkzeugleiste"><input class="suche" id="suche" type="search" placeholder="Suchen: Nummer, Name, Maß …" value="${esc(teilFilter.q)}" aria-label="Teile suchen"></div>
-      <div class="chips" role="group" aria-label="Gruppe">${chips.map(([k, n]) => `<button class="chip" type="button" data-g="${k}" aria-pressed="${teilFilter.g === k}">${k !== 'alle' ? `<span class="marke-gr g-${k}">${k === 'GDE' ? 'G/D/E' : k}</span>` : ''}${esc(n)} <span class="mono" style="opacity:.7">${k === 'alle' ? D.teile.length : D.teile.filter(t => t.gruppe === k).length}</span></button>`).join('')}</div>
-      <div class="teile-tabelle" id="teile-liste"></div>`;
+      <header class="seitenkopf"><h1>Teileliste</h1><p class="unter">${D.teile.length} Teile aus Fusion-Modell, Stückliste, Kabelplan und Platinen-Stückliste. Haken = vorhanden.</p></header>
+      <div class="werkzeugleiste">
+        <input class="suche" id="suche" type="search" placeholder="Suchen: Nummer, Name, Maß …" value="${esc(teilFilter.q)}" aria-label="Teile suchen">
+        <label class="haken schalter"><input type="checkbox" id="nur-fehlt" ${teilFilter.fehlt ? 'checked' : ''}><span>nur fehlende</span></label>
+      </div>
+      <div class="chips" role="group" aria-label="Gruppe">${chips.map(([k, n]) => `<button class="chip" type="button" data-g="${k}" aria-pressed="${teilFilter.g === k}">${k !== 'alle' ? `<span class="marke-gr g-${k}">${k === 'GDE' ? 'G/D/E' : k}</span>` : ''}${esc(n)} <span class="mono zahl-leise">${k === 'alle' ? D.teile.length : D.teile.filter(t => t.gruppe === k).length}</span></button>`).join('')}</div>
+      <div id="teile-liste"></div>`;
   };
+  function teilZeile(t) {
+    const fehlt = fehlendeMasseVon(t.nr);
+    return `<div class="teil${teilFilter.hervor === t.nr ? ' hervor' : ''}" id="t-${esc(t.nr)}">
+      <div class="t-nr">${gr(t)}<span class="mono">${esc(t.nr)}</span></div>
+      <div class="t-name"><b>${esc(t.name)}</b>${t.mass ? `<span class="mono detail">${esc(t.mass)}</span>` : ''}
+        ${t.hinweis ? `<span class="detail warnfarbe">${esc(t.hinweis)}</span>` : ''}
+        <span class="t-quelle">Quelle: ${esc(t.quelle)}</span></div>
+      <div class="t-menge mono">${t.menge}×</div>
+      <div class="t-status">${t.druck ? `<span class="pille ${t.druck.startsWith('sicher') ? 'gut' : 'warn'}">${esc(t.druck)}</span>` : ''}
+        ${t.status ? `<span class="pille akz">${esc(t.status)}</span>` : ''}
+        ${fehlt.map(m => `<a class="pille stopp" href="#mass-${m.id}">Maß fehlt: ${esc(m.id)}</a>`).join('')}</div>
+      <div class="t-schritte">${t.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(' ')}</div>
+      <label class="haken t-haken"><input type="checkbox" data-teil="${esc(t.nr)}" ${Z.vorhanden[t.nr] ? 'checked' : ''} aria-label="${esc(t.nr)} vorhanden"></label>
+    </div>`;
+  }
   function teileListe() {
     const q = teilFilter.q.trim().toLowerCase();
-    const liste = D.teile.filter(t => (teilFilter.g === 'alle' || t.gruppe === teilFilter.g) &&
-      (!q || [t.nr, t.name, t.mass, t.quelle, t.druck].join(' ').toLowerCase().includes(q)));
+    const liste = D.teile.filter(t => (teilFilter.g === 'alle' || t.gruppe === teilFilter.g) && (!teilFilter.fehlt || !Z.vorhanden[t.nr]) &&
+      (!q || [t.nr, t.name, t.mass, t.quelle, t.druck, t.status].join(' ').toLowerCase().includes(q)));
     const el = $('#teile-liste');
-    if (!liste.length) { el.innerHTML = '<p class="leer">Kein Teil gefunden.</p>'; return; }
-    el.innerHTML = liste.map(t => {
-      const fehlt = fehlendeMasseVon(t.nr);
-      return `<div class="teil${teilFilter.hervor === t.nr ? ' hervor' : ''}" id="t-${esc(t.nr)}">
-        ${gr(t)}<div class="nr mono">${esc(t.nr)}</div>
-        <div class="koerper"><div class="name">${esc(t.name)} <span class="menge">× ${t.menge}</span></div>
-          ${t.mass ? `<div class="detail mono">${esc(t.mass)}</div>` : ''}
-          ${t.hinweis ? `<div class="detail" style="color:var(--warn)">${esc(t.hinweis)}</div>` : ''}
-          <div class="meta">
-            ${t.druck ? `<span class="pille ${t.druck.startsWith('sicher') ? 'gut' : 'warn'}">${esc(t.druck)}</span>` : ''}
-            ${t.status ? `<span class="pille akz">${esc(t.status)}</span>` : ''}
-            ${fehlt.map(m => `<a class="pille stopp" href="#mass-${m.id}">Maß fehlt: ${esc(m.id)}</a>`).join('')}
-            ${t.schritte.length ? `<span class="detail">gebraucht in Schritt ${t.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(', ')}</span>` : ''}
-          </div>
-          <div class="detail" style="font-size:.78rem">Quelle: ${esc(t.quelle)}</div>
-        </div>
-        <label class="haken"><input type="checkbox" data-teil="${esc(t.nr)}" ${Z.vorhanden[t.nr] ? 'checked' : ''}><span>da</span></label>
-      </div>`;
+    if (!liste.length) { el.innerHTML = '<p class="leer karte">Kein Teil gefunden.</p>'; return; }
+    el.innerHTML = ORDNUNG.map(k => {
+      const l = liste.filter(t => t.gruppe === k).sort((a, b) => natur(a.nr, b.nr)); if (!l.length) return '';
+      const da = l.filter(t => Z.vorhanden[t.nr]).length;
+      return `<section class="teilgruppe"><h2 class="gruppen-kopf"><span class="marke-gr g-${k}">${k === 'GDE' ? 'G/D/E' : k}</span>${esc(GRUPPE[k])}<span class="detail">${da} / ${l.length} vorhanden</span></h2>
+        <div class="teile-tabelle"><div class="teil kopfzeile" aria-hidden="true"><div>Nr.</div><div>Teil · Maß</div><div>Menge</div><div>Status</div><div>Schritt</div><div>da</div></div>
+        ${l.map(teilZeile).join('')}</div></section>`;
     }).join('');
   }
 
+  let massFilter = 'alle';
   V.masse = () => {
-    const alle = D.masse, mit = alle.filter(hatWert).length;
-    const blk = alle.filter(m => m.blockiert), spaeter = alle.filter(m => !m.blockiert);
+    const alle = D.masse, mit = alle.filter(hatWert).length, ab = alle.filter(m => status(m, wert(m).v) === 'ab').length;
     return `
-      <div class="kopf"><div><h1>Maße eintragen</h1><p><b id="masse-zaehler">${mit} von ${alle.length}</b> gemessen · Millimeter, Komma oder Punkt</p></div>
-        <a class="knopf zweit" href="#sichern">Maße für Claude kopieren</a></div>
-      ${balken(Math.round(100 * mit / alle.length))}
-      <p class="unterzeile" style="margin-top:12px">Status sofort nach der Regel aus dem Messblatt: leer = offen, Abweichung ≤ Toleranz = wie angenommen, sonst passt Claude das Teil an. Die Werte bleiben hier im Browser – in die Konstruktion übernimmt sie erst Claude.</p>
-      <section class="karte gegenprobe" id="gegenproben"></section>
-      <div class="gruppen-titel"><h2>Blockiert einen Bauschritt</h2><span class="pille stopp">${blk.filter(m => !hatWert(m)).length} offen</span></div>
-      ${blk.map(massKarte).join('')}
-      <div class="gruppen-titel"><h2>Später</h2><span class="pille">${spaeter.filter(m => !hatWert(m)).length} offen</span></div>
-      ${spaeter.map(massKarte).join('')}`;
+      <header class="seitenkopf"><h1>Maße eintragen</h1>
+        <p class="unter">Millimeter, Komma oder Punkt. Status nach der Regel aus dem Messblatt: leer = offen, Abweichung ≤ Toleranz = wie angenommen, sonst passt Claude das Teil an. Die Werte bleiben in diesem Browser – in die Konstruktion übernimmt sie erst Claude.</p></header>
+      <section class="karte masse-kopf">
+        <div><b class="kennzahl" id="masse-zaehler">${mit} / ${alle.length}</b><span class="detail">gemessen</span>${balken(Math.round(100 * mit / alle.length))}</div>
+        <div class="gegenprobe" id="gegenproben"></div>
+        <a class="knopf zweit" href="#sichern">Maße für Claude kopieren</a>
+      </section>
+      <div class="chips" role="group" aria-label="Filter">${[['alle', 'Alle'], ['offen', 'Offen'], ['ab', 'Weicht ab'], ['blk', 'Blockiert einen Schritt']].map(([k, n]) =>
+        `<button class="chip" type="button" data-mf="${k}" aria-pressed="${massFilter === k}">${n}${k === 'ab' ? ` <span class="mono zahl-leise">${ab}</span>` : ''}</button>`).join('')}</div>
+      <div id="mass-liste">${massListe()}</div>`;
   };
+  function massListe() {
+    const pass = m => massFilter === 'alle' || (massFilter === 'offen' && !hatWert(m)) || (massFilter === 'ab' && status(m, wert(m).v) === 'ab') || (massFilter === 'blk' && m.blockiert);
+    return ['A', 'B', 'C', 'D'].map(g => {
+      const l = D.masse.filter(m => m.gruppe === g && pass(m)); if (!l.length) return '';
+      return `<section><h2 class="gruppen-kopf"><span class="mono akz">${g}</span>${esc(GRUPPEN_TEXT[g])}<span class="detail">${l.filter(hatWert).length} / ${l.length}</span></h2>${l.map(massKarte).join('')}</section>`;
+    }).join('') || '<p class="leer karte">Keine Maße in diesem Filter.</p>';
+  }
   function massKarte(m) {
     const e = Z.masse[m.id];
     return `<article class="karte mass" id="mass-${m.id}">
-      <div>
-        <div class="kennung"><b>${esc(m.id)}</b>${m.param ? `<span class="pille mono">${esc(m.param)}</span>` : ''}${m.blockiert ? '<span class="pille stopp">blockiert</span>' : ''}</div>
+      <div class="mass-text">
+        <div class="kennung"><b class="mono">${esc(m.id)}</b>${m.param ? `<span class="pille mono">${esc(m.param)}</span>` : ''}${m.blockiert ? '<span class="pille stopp">blockiert</span>' : ''}</div>
         <h3>${esc(m.titel)}</h3>
         <p class="wie">${esc(m.wie)}</p>
-        ${m.teile.length ? `<p class="klein-titel">Betroffene Teile</p><div class="teilchips">${m.teile.filter(n => TEIL[n]).map(teilLink).join('')}</div>` : ''}
-        ${m.schritte.length ? `<p class="detail" style="margin-top:8px">sperrt Schritt ${m.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(', ')}</p>` : ''}
-        ${m.skizze ? `<figure>${bild('messskizze', 'Skizze: wo die Maße A1–A8 und B5 liegen')}<figcaption class="detail">Skizze aus dem Messblatt (${m.skizze === 'seite' ? 'Seitenansicht rechts' : 'Draufsicht links'})</figcaption></figure>` : ''}
+        ${m.teile.length ? `<div class="teilchips">${m.teile.filter(n => TEIL[n]).map(teilLink).join('')}</div>` : ''}
+        ${m.schritte.length ? `<p class="detail" style="margin:8px 0 0">sperrt Schritt ${m.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(', ')}</p>` : ''}
+        ${m.skizze ? `<details class="skizze"><summary>Skizze zeigen (${m.skizze === 'seite' ? 'Seitenansicht' : 'Draufsicht'})</summary>${bild('messskizze', 'Skizze: wo die Maße A1–A8 und B5 liegen')}</details>` : ''}
       </div>
       <div class="eingabe-feld">
-        <dl class="modellwert"><dt>Messmittel</dt><dd style="font-family:var(--sans)">${esc(m.messmittel)}</dd>
+        <dl class="modellwert"><dt>Messmittel</dt><dd class="sans">${esc(m.messmittel)}</dd>
           <dt>Modell</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd><dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd></dl>
         <label for="e-${m.id}">Dein Wert (${esc(m.einheit)})</label>
-        <div class="eingabe-zeile"><input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}"></div>
-        <div class="status" id="s-${m.id}">${statusHtml(m)}</div>
+        <input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}">
+        <div class="status" id="s-${m.id}" aria-live="polite">${statusHtml(m)}</div>
       </div>
     </article>`;
   }
@@ -189,114 +225,127 @@
     const w = wert(m), st = status(m, w.v);
     let h = `<span class="pille ${STATUS_KL[st]}">${STATUS_TEXT[st]}</span>`;
     if (st === 'wie' || st === 'ab') h += ` <span class="mono detail">${w.v - m.modell >= 0 ? '+' : '−'}${zahlDe(Math.abs(w.v - m.modell))}</span>`;
-    if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)} ${esc(m.einheit)} · ${esc(w.quelle)} (Feld leer lassen oder neu messen)</div>`;
+    if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)} ${esc(m.einheit)} · ${esc(w.quelle)}</div>`;
     return h;
   }
   function gegenproben() {
     const el = $('#gegenproben'); if (!el) return;
-    el.innerHTML = '<b>Gegenproben</b>' + D.gegenproben.map(g => {
+    el.innerHTML = D.gegenproben.map(g => {
       const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v;
-      if (a == null || b == null || isNaN(a) || isNaN(b)) return `<span class="pille">${g.a} + ${g.b} ≈ ${zahlDe(g.soll)} (${g.name}) – noch offen</span>`;
+      if (a == null || b == null || isNaN(a) || isNaN(b)) return `<span class="pille">Gegenprobe ${g.a} + ${g.b} ≈ ${zahlDe(g.soll)} – offen</span>`;
       const s = a + b, ok = Math.abs(s - g.soll) <= g.tol;
-      return `<span class="pille ${ok ? 'gut' : 'stopp'}">${g.a} + ${g.b} = ${zahlDe(s)} ${ok ? '– passt' : '– bitte nachmessen (soll ' + zahlDe(g.soll) + ' ± ' + g.tol + ')'}</span>`;
+      return `<span class="pille ${ok ? 'gut' : 'stopp'}">${g.a} + ${g.b} = ${zahlDe(s)} ${ok ? '– passt' : `– bitte nachmessen (soll ${zahlDe(g.soll)} ± ${g.tol})`}</span>`;
     }).join('');
   }
 
   V.bauen = () => {
     const g = fortschritt(D.schritte), n = naechster();
-    return `<div class="kopf"><div><h1>Bauabschnitte</h1><p>${g.f} von ${g.n} Schritten erledigt</p></div>
-      ${n ? `<a class="knopf" href="#schritt-${n.nr}">Weiter bei Schritt ${n.nr}</a>` : ''}</div>
-      ${D.abschnitte.map(a => { const l = D.schritte.filter(s => s.abschnitt === a.id); const f = fortschritt(l);
-        return `<section class="karte"><div class="abschnitt-kopf"><h2 style="margin:0">${esc(a.titel)}</h2><span>${f.f}/${f.n}</span></div>
-          <p class="detail" style="margin:2px 0 10px">${esc(a.kurz)}</p>${balken(f.p)}
-          <ul class="schritt-liste">${l.map(s => { const z = zustand(s), ok = z === 'fertig' || z === 'uebersprungen';
-            return `<li><a href="#schritt-${s.nr}"><span class="punkt ${ok ? 'fertig' : z}">${ok ? '✓' : s.nr}</span><span class="titel">${esc(s.titel)}</span>
-              ${z === 'gesperrt' ? '<span class="pille stopp">gesperrt</span>' : z === 'neu' ? '<span class="pille warn">neu berechnen</span>' : z === 'wartet' ? '<span class="pille warn">wartet</span>' : z === 'uebersprungen' ? '<span class="pille">übersprungen</span>' : ''}</a></li>`; }).join('')}</ul>
-          ${a.id === 'loeten' ? `<label class="haken" style="margin-top:10px"><input type="checkbox" id="bestueckt" ${Z.bestueckt ? 'checked' : ''}><span>Platine ist schon bestückt – Löten überspringen</span></label>` : ''}
+    return `<header class="seitenkopf kopf-zeile"><div><h1>Bauabschnitte</h1><p class="unter">${g.f} von ${g.n} Schritten erledigt · ${D.abschnitte.length} Abschnitte</p></div>
+      ${n ? `<a class="knopf" href="#schritt-${n.nr}">Weiter bei Schritt ${n.nr} →</a>` : ''}</header>
+      ${D.abschnitte.map((a, i) => { const l = D.schritte.filter(s => s.abschnitt === a.id), f = fortschritt(l);
+        return `<section class="karte abschnitt"><div class="abschnitt-kopf"><span class="phase-nr${f.p === 100 ? ' fertig' : ''}">${f.p === 100 ? '✓' : i + 1}</span>
+          <div><h2>${esc(a.titel)}</h2><p class="detail">${esc(a.kurz)}</p></div><span class="mono detail">${f.f}/${f.n}</span></div>${balken(f.p, true)}
+          <ul class="schritt-liste">${l.map(s => { const z = zustand(s);
+            return `<li><a href="#schritt-${s.nr}">${punkt(s, z)}<span class="titel">${esc(s.titel)}</span>${s.neubau.length && !erledigt(s) ? '<span class="pille akz">Neubau</span>' : ''}${ZUSTAND_PILLE[z]}</a></li>`; }).join('')}</ul>
+          ${a.id === 'loeten' ? `<label class="haken" style="margin-top:6px"><input type="checkbox" id="bestueckt" ${Z.bestueckt ? 'checked' : ''}><span>Platine ist schon bestückt – Löten überspringen</span></label>` : ''}
         </section>`; }).join('')}`;
   };
 
   V.schritt = nr => {
     const s = D.schritte[nr - 1]; if (!s) return V.bauen();
     Z.letzter = nr; try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
-    const a = D.abschnitte.find(x => x.id === s.abschnitt), z = zustand(s);
+    const a = D.abschnitte.find(x => x.id === s.abschnitt), z = zustand(s), ai = D.abschnitte.indexOf(a);
+    const l = D.schritte.filter(x => x.abschnitt === a.id), f = fortschritt(l);
     const fehlt = s.masse.filter(id => !hatWert(MASS[id]));
     return `
-      <p class="unterzeile" style="margin:0 0 10px"><a href="#bauen">Bauabschnitte</a> › ${esc(a.titel)}</p>
-      <article class="karte aktiv">
-        ${s.bild ? `<div class="schritt-bild">${bild(s.bild, s.titel)}</div>` : ''}
-        <span class="schritt-nr">Schritt ${s.nr} von ${D.schritte.length}</span>
-        <h1 style="margin-top:4px">${esc(s.titel)}</h1>
-        ${z === 'gesperrt' ? `<div class="sperre"><b>Gesperrt – erst ${fehlt.length === 1 ? 'Maß' : 'die Maße'} eintragen</b>Dieses Teil hängt an Maßen, die noch fehlen.<div class="chips">${fehlt.map(id => `<a class="pille stopp" href="#mass-${id}">Maß ${esc(id)} eintragen</a>`).join('')}</div></div>` : ''}
-        ${z === 'neu' ? `<div class="sperre neu"><b>Maße da – Claude muss das Teil neu berechnen</b>Kopiere die Maße unter „Sichern“ und schick sie Claude. Danach gibt es neue Dateien.<div class="chips">${s.masse.map(id => `<a class="pille warn" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
-        ${z === 'uebersprungen' ? '<div class="sperre neu"><b>Übersprungen</b>Die Platine ist als „schon bestückt“ markiert (Bauabschnitte).</div>' : ''}
-        ${s.wartet ? `<div class="warnung"><b>Wartet:</b> ${esc(s.wartet)}</div>` : ''}
-        <div class="zweispaltig">
-          <div><p class="klein-titel">Teile</p><div class="teilchips">${s.teile.map(teilLink).join('')}</div></div>
-          <div><p class="klein-titel">Werkzeug</p><p style="margin:0">${esc(s.werkzeug)}</p></div>
-        </div>
-        <p class="klein-titel">Handgriffe</p>
-        <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)}</span><label class="haken" aria-label="Handgriff ${i + 1} erledigt"><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''}></label></li>`; }).join('')}</ol>
-        ${s.cmd ? `<p class="klein-titel" style="margin-top:14px">Befehl</p><pre class="cmd">${esc(s.cmd)}</pre>` : ''}
-        ${s.pruefen ? `<div class="pruefen"><b>Prüfen</b>${esc(s.pruefen)}</div>` : ''}
-        ${s.warn.map(w => `<div class="warnung"><b>Achtung:</b> ${esc(w)}</div>`).join('')}
-        <button class="knopf gross erledigt-knopf ${Z.fertig[s.nr] ? 'ist' : ''}" type="button" id="erledigt" ${z === 'gesperrt' ? 'disabled' : ''}>${Z.fertig[s.nr] ? '✓ Erledigt' : 'Schritt erledigt'}</button>
-        <div class="blaettern">
-          <a class="knopf zweit gross" href="#schritt-${Math.max(1, s.nr - 1)}" ${s.nr === 1 ? 'style="visibility:hidden"' : ''}>← Zurück</a>
-          <a class="knopf gross" href="#schritt-${s.nr + 1}" ${s.nr === D.schritte.length ? 'style="visibility:hidden"' : ''}>Weiter →</a>
-        </div>
-        <p class="quelle">Quelle: ${esc(s.quelle)}</p>
-      </article>`;
+      <nav class="krume" aria-label="Pfad"><a href="#bauen">Bauabschnitte</a><span>›</span><span>${ai + 1}. ${esc(a.titel)}</span></nav>
+      <div class="schritt-raster">
+        <aside class="schritt-seite" aria-label="Schritte in diesem Abschnitt">
+          <p class="klein-titel">${ai + 1}. ${esc(a.titel)}</p>${balken(f.p, true)}
+          <ul class="schritt-liste kompakt">${l.map(x => `<li><a href="#schritt-${x.nr}" ${x.nr === s.nr ? 'aria-current="step"' : ''}>${punkt(x, zustand(x))}<span class="titel">${esc(x.titel)}</span></a></li>`).join('')}</ul>
+        </aside>
+        <article class="karte aktiv schritt">
+          ${s.bild ? `<div class="schritt-bild">${bild(s.bild, s.titel)}</div>` : ''}
+          <div class="schritt-kopf"><span class="schritt-nr">Schritt ${s.nr} / ${D.schritte.length}</span>${ZUSTAND_PILLE[z]}${z === 'fertig' ? '<span class="pille gut">erledigt</span>' : ''}</div>
+          <h1>${esc(s.titel)}</h1>
+          ${z === 'gesperrt' ? `<div class="sperre"><b>Gesperrt – erst ${fehlt.length === 1 ? 'dieses Maß' : 'diese Maße'} eintragen</b><div class="chips">${fehlt.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
+          ${z === 'neu' ? `<div class="sperre neu"><b>Maße da – Claude muss das Teil neu berechnen</b>Unter „Sichern“ die Maße kopieren und Claude schicken. Danach gibt es neue Dateien.<div class="chips">${s.masse.map(id => `<a class="pille warn" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
+          ${z === 'uebersprungen' ? '<div class="sperre neu"><b>Übersprungen</b>Die Platine ist als „schon bestückt“ markiert.</div>' : ''}
+          ${s.wartet ? `<div class="warnung"><b>Wartet:</b> ${esc(s.wartet)}</div>` : ''}
+          ${s.neubau.length ? `<div class="neubau"><b>Kommt mit dem Neubau (Prüfung 18.10.)</b><ul>${s.neubau.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+          <div class="zweispaltig">
+            <div><p class="klein-titel">Teile</p><div class="teilchips">${s.teile.map(teilLink).join('')}</div></div>
+            <div><p class="klein-titel">Werkzeug und Material</p><p class="werkzeug-text">${esc(s.werkzeug)}</p></div>
+          </div>
+          <p class="klein-titel">Handgriffe</p>
+          <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)}</span><label class="haken" ><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''} aria-label="Handgriff ${i + 1} erledigt"></label></li>`; }).join('')}</ol>
+          ${s.cmd ? `<p class="klein-titel">Befehl</p><pre class="cmd">${esc(s.cmd)}</pre>` : ''}
+          ${s.pruefen ? `<div class="pruefen"><b>Prüfen</b>${esc(s.pruefen)}</div>` : ''}
+          ${s.warn.map(w => `<div class="warnung"><b>Achtung</b>${esc(w)}</div>`).join('')}
+          <button class="knopf gross erledigt-knopf ${Z.fertig[s.nr] ? 'ist' : ''}" type="button" id="erledigt" data-nr="${s.nr}" ${z === 'gesperrt' || z === 'neu' ? 'disabled' : ''}>${Z.fertig[s.nr] ? '✓ Erledigt – zurücknehmen' : z === 'gesperrt' || z === 'neu' ? 'Erst Maße / neue Dateien' : 'Schritt erledigt'}</button>
+          <div class="blaettern">
+            ${s.nr > 1 ? `<a class="knopf zweit gross" href="#schritt-${s.nr - 1}">← Zurück</a>` : '<span></span>'}
+            ${s.nr < D.schritte.length ? `<a class="knopf gross" href="#schritt-${s.nr + 1}">Weiter →</a>` : '<span></span>'}
+          </div>
+          <p class="quelle">Quelle: ${esc(s.quelle)}</p>
+        </article>
+      </div>`;
   };
 
-  V.werkzeug = () => `<div class="kopf"><div><h1>Werkzeug</h1><p>Alles, was in den Schritten vorkommt</p></div></div>
+  V.werkzeug = () => `<header class="seitenkopf"><h1>Werkzeug</h1><p class="unter">Alles, was in den Schritten vorkommt.</p></header>
     <div class="raster">${D.werkzeug.map(w => `<section class="karte"><h3>${esc(w.gruppe)}</h3><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="quelle">Quelle: ${esc(w.quelle)}</p></section>`).join('')}</div>`;
 
-  V.notizen = () => `<div class="kopf"><div><h1>Notizen</h1><p>Speichert sich beim Tippen</p></div></div>
-    <textarea class="notiz" id="notiz" placeholder="z. B. Bodenplatte gemessen: 226,1 × 171,0 …">${esc(Z.notizen)}</textarea>`;
+  V.notizen = () => `<header class="seitenkopf"><h1>Notizen</h1><p class="unter">Speichert sich beim Tippen.</p></header>
+    <textarea class="notiz" id="notiz" aria-label="Notizen" placeholder="z. B. Bodenplatte gemessen: 226,1 × 171,0 …">${esc(Z.notizen)}</textarea>`;
 
-  V.sichern = () => `<div class="kopf"><div><h1>Sichern</h1></div></div>
-    <section class="karte"><p style="margin-top:0">Dein Fortschritt (Haken, Maße, Notizen) liegt nur im Browser <b>dieses Geräts</b>. Mit Export und Import überträgst du ihn z. B. vom iPad aufs Handy.</p>
-      <div class="knopfreihe"><button class="knopf" type="button" id="export">Fortschritt exportieren</button>
+  V.sichern = () => `<header class="seitenkopf"><h1>Sichern</h1><p class="unter">Dein Fortschritt (Haken, Maße, Notizen) liegt nur im Browser <b>dieses Geräts</b>. Mit Export und Import überträgst du ihn z. B. vom iPad aufs Handy.</p></header>
+    <div class="raster">
+    <section class="karte"><h2>Fortschritt übertragen</h2>
+      <div class="knopfreihe"><button class="knopf" type="button" id="export">Exportieren</button>
       <label class="knopf zweit" for="import-datei" style="cursor:pointer">Importieren</label><input type="file" id="import-datei" accept="application/json,.json" hidden></div>
-      <p class="detail" id="import-meldung"></p></section>
-    <section class="karte"><h2>Maße für Claude</h2><p style="margin-top:0">Kopiert alle Maße mit Wert als Text – einfach im Chat einfügen.</p>
-      <textarea class="notiz" id="masse-text" style="min-height:180px" readonly></textarea>
-      <div class="knopfreihe"><button class="knopf" type="button" id="kopieren">Maße für Claude kopieren</button></div></section>
-    <section class="karte"><h2>Zurücksetzen</h2><p style="margin-top:0">Löscht alle Haken, Maße und Notizen auf diesem Gerät.</p>
-      <button class="knopf zweit" type="button" id="reset" style="border-color:var(--stopp);color:var(--stopp)">Alles zurücksetzen</button></section>`;
+      <p class="detail" id="import-meldung" aria-live="polite"></p></section>
+    <section class="karte"><h2>Zurücksetzen</h2><p class="detail">Löscht alle Haken, Maße und Notizen auf diesem Gerät.</p>
+      <button class="knopf zweit stoppfarbe" type="button" id="reset">Alles zurücksetzen</button></section>
+    </div>
+    <section class="karte" style="margin-top:12px"><h2>Maße für Claude</h2><p class="detail">Alle Maße mit Wert als Text – im Chat einfügen.</p>
+      <textarea class="notiz" id="masse-text" style="min-height:200px" readonly aria-label="Maße als Text"></textarea>
+      <div class="knopfreihe"><button class="knopf" type="button" id="kopieren">Maße für Claude kopieren</button></div></section>`;
 
   function masseText() {
     const zeilen = D.masse.filter(hatWert).map(m => {
       const w = wert(m), st = status(m, w.v);
       return `${m.id} = ${zahlDe(w.v)} ${m.einheit} (Modell ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie angenommen' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
     });
-    const gp = D.gegenproben.map(g => { const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v; return (a != null && b != null) ? `Gegenprobe ${g.a} + ${g.b} = ${zahlDe(a + b)} (soll ${zahlDe(g.soll)})` : null; }).filter(Boolean);
-    return ['Messbox 13.10.26 – Maße aus dem Baubegleiter (' + new Date().toLocaleDateString('de-DE') + ')'].concat(zeilen, gp).join('\n');
+    const gp = D.gegenproben.map(g => { const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v; return (a != null && b != null && !isNaN(a) && !isNaN(b)) ? `Gegenprobe ${g.a} + ${g.b} = ${zahlDe(a + b)} (soll ${zahlDe(g.soll)})` : null; }).filter(Boolean);
+    const falsch = D.masse.filter(m => status(m, wert(m).v) === 'fehler').map(m => `${m.id}: „${Z.masse[m.id]}“ ist keine Zahl`);
+    return ['Messbox 13.10.26 – Maße aus dem Baubegleiter (' + new Date().toLocaleDateString('de-DE') + ')'].concat(zeilen, gp, falsch).join('\n');
   }
   window.__mbMasseText = masseText;
 
   // ---------------------------------------------------------------- Router
   function zeige() {
-    const h = decodeURIComponent(location.hash.slice(1)) || 'uebersicht';
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch (e) { }
+    h = h || 'uebersicht';
     let ziel = h, html;
-    if (h.startsWith('schritt-')) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
-    else if (h.startsWith('teil-')) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', hervor: h.slice(5) }; html = V.teile(); }
-    else if (h.startsWith('mass-')) { ziel = 'masse'; html = V.masse(); }
-    else if (V[h] && h !== 'schritt') { html = V[h](); if (h === 'teile') teilFilter.hervor = null; }
+    if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
+    else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
+    else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
+    else if (['uebersicht', 'teile', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'uebersicht'; html = V.uebersicht(); }
     const main = $('#inhalt');
     main.innerHTML = html;
-    document.querySelectorAll('.nav > a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === ziel));
+    $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
     const anker = h.startsWith('mass-') ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: 'start' }); anker.classList.add('aktiv');
-      if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 50); }
+      anker.scrollIntoView({ block: 'center' }); anker.classList.add('hervor');
+      if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
-    document.title = (ziel === 'uebersicht' ? '' : ($('h1', main) ? $('h1', main).textContent + ' · ' : '')) + 'Messbox Baubegleiter';
+    const t1 = $('h1', main);
+    document.title = (ziel === 'uebersicht' || !t1 ? '' : t1.textContent + ' · ') + 'Messbox Baubegleiter';
   }
   window.addEventListener('hashchange', zeige);
 
@@ -309,33 +358,44 @@
       if (t.value.trim() === '') delete Z.masse[m.id]; else Z.masse[m.id] = t.value.trim();
       speichern();
       $('#s-' + m.id).innerHTML = statusHtml(m);
-      const mit = D.masse.filter(hatWert).length; $('#masse-zaehler').textContent = `${mit} von ${D.masse.length}`;
+      const mit = D.masse.filter(hatWert).length; $('#masse-zaehler').textContent = `${mit} / ${D.masse.length}`;
       gegenproben();
     }
     if (t.id === 'notiz') { Z.notizen = t.value; speichern(); }
   });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mass) {
+      const alle = $$('input[data-mass]'), i = alle.indexOf(e.target);
+      if (alle[i + 1]) { e.preventDefault(); alle[i + 1].focus(); alle[i + 1].scrollIntoView({ block: 'center' }); }
+    }
+  });
   document.addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; speichern(); }
+    if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; speichern(); if (teilFilter.fehlt) teileListe(); }
+    if (t.id === 'nur-fehlt') { teilFilter.fehlt = t.checked; teileListe(); }
     if (t.dataset.hg) { if (t.checked) Z.hg[t.dataset.hg] = true; else delete Z.hg[t.dataset.hg]; t.closest('li').classList.toggle('erledigt', t.checked); speichern(); }
     if (t.id === 'bestueckt') { Z.bestueckt = t.checked; speichern(); zeige(); }
     if (t.id === 'import-datei' && t.files[0]) {
-      const r = new FileReader();
+      const datei = t.files[0], r = new FileReader();
       r.onload = () => {
         try {
-          const d = JSON.parse(r.result); if (!d || d.app !== 'messbox-baubegleiter' || typeof d.stand !== 'object') throw new Error('falsche Datei');
-          Z = Object.assign(leer(), d.stand); speichern();
-          $('#import-meldung').textContent = 'Importiert ✓ – ' + Object.keys(Z.masse).length + ' Maße, ' + Object.keys(Z.fertig).length + ' Schritte.';
-        } catch (err) { $('#import-meldung').textContent = 'Das ist keine Export-Datei des Baubegleiters.'; }
+          const d = JSON.parse(r.result);
+          if (!istObj(d) || d.app !== 'messbox-baubegleiter' || !istObj(d.stand)) throw new Error('falsche Datei');
+          Z = bereinigen(d.stand); speichern();
+          $('#import-meldung').textContent = `Importiert ✓ – ${Object.keys(Z.masse).length} Maße, ${Object.keys(Z.fertig).length} Schritte, ${Object.keys(Z.vorhanden).length} Teile.`;
+          $('#masse-text').value = masseText();
+        } catch (err) { $('#import-meldung').textContent = 'Das ist keine Export-Datei des Baubegleiters – nichts geändert.'; }
+        t.value = '';
       };
-      r.readAsText(t.files[0]);
+      r.readAsText(datei);
     }
   });
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.g) { teilFilter.g = t.dataset.g; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.g === teilFilter.g)); teileListe(); }
+    if (t.dataset.g) { teilFilter.g = t.dataset.g; $$('.chip[data-g]').forEach(c => c.setAttribute('aria-pressed', c.dataset.g === teilFilter.g)); teileListe(); }
+    if (t.dataset.mf) { massFilter = t.dataset.mf; $$('.chip[data-mf]').forEach(c => c.setAttribute('aria-pressed', c.dataset.mf === massFilter)); $('#mass-liste').innerHTML = massListe(); }
     if (t.id === 'erledigt') {
-      const nr = parseInt(location.hash.slice(9), 10);
+      const nr = parseInt(t.dataset.nr, 10);
       if (Z.fertig[nr]) delete Z.fertig[nr]; else Z.fertig[nr] = true;
       speichern();
       if (Z.fertig[nr] && nr < D.schritte.length) location.hash = '#schritt-' + (nr + 1); else zeige();
@@ -343,13 +403,13 @@
     if (t.id === 'export') {
       const blob = new Blob([JSON.stringify({ app: 'messbox-baubegleiter', version: 1, exportiert: new Date().toISOString(), stand: Z }, null, 1)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'messbox-baubegleiter-' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
     if (t.id === 'kopieren') {
       const txt = masseText(), ta = $('#masse-text'); ta.value = txt;
       const ok = () => { t.textContent = 'Kopiert ✓'; setTimeout(() => { t.textContent = 'Maße für Claude kopieren'; }, 1500); };
-      const alt = () => { ta.select(); try { document.execCommand('copy'); } catch (err) { } ok(); };
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, alt); else alt();
+      const alt = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (err) { } ok(); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, alt); else alt();
     }
     if (t.id === 'reset' && confirm('Wirklich alle Haken, Maße und Notizen auf diesem Gerät löschen?')) { Z = leer(); speichern(); zeige(); }
     if (t.id === 'thema') {
