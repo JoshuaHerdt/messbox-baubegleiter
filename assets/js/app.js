@@ -15,15 +15,16 @@
     C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen'
   };
   const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
+  const BEWEGT = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ein = m => m.einheit === '0/1' ? '' : ' ' + m.einheit;          // 0/1-Fragen ohne Einheit
 
   // ---------------------------------------------------------------- Speicher
-  const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, notizen: '', bestueckt: false, letzter: 1 });
+  const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, loet: {}, notizen: '', bestueckt: false, letzter: 1 });
   const istObj = o => o && typeof o === 'object' && !Array.isArray(o);
   function bereinigen(s) {
     const z = leer();
     if (!istObj(s)) return z;
-    for (const k of ['vorhanden', 'fertig', 'hg', 'masse']) if (istObj(s[k])) z[k] = s[k];
+    for (const k of ['vorhanden', 'fertig', 'hg', 'masse', 'loet']) if (istObj(s[k])) z[k] = s[k];
     if (typeof s.notizen === 'string') z.notizen = s.notizen;
     z.bestueckt = s.bestueckt === true;
     if (Number.isInteger(s.letzter)) z.letzter = s.letzter;
@@ -120,6 +121,7 @@
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
         <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
+      <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
         <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
           ${D.abschnitte.map((a, i) => { const l = D.schritte.filter(s => s.abschnitt === a.id), f = fortschritt(l), erst = l.find(s => !erledigt(s)) || l[0];
@@ -267,7 +269,10 @@
           <ul class="schritt-liste kompakt">${l.map(x => `<li><a href="#schritt-${x.nr}" ${x.nr === s.nr ? 'aria-current="step"' : ''}>${punkt(x, zustand(x))}<span class="titel">${esc(x.titel)}</span></a></li>`).join('')}</ul>
         </aside>
         <article class="karte aktiv schritt">
-          ${s.bild ? `<div class="schritt-bild">${bild(s.bild, s.titel)}</div>` : ''}
+          ${s.d3.length ? `<div class="medien"><div class="medien-tabs" role="tablist"><button type="button" role="tab" data-medium="3d" aria-selected="true">3D-Animation</button>${s.bild ? '<button type="button" role="tab" data-medium="foto" aria-selected="false">Foto</button>' : ''}</div>
+            <div class="d3" id="d3"></div>${s.bild ? `<div class="schritt-bild" id="foto" hidden>${bild(s.bild, s.titel)}</div>` : ''}
+            <p class="d3-legende"><span class="d3-farbe"></span>leuchtet = in diesem Schritt neu${s.anim ? ' · die Animation zeigt die Handgriffe der Reihe nach' : ''}</p></div>`
+            : s.bild ? `<div class="schritt-bild">${bild(s.bild, s.titel)}</div>` : ''}
           <div class="schritt-kopf"><span class="schritt-nr">Schritt ${s.nr} / ${D.schritte.length}</span>${ZUSTAND_PILLE[z]}${z === 'fertig' ? '<span class="pille gut">erledigt</span>' : ''}</div>
           <h1>${esc(s.titel)}</h1>
           ${z === 'gesperrt' ? `<div class="sperre"><b>Gesperrt – erst ${fehlt.length === 1 ? 'dieses Maß' : 'diese Maße'} eintragen</b><div class="chips">${fehlt.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
@@ -281,6 +286,7 @@
           </div>
           <p class="klein-titel">Handgriffe</p>
           <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)}</span><label class="haken" ><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''} aria-label="Handgriff ${i + 1} erledigt"></label></li>`; }).join('')}</ol>
+          ${s.link ? `<a class="knopf gross" style="width:100%;margin-top:14px" href="${esc(s.link)}">Zur Lötanleitung (${D.loeten.karten.length} Bauteil-Karten) →</a>` : ''}
           ${s.cmd ? `<p class="klein-titel">Befehl</p><pre class="cmd">${esc(s.cmd)}</pre>` : ''}
           ${s.pruefen ? `<div class="pruefen"><b>Prüfen</b>${esc(s.pruefen)}</div>` : ''}
           ${s.warn.map(w => `<div class="warnung"><b>Achtung</b>${esc(w)}</div>`).join('')}
@@ -340,6 +346,54 @@
         <div class="karte liste-druck">${wartet.map(teilZ).join('')}</div>` : ''}`;
   };
 
+  V.loeten = () => {
+    const Lt = D.loeten, K = Lt.karten, X = window.MBX;
+    const fertigRefs = K.filter(k => Z.loet[k.id] && k.art !== 'leer').flatMap(k => k.refs);
+    const n = K.filter(k => Z.loet[k.id]).length, p = Math.round(100 * n / K.length), weiter = K.find(k => !Z.loet[k.id]);
+    const karte = (k, i) => {
+      const fertigVorher = K.slice(0, i).filter(x => x.art !== 'leer').flatMap(x => x.refs);
+      const ist = !!Z.loet[k.id];
+      return `<article class="karte loetkarte${ist ? ' erledigt' : ''}" id="loeten-${k.id}">
+        <div class="lk-kopf"><span class="phase-nr${ist ? ' fertig' : ''}">${ist ? '✓' : i + 1}</span><div><p class="klein-titel" style="margin:0">${esc(k.gruppe)}</p>
+          <h2>${k.art === 'sicht' ? 'Sichtprüfung' : esc(k.refs.join(', '))}${k.wert ? ` <span class="mono akz">${esc(k.ohm_text || k.wert)}</span>` : ''}${k.anzahl > 1 ? ` <span class="pille">${k.anzahl} Stück</span>` : ''}</h2></div></div>
+        ${k.art === 'leer' ? '<div class="sperre"><b>Erst NICHT einlöten</b>Die BME280-Platinen haben eigene Pull-up-Widerstände. R7 und R8 nur einlöten, wenn der BME280 beim Test nicht erkannt wird.</div>' : ''}
+        <div class="lk-bilder">
+          <figure class="lk-platine">${X.platineSvg(k.refs, fertigVorher)}<figcaption>${k.refs.length ? 'Hier kommt es hin (leuchtet). Grau = schon gelötet.' + (k.art !== 'widerstand' && k.art !== 'keramik' && k.art !== 'leer' ? ' Der Kreis markiert Pin 1 / das eckige Pad.' : '') : 'Ganze Platine prüfen.'}</figcaption></figure>
+          <figure class="lk-teil">${X.BAUTEIL[k.art](k)}<figcaption>${k.art === 'widerstand' || k.art === 'leer' ? `Farbringe ${esc(k.ohm_text)}: ${k.ringe4.slice(0, 4).map(r => r[0]).join(' – ')} (+ gold). Bei 5 Ringen: ${k.ringe5.slice(0, 4).map(r => r[0]).join(' – ')} (+ braun).` : esc(k.beachten || '')}</figcaption></figure>
+        </div>
+        ${k.aufgabe ? `<p class="detail"><b>Wofür:</b> ${esc(k.aufgabe)}</p>` : ''}
+        <ol class="handgriffe">
+          ${k.art === 'sicht' ? `<li><span>${esc(k.info)}</span></li>` : `
+          ${k.messen ? `<li><span>Vorher messen – ${esc(k.messen)}. Farbringe verwechselt man leicht.</span></li>` : ''}
+          <li><span>Von oben (Seite mit der Schrift) in die leuchtenden Löcher stecken${k.beachten && k.art !== 'widerstand' ? ' – ' + esc(k.beachten) : ''}.</span></li>
+          ${k.info && !k.messen ? `<li><span>${esc(k.info)}</span></li>` : ''}
+          <li><span>Platine umdrehen, Beine leicht spreizen, jedes Bein löten (siehe Animation „Lötstelle“).</span></li>
+          <li><span>Beine direkt über der Lötstelle abknipsen.</span></li>`}
+        </ol>
+        ${k.warn ? `<div class="warnung"><b>Achtung</b>${esc(k.warn)}</div>` : ''}
+        <button type="button" class="knopf gross erledigt-knopf ${ist ? 'ist' : ''}" data-loet="${k.id}">${ist ? '✓ Gelötet – zurücknehmen' : k.art === 'leer' ? 'Verstanden – frei gelassen' : k.art === 'sicht' ? 'Sichtprüfung fertig' : 'Gelötet'}</button>
+      </article>`;
+    };
+    return `
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Steuerplatine 100 × 90 mm · ${K.length} Karten</p><h1>Lötanleitung</h1>
+        <p class="unter">Jedes Bauteil mit Bild: wo es hinkommt, wie herum es gehört und was du prüfst. Reihenfolge von flach nach hoch – so liegt die Platine immer plan. Lötkolben auf 350 °C (bleifreies Lot).</p></div>
+        ${weiter ? `<a class="knopf" href="#loeten-${weiter.id}">Weiter bei Karte ${K.indexOf(weiter) + 1} →</a>` : ''}</header>
+      <section class="karte masse-kopf"><div><b class="kennzahl">${n} / ${K.length}</b><span class="detail">Karten erledigt</span>${balken(p)}</div>
+        <div class="detail">Platine noch nicht da oder schon bestückt? Im Bauabschnitt „Platine löten“ kannst du den Abschnitt überspringen.</div>
+        <a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'loeten') || {}).nr}">Zum Bauschritt</a></section>
+      <div class="zwei-spalten">
+        <section class="karte"><h2>Die Platine</h2>${bild('platine_oben', 'Steuerplatine von oben')}<p class="detail">Bestückt wird nur von oben (Seite mit der Schrift), gelötet unten.</p></section>
+        <section class="karte"><h2>Werkzeug und Schutz</h2>${(Lt.werkzeug || []).map(w => `<p class="klein-titel">${esc(w.gruppe)}</p><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</section>
+      </div>
+      <h2 class="gruppen-kopf" id="loeten-technik">So lötest du – 4 kurze Animationen</h2>
+      <div class="technik">${window.MBX.TECHNIK.map(t => `<figure class="karte">${t.svg}<figcaption><b>${esc(t.titel)}</b>${esc(t.text)}</figcaption></figure>`).join('')}</div>
+      <h2 class="gruppen-kopf">Bauteil für Bauteil</h2>
+      ${K.map(karte).join('')}
+      <section class="karte rand-akz" style="margin-top:12px"><h2>Danach: zwei Prüfungen ohne ESP32</h2>
+        ${Lt.pruefen.map(([t, info, soll]) => `<p><b>${esc(t)}</b><br>${esc(info)}</p><div class="pruefen klein"><b>Soll</b>${esc(soll)}</div>`).join('')}
+        <a class="knopf" style="margin-top:12px" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'test') || {}).nr}">Weiter mit „Test ohne Last“ →</a></section>`;
+  };
+
   V.werkzeug = () => `<header class="seitenkopf"><h1>Werkzeug</h1><p class="unter">Alles, was in den Schritten vorkommt.</p></header>
     <div class="raster">${D.werkzeug.map(w => `<section class="karte"><h3>${esc(w.gruppe)}</h3><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="quelle">Quelle: ${esc(w.quelle)}</p></section>`).join('')}</div>`;
 
@@ -380,7 +434,8 @@
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|teile|masse|wartet)|platte-\d+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
-    else if (['uebersicht', 'teile', 'druck', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else if (/^loeten-(l\d+|technik)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
+    else if (['uebersicht', 'teile', 'druck', 'loeten', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'uebersicht'; html = V.uebersicht(); }
     const main = $('#inhalt');
     main.innerHTML = html;
@@ -388,11 +443,12 @@
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
-    const anker = (h.startsWith('mass-') || ziel === 'druck' && h !== 'druck') ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
+    const anker = (h.startsWith('mass-') || (ziel === 'druck' || ziel === 'loeten') && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: ziel === 'druck' ? 'start' : 'center' }); if (ziel !== 'druck' || h.startsWith('platte-')) anker.classList.add('hervor');
+      anker.scrollIntoView({ block: ziel === 'druck' || ziel === 'loeten' ? 'start' : 'center' }); if (!['druck', 'loeten'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
       if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
+    if (ziel === 'bauen' && $('#d3') && window.MBX) MBX.zeigen3D($('#d3'), D.schritte[parseInt(h.slice(8), 10) - 1], getComputedStyle(document.documentElement).getPropertyValue('--akzent').trim() || '#2c5d8f');
     const t1 = $('h1', main);
     document.title = (ziel === 'uebersicht' || !t1 ? '' : t1.textContent + ' · ') + 'Messbox Baubegleiter';
   }
@@ -441,6 +497,15 @@
   });
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.medium) {
+      $$('[data-medium]').forEach(b => b.setAttribute('aria-selected', b === t));
+      $('#d3').hidden = t.dataset.medium !== '3d'; const f = $('#foto'); if (f) f.hidden = t.dataset.medium !== 'foto';
+    }
+    if (t.dataset.loet) {
+      const id = t.dataset.loet; if (Z.loet[id]) delete Z.loet[id]; else Z.loet[id] = true; speichern();
+      const y = window.scrollY; zeige(); window.scrollTo(0, y);
+      if (Z.loet[id]) { const n = D.loeten.karten.findIndex(k => k.id === id) + 1; const nx = D.loeten.karten[n]; if (nx) setTimeout(() => document.getElementById('loeten-' + nx.id).scrollIntoView({ behavior: BEWEGT ? 'smooth' : 'auto', block: 'start' }), 60); }
+    }
     if (t.dataset.g) { teilFilter.g = t.dataset.g; $$('.chip[data-g]').forEach(c => c.setAttribute('aria-pressed', c.dataset.g === teilFilter.g)); teileListe(); }
     if (t.dataset.mf) { massFilter = t.dataset.mf; $$('.chip[data-mf]').forEach(c => c.setAttribute('aria-pressed', c.dataset.mf === massFilter)); $('#mass-liste').innerHTML = massListe(); }
     if (t.id === 'erledigt') {

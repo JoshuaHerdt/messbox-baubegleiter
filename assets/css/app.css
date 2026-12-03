@@ -92,7 +92,7 @@ main { padding: 36px clamp(16px, 4vw, 52px) 72px; max-width: 1180px; width: 100%
     position: fixed; z-index: 20; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-right: 0; border-top: 1px solid var(--linie); justify-content: space-around; gap: 0;
   }
-  .marke, .nav-fuss { display: none; }
+  .marke, .nav-fuss, .nav > a[data-ziel="werkzeug"], .nav > a[data-ziel="notizen"] { display: none; }
   .nav > a { flex: 1 1 0; flex-direction: column; gap: 2px; min-height: 56px; min-width: 0; padding: 6px 0; justify-content: center; font-size: .62rem; font-weight: 600; letter-spacing: -.01em; }
   .nav > a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .zahl { position: absolute; top: 2px; right: 50%; transform: translateX(22px); font-size: .66rem; line-height: 16px; padding: 0 5px; }
@@ -331,6 +331,76 @@ pre.cmd { background: #1e232b; color: #e8edf3; padding: 12px 14px; border-radius
 .dt-aktion .knopf { min-height: 44px; padding: 0 14px; }
 .gruppen-kopf[id] { scroll-margin-top: 16px; }
 @media (max-width: 699px) { .druckteil { grid-template-columns: minmax(0, 1fr); } .dt-aktion { justify-content: flex-start; } }
+
+/* 3D-Animation im Schritt */
+.medien { margin: -24px -24px 20px; border-bottom: 1px solid var(--linie); border-radius: var(--r) var(--r) 0 0; overflow: hidden; background: linear-gradient(180deg, var(--flaeche-2), var(--flaeche)); }
+.medien .schritt-bild { margin: 0; border: 0; border-radius: 0; }
+.medien-tabs { display: flex; gap: 4px; padding: 8px 8px 0; }
+.medien-tabs button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--text-2); font-weight: 600; }
+.medien-tabs button[aria-selected="true"] { background: var(--flaeche); color: var(--akzent); }
+.d3 { position: relative; height: 380px; background: var(--flaeche); touch-action: none; }
+.d3 canvas { display: block; cursor: grab; }
+.d3-laden { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); padding: 20px; text-align: center; }
+.d3-leiste { position: absolute; left: 10px; bottom: 10px; right: 10px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.d3-leiste button { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 1rem; box-shadow: var(--schatten); }
+.d3-leiste span { font-size: .78rem; color: var(--text-2); background: var(--flaeche); padding: 2px 8px; border-radius: 99px; opacity: .9; }
+.d3-legende { margin: 0; padding: 8px 16px 10px; font-size: .84rem; color: var(--text-2); display: flex; align-items: center; gap: 8px; background: var(--flaeche); }
+.d3-farbe { width: 14px; height: 14px; border-radius: 4px; background: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-hell); flex: none; }
+@media (max-width: 699px) { .d3 { height: 300px; } .medien { margin: -24px -24px 16px; } }
+
+/* Lötanleitung */
+.technik { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.technik figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.technik figcaption b { display: block; margin-bottom: 4px; }
+.technik figcaption { font-size: .92rem; color: var(--text-2); }
+.technik figcaption b { color: var(--text); }
+svg.tech { width: 100%; height: auto; background: #f7f4ec; border-radius: 10px; border: 1px solid var(--linie); }
+.loetkarte { margin-top: 12px; scroll-margin-top: 16px; }
+.loetkarte.erledigt { opacity: .78; }
+.loetkarte.hervor { border-color: var(--akzent); box-shadow: var(--schatten); }
+.lk-kopf { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.lk-kopf h2 { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lk-bilder { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+.lk-bilder figure { margin: 0; }
+.lk-bilder figcaption { font-size: .86rem; color: var(--text-2); margin-top: 6px; }
+@media (max-width: 699px) { .lk-bilder { grid-template-columns: minmax(0, 1fr); } }
+svg.pcb { width: 100%; height: auto; display: block; border-radius: 10px; background: #12351f; }
+.pcb-grund { fill: #1f5b33; stroke: #c9b458; stroke-width: .4; }
+.pcb-pad { fill: #b39a4c; opacity: .55; }
+.pcb-loch { fill: #0d2a17; stroke: #b39a4c; stroke-width: .5; }
+.pcb-fertig { fill: #5d6066; opacity: .75; }
+.pcb-pad-fertig { fill: #d8dde3; }
+.pcb-an { fill: rgba(255, 210, 63, .22); stroke: #ffd23f; stroke-width: .7; animation: puls 1.4s ease-in-out infinite; }
+.pcb-pad-an { fill: #ffd23f; }
+.pcb-pin1 { fill: none; stroke: #ff5a4f; stroke-width: .6; }
+.pcb-text { fill: #fff; font: 600 3.2px var(--mono); text-anchor: middle; paint-order: stroke; stroke: #12351f; stroke-width: .8px; }
+@keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.lk-teil { background: #f7f4ec; border: 1px solid var(--linie); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: center; }
+svg.teil-svg { width: 100%; max-height: 150px; height: auto; color: #333; }
+.draht { stroke: #b8bcc4; stroke-width: 3; fill: none; }
+.svg-label { font: 600 7px var(--sans); text-anchor: middle; fill: #333; }
+.svg-label.hell { fill: #fff; } .svg-label.dunkel { fill: #26405e; font-size: 14px; }
+.einstecken { animation: einstecken 2.6s ease-in-out infinite; }
+@keyframes einstecken { 0% { transform: translateY(-10px); opacity: .4; } 35%, 85% { transform: none; opacity: 1; } 100% { transform: translateY(-10px); opacity: .4; } }
+/* Lötstelle */
+.tech .spitze { animation: spitze 6s ease-in-out infinite; }
+.tech .lot { animation: lot 6s ease-in-out infinite; }
+.tech .kegel { transform-origin: 110px 84px; animation: kegel 6s ease-in-out infinite; }
+.tech .hitze { animation: hitze 6s ease-in-out infinite; }
+@keyframes spitze { 0%, 8% { transform: translate(40px, -30px); } 18%, 70% { transform: none; } 82%, 100% { transform: translate(40px, -30px); } }
+@keyframes hitze { 0%, 18% { opacity: 0; } 30%, 66% { opacity: .35; } 76%, 100% { opacity: 0; } }
+@keyframes lot { 0%, 32% { transform: translate(-40px, -20px); opacity: 0; } 40%, 58% { transform: none; opacity: 1; } 64%, 100% { transform: translate(-40px, -20px); opacity: 0; } }
+@keyframes kegel { 0%, 40% { transform: scale(0); } 56%, 92% { transform: scale(1); } 100% { transform: scale(0); } }
+.tech .rein { animation: rein 4s ease-in-out infinite; }
+.tech .spreiz { opacity: 0; animation: spreiz 4s ease-in-out infinite; }
+@keyframes rein { 0%, 10% { transform: translateY(-40px); } 40%, 100% { transform: none; } }
+@keyframes spreiz { 0%, 55% { opacity: 0; } 70%, 100% { opacity: 1; } }
+.tech .zange { animation: zange 3s ease-in-out infinite; }
+.tech .bein { transform-origin: 110px 70px; animation: bein 3s ease-in-out infinite; }
+@keyframes zange { 0%, 20% { transform: translateY(0) scaleX(1.4); transform-origin: 110px 76px; } 40%, 55% { transform: scaleX(1); transform-origin: 110px 76px; } 70%, 100% { transform: scaleX(1.4); transform-origin: 110px 76px; } }
+@keyframes bein { 0%, 50% { transform: none; opacity: 1; } 75% { transform: translate(18px, 30px) rotate(40deg); opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .einstecken, .tech *, .pcb-an { animation: none !important; } .tech .kegel { transform: none; } .tech .lot, .tech .spreiz { opacity: 1; } }
+.schnell-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* Notizen, Sichern */
 textarea.notiz { width: 100%; min-height: 50vh; padding: 14px; border-radius: var(--r); border: 1px solid var(--linie); background: var(--flaeche); font-size: 1rem; line-height: 1.6; resize: vertical; }
