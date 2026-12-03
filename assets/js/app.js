@@ -294,6 +294,52 @@
       </div>`;
   };
 
+  V.druck = () => {
+    const P = D.druck, jetzt = P.teile.filter(t => t.status === 'jetzt'), masse = P.teile.filter(t => t.status === 'masse'), wartet = P.teile.filter(t => t.status === 'wartet');
+    const dl = (pfad, text, kb, zweit) => `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(pfad)}" download>${text}<span class="mono zahl-leise">${kb} KB</span></a>`;
+    const teilZ = t => {
+      const offen = t.masse.filter(id => !hatWert(MASS[id]));
+      const z = t.status === 'masse' ? (offen.length ? 'gesperrt' : 'neu') : t.status;
+      return `<div class="druckteil">
+        <div class="t-nr">${gr(TEIL[t.nr])}<a class="mono" href="#teil-${encodeURIComponent(t.nr)}">${esc(t.nr)}</a></div>
+        <div class="dt-name"><b>${esc(t.name)}</b><span class="detail mono">${esc(t.groesse)}</span>
+          ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}</div>
+        <div class="dt-aktion">
+          ${t.datei ? dl(t.datei, 'STL', t.kb, true) : ''}
+          ${z === 'gesperrt' ? `<span class="detail">Maße eintragen:</span><div class="chips">${offen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}
+          ${z === 'neu' ? `<span class="pille warn">Maße da – Claude rechnet neu, Datei folgt</span>` : ''}
+          ${t.schritt ? `<a class="detail" href="#schritt-${t.schritt}">Schritt ${t.schritt} →</a>` : ''}
+        </div></div>`;
+    };
+    const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id]));
+    return `
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon · Stand ${esc(P.stand)}</p><h1>Druckdateien</h1>
+        <p class="unter">${P.platten.length} fertige Druckplatten und ${jetzt.length} einzelne Teile kannst du sofort drucken. ${masse.length} Teile brauchen erst noch Maße – sie bekommen neue Dateien, sobald Claude sie neu berechnet hat.</p></div>
+        ${dl(P.zip, 'Alles als ZIP', P.zip_kb)}</header>
+      <nav class="sprung"><a href="#druck-jetzt">Jetzt drucken</a><a href="#druck-teile">Einzelne Teile</a><a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
+      <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">jetzt</span>Druckplatten – in dieser Reihenfolge drucken</h2>
+      <p class="detail" style="margin-top:-4px">In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken – die Teile liegen schon richtig. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
+      <div class="platten">${P.platten.map(p => `<article class="karte platte" id="platte-${p.nr}">
+        <div class="platte-bild">${bild('platte_' + p.nr, 'Vorschau Platte ' + p.nr)}</div>
+        <div class="platte-text">
+          <div class="kennung"><span class="phase-nr">${p.nr}</span><h3>${esc(p.titel)}</h3></div>
+          <p class="detail">${esc(p.material)} · ca. ${p.gramm} g · höchstes Teil ${p.hoehe} mm</p>
+          <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
+          <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
+          <div class="knopfreihe">${dl(p.datei, 'Platte ' + p.nr + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+        </div></article>`).join('')}</div>
+      <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">jetzt</span>Einzelne Teile als STL<span class="detail">${jetzt.length}</span></h2>
+      <p class="detail" style="margin-top:-4px">Dieselben Teile wie auf den Platten, falls du selbst anordnen willst. Die Platten oben sind schon optimal ausgerichtet (z. B. LED-Module flach).</p>
+      <div class="karte liste-druck">${jetzt.map(teilZ).join('')}</div>
+      <h2 class="gruppen-kopf" id="druck-masse"><span class="pille stopp">Maße</span>Braucht erst noch Maße<span class="detail">${masse.length}</span></h2>
+      <div class="sperre"><b>Noch nicht drucken – die alten Dateien passen nicht sicher</b>Trag die Maße ein (rote Felder führen direkt zur Eingabe). Danach rechnet Claude die Teile neu und die Dateien erscheinen hier.
+        ${masseOffen.length ? `<div class="chips">${masseOffen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}</div>
+      <div class="karte liste-druck">${masse.map(teilZ).join('')}</div>
+      ${wartet.length ? `<h2 class="gruppen-kopf" id="druck-wartet"><span class="pille warn">wartet</span>Wartet auf eine Entscheidung</h2>
+        <div class="warnung"><b>Pumpe noch offen</b>Den Pumpenhalter erst drucken, wenn feststeht, welche Pumpe verbaut wird.</div>
+        <div class="karte liste-druck">${wartet.map(teilZ).join('')}</div>` : ''}`;
+  };
+
   V.werkzeug = () => `<header class="seitenkopf"><h1>Werkzeug</h1><p class="unter">Alles, was in den Schritten vorkommt.</p></header>
     <div class="raster">${D.werkzeug.map(w => `<section class="karte"><h3>${esc(w.gruppe)}</h3><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="quelle">Quelle: ${esc(w.quelle)}</p></section>`).join('')}</div>`;
 
@@ -333,7 +379,8 @@
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
-    else if (['uebersicht', 'teile', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else if (/^(druck-(jetzt|teile|masse|wartet)|platte-\d+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
+    else if (['uebersicht', 'teile', 'druck', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'uebersicht'; html = V.uebersicht(); }
     const main = $('#inhalt');
     main.innerHTML = html;
@@ -341,9 +388,9 @@
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
-    const anker = h.startsWith('mass-') ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
+    const anker = (h.startsWith('mass-') || ziel === 'druck' && h !== 'druck') ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: 'center' }); anker.classList.add('hervor');
+      anker.scrollIntoView({ block: ziel === 'druck' ? 'start' : 'center' }); if (ziel !== 'druck' || h.startsWith('platte-')) anker.classList.add('hervor');
       if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
     const t1 = $('h1', main);
