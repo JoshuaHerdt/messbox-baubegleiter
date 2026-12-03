@@ -196,7 +196,7 @@ input.mass-eingabe:focus { border-color: var(--akzent); outline: none; }
 .modellwert dd { margin: 0; font-family: var(--mono); }
 .status { margin-top: 10px; }
 .vorbelegt { font-size: .8rem; color: var(--text-2); margin-top: 6px; }
-@media (max-width: 759px) { .mass { grid-template-columns: 1fr; } }
+@media (max-width: 759px) { .mass { grid-template-columns: minmax(0, 1fr); } }
 .gruppen-titel { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 28px 0 10px; }
 .gruppen-titel h2 { margin: 0; }
 .gegenprobe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
