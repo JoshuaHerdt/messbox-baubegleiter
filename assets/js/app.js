@@ -341,8 +341,8 @@
       <div class="sperre"><b>Noch nicht drucken – die alten Dateien passen nicht sicher</b>Trag die Maße ein (rote Felder führen direkt zur Eingabe). Danach rechnet Claude die Teile neu und die Dateien erscheinen hier.
         ${masseOffen.length ? `<div class="chips">${masseOffen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}</div>
       <div class="karte liste-druck">${masse.map(teilZ).join('')}</div>
-      ${wartet.length ? `<h2 class="gruppen-kopf" id="druck-wartet"><span class="pille warn">wartet</span>Wartet auf eine Entscheidung</h2>
-        <div class="warnung"><b>Pumpe noch offen</b>Den Pumpenhalter erst drucken, wenn feststeht, welche Pumpe verbaut wird.</div>
+      ${wartet.length ? `<h2 class="gruppen-kopf" id="druck-wartet"><span class="pille warn">wartet</span>Wird noch angepasst</h2>
+        <div class="warnung"><b>Pumpenhalter wird angepasst</b>Die Pumpe ist entschieden (370-Mini-Membranpumpe, 58 mm lang). Der Halter P30 im Modell ist für 38 mm – Claude passt ihn an, dann kommt hier die Datei. Die alte Datei nicht drucken.</div>
         <div class="karte liste-druck">${wartet.map(teilZ).join('')}</div>` : ''}`;
   };
 
