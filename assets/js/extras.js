@@ -101,7 +101,7 @@
     }
     // Kamera auf die gezeigten Teile
     const rahmen = new T.Box3();
-    (kontext.size && s.abschnitt !== 'betrieb' ? [...neu] : [...sichtbar]).forEach(t => rahmen.union(teile[t].bb));
+    (s.abschnitt === 'betrieb' ? s.d3 : kontext.size ? [...neu] : [...sichtbar]).forEach(t => rahmen.union(teile[t].bb));
     if (s.anim) { // auch die bewegten Lagen
       const off = {}; phasen.forEach(p => p.teile.forEach(t => { off[t] = (off[t] || new T.Vector3()).clone().add(p.v); const b = teile[t].bb.clone(); b.translate(off[t]); rahmen.union(b); }));
     } else if (phasen[0].v.length() > 0) { const b = new T.Box3(); neu.forEach(t => b.union(teile[t].bb)); b.translate(phasen[0].v); rahmen.union(b); }
