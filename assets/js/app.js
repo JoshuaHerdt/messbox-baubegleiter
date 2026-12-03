@@ -15,6 +15,7 @@
     C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen'
   };
   const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
+  const ein = m => m.einheit === '0/1' ? '' : ' ' + m.einheit;          // 0/1-Fragen ohne Einheit
 
   // ---------------------------------------------------------------- Speicher
   const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, notizen: '', bestueckt: false, letzter: 1 });
@@ -41,7 +42,7 @@
   // ---------------------------------------------------------------- Maße
   function lies(text) {
     if (text == null) return null;
-    const t = String(text).trim().replace(/\s/g, '').replace(',', '.');
+    const t = String(text).trim().replace(',', '.');
     if (t === '') return null;
     if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
     return Number(t);
@@ -214,8 +215,8 @@
       </div>
       <div class="eingabe-feld">
         <dl class="modellwert"><dt>Messmittel</dt><dd class="sans">${esc(m.messmittel)}</dd>
-          <dt>Modell</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd><dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd></dl>
-        <label for="e-${m.id}">Dein Wert (${esc(m.einheit)})</label>
+          ${m.einheit === '0/1' ? `<dt>Modell</dt><dd class="sans">${m.modell ? '1 = ja' : '0 = nein'}</dd>` : `<dt>Modell</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd><dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd>`}</dl>
+        <label for="e-${m.id}">${m.einheit === '0/1' ? 'Deine Antwort (0 = nein, 1 = ja)' : 'Dein Wert (' + esc(m.einheit) + ')'}</label>
         <input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}">
         <div class="status" id="s-${m.id}" aria-live="polite">${statusHtml(m)}</div>
       </div>
@@ -224,8 +225,9 @@
   function statusHtml(m) {
     const w = wert(m), st = status(m, w.v);
     let h = `<span class="pille ${STATUS_KL[st]}">${STATUS_TEXT[st]}</span>`;
-    if (st === 'wie' || st === 'ab') h += ` <span class="mono detail">${w.v - m.modell >= 0 ? '+' : '−'}${zahlDe(Math.abs(w.v - m.modell))}</span>`;
-    if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)} ${esc(m.einheit)} · ${esc(w.quelle)}</div>`;
+    const dif = (st === 'wie' || st === 'ab') ? Math.round((w.v - m.modell) * 100) / 100 : 0;
+    if (dif !== 0 && m.einheit !== '0/1') h += ` <span class="mono detail">${dif > 0 ? '+' : '−'}${zahlDe(Math.abs(dif))}</span>`;
+    if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)}${esc(ein(m))} · ${esc(w.quelle)}</div>`;
     return h;
   }
   function gegenproben() {
@@ -314,7 +316,7 @@
   function masseText() {
     const zeilen = D.masse.filter(hatWert).map(m => {
       const w = wert(m), st = status(m, w.v);
-      return `${m.id} = ${zahlDe(w.v)} ${m.einheit} (Modell ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie angenommen' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
+      return `${m.id} = ${zahlDe(w.v)}${ein(m)} (Modell ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie angenommen' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
     });
     const gp = D.gegenproben.map(g => { const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v; return (a != null && b != null && !isNaN(a) && !isNaN(b)) ? `Gegenprobe ${g.a} + ${g.b} = ${zahlDe(a + b)} (soll ${zahlDe(g.soll)})` : null; }).filter(Boolean);
     const falsch = D.masse.filter(m => status(m, wert(m).v) === 'fehler').map(m => `${m.id}: „${Z.masse[m.id]}“ ist keine Zahl`);
