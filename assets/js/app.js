@@ -19,12 +19,12 @@
   const ein = m => m.einheit === '0/1' ? '' : ' ' + m.einheit;          // 0/1-Fragen ohne Einheit
 
   // ---------------------------------------------------------------- Speicher
-  const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, loet: {}, notizen: '', bestueckt: false, letzter: 1 });
+  const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, loet: {}, ft: {}, notizen: '', bestueckt: false, letzter: 1 });
   const istObj = o => o && typeof o === 'object' && !Array.isArray(o);
   function bereinigen(s) {
     const z = leer();
     if (!istObj(s)) return z;
-    for (const k of ['vorhanden', 'fertig', 'hg', 'masse', 'loet']) if (istObj(s[k])) z[k] = s[k];
+    for (const k of ['vorhanden', 'fertig', 'hg', 'masse', 'loet', 'ft']) if (istObj(s[k])) z[k] = s[k];
     if (typeof s.notizen === 'string') z.notizen = s.notizen;
     z.bestueckt = s.bestueckt === true;
     if (Number.isInteger(s.letzter)) z.letzter = s.letzter;
@@ -121,6 +121,7 @@
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
         <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
+      <a class="karte freitag-banner" href="#freitag"><b>Freitag Arbeiten</b><span>Plan für heute Abend: Platine bestücken, messen, drucken – Aufgaben für Joshua, Max und Helena →</span></a>
       <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
         <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
@@ -156,6 +157,7 @@
     const fehlt = fehlendeMasseVon(t.nr);
     return `<div class="teil${teilFilter.hervor === t.nr ? ' hervor' : ''}" id="t-${esc(t.nr)}">
       <div class="t-nr">${gr(t)}<span class="mono">${esc(t.nr)}</span></div>
+      <div class="t-bild">${teilBild(t)}</div>
       <div class="t-name"><b>${esc(t.name)}</b>${t.mass ? `<span class="mono detail">${esc(t.mass)}</span>` : ''}
         ${t.hinweis ? `<span class="detail warnfarbe">${esc(t.hinweis)}</span>` : ''}
         <span class="t-quelle">Quelle: ${esc(t.quelle)}</span></div>
@@ -167,6 +169,11 @@
       <label class="haken t-haken"><input type="checkbox" data-teil="${esc(t.nr)}" ${Z.vorhanden[t.nr] ? 'checked' : ''} aria-label="${esc(t.nr)} vorhanden"></label>
     </div>`;
   }
+  function teilBild(t) {
+    if (t.bild) return `<img src="${esc(t.bild)}" alt="" loading="lazy" decoding="async">`;
+    if (t.karte && window.MBX) { const k = D.loeten.karten.find(x => x.id === t.karte); if (k) return MBX.BAUTEIL[k.art](k); }
+    return '';
+  }
   function teileListe() {
     const q = teilFilter.q.trim().toLowerCase();
     const liste = D.teile.filter(t => (teilFilter.g === 'alle' || t.gruppe === teilFilter.g) && (!teilFilter.fehlt || !Z.vorhanden[t.nr]) &&
@@ -177,7 +184,7 @@
       const l = liste.filter(t => t.gruppe === k).sort((a, b) => natur(a.nr, b.nr)); if (!l.length) return '';
       const da = l.filter(t => Z.vorhanden[t.nr]).length;
       return `<section class="teilgruppe"><h2 class="gruppen-kopf"><span class="marke-gr g-${k}">${k === 'GDE' ? 'G/D/E' : k}</span>${esc(GRUPPE[k])}<span class="detail">${da} / ${l.length} vorhanden</span></h2>
-        <div class="teile-tabelle"><div class="teil kopfzeile" aria-hidden="true"><div>Nr.</div><div>Teil · Maß</div><div>Menge</div><div>Status</div><div>Schritt</div><div>da</div></div>
+        <div class="teile-tabelle"><div class="teil kopfzeile" aria-hidden="true"><div>Nr.</div><div>Bild</div><div>Teil · Maß</div><div>Menge</div><div>Status</div><div>Schritt</div><div>da</div></div>
         ${l.map(teilZeile).join('')}</div></section>`;
     }).join('');
   }
@@ -385,6 +392,13 @@
         <section class="karte"><h2>Die Platine</h2>${bild('platine_oben', 'Steuerplatine von oben')}<p class="detail">Bestückt wird nur von oben (Seite mit der Schrift), gelötet unten.</p></section>
         <section class="karte"><h2>Werkzeug und Schutz</h2>${(Lt.werkzeug || []).map(w => `<p class="klein-titel">${esc(w.gruppe)}</p><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</section>
       </div>
+      <h2 class="gruppen-kopf" id="loeten-teile">Teileliste – alles, was auf die Platine kommt</h2>
+      <p class="detail" style="margin-top:-4px">Erst alles suchen und abhaken, dann in der Reihenfolge der Karten in Becher sortieren. Der Haken ist derselbe wie in der Teileliste.</p>
+      <div class="karte loet-teile">${K.filter(k => k.art !== 'sicht').map((k, i) => { const nr = (D.teile.find(t => t.karte === k.id) || {}).nr;
+        return `<div class="lt-zeile"><div class="lt-bild">${X.BAUTEIL[k.art](k)}</div><div class="lt-text"><b class="mono">${esc(k.refs.join(', '))}</b> <span class="akz mono">${esc(k.ohm_text || k.wert)}</span> <span class="pille">${k.anzahl}×</span>
+          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 4).map(r => r[0]).join(' – ') : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}</div>
+          ${nr ? `<label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label>` : ''}</div>`; }).join('')}
+        ${['K32', 'E04'].map(nr => { const t = TEIL[nr]; return t ? `<div class="lt-zeile"><div class="lt-bild">${teilBild(t)}</div><div class="lt-text"><b class="mono">${esc(nr)}</b> ${esc(t.name)}</div><label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label></div>` : ''; }).join('')}</div>
       <h2 class="gruppen-kopf" id="loeten-technik">So lötest du – 4 kurze Animationen</h2>
       <div class="technik">${window.MBX.TECHNIK.map(t => `<figure class="karte">${t.svg}<figcaption><b>${esc(t.titel)}</b>${esc(t.text)}</figcaption></figure>`).join('')}</div>
       <h2 class="gruppen-kopf">Bauteil für Bauteil</h2>
@@ -392,6 +406,38 @@
       <section class="karte rand-akz" style="margin-top:12px"><h2>Danach: zwei Prüfungen ohne ESP32</h2>
         ${Lt.pruefen.map(([t, info, soll]) => `<p><b>${esc(t)}</b><br>${esc(info)}</p><div class="pruefen klein"><b>Soll</b>${esc(soll)}</div>`).join('')}
         <a class="knopf" style="margin-top:12px" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'test') || {}).nr}">Weiter mit „Test ohne Last“ →</a></section>`;
+  };
+
+  V.freitag = () => {
+    const F = D.freitag, P = F.personen;
+    const alleA = F.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0] })));
+    const fertig = id => !!Z.ft[id];
+    const zaehl = wer => { const l = alleA.filter(a => a.wer === wer || a.wer === 'Alle'); return `${l.filter(a => fertig(a.id)).length}/${l.length}`; };
+    const farbe = wer => ({ Joshua: 'akz', Max: 'gut', Helena: 'warn' })[wer] || '';
+    return `
+      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)}</p><h1>Freitag Arbeiten</h1>
+        <p class="unter">Plan für heute Abend – Aufgaben nach euren Stärken verteilt. Jede Aufgabe abhaken, der Link führt direkt zur passenden Anleitung.</p></header>
+      <div class="zwei-spalten" style="margin-top:0">
+        <section class="karte rand-akz"><h2>Ziel bis heute Abend</h2><ul class="liste-einfach">${F.ziele.map(z => `<li>✓ ${esc(z)}</li>`).join('')}</ul>
+          <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>
+        <section class="karte"><h2>Wer macht was</h2>${P.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div><span class="mono detail">${zaehl(p.name)}</span></div>`).join('')}</section>
+      </div>
+      <h2 class="gruppen-kopf">Ablauf</h2>
+      ${F.bloecke.map((b, bi) => `<section class="karte block"><div class="abschnitt-kopf"><span class="phase-nr${b.aufgaben.every((a, ai) => fertig(bi + '-' + ai)) ? ' fertig' : ''}">${bi + 1}</span><div><h2>${esc(b.titel)}</h2><p class="detail">${esc(b.dauer)}</p></div></div>
+        <ul class="aufgaben">${b.aufgaben.map((a, ai) => { const id = bi + '-' + ai; return `<li class="${fertig(id) ? 'erledigt' : ''}">
+          <label class="haken"><input type="checkbox" data-ft="${id}" ${fertig(id) ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
+          <span class="pille ${farbe(a[0])}">${esc(a[0])}</span><span class="aufgabe-text">${esc(a[1])}${a[2] ? ` <a href="${esc(a[2])}">öffnen →</a>` : ''}</span></li>`; }).join('')}</ul></section>`).join('')}
+      <section class="karte rand-akz" id="freitag-druck" style="margin-top:20px"><h2>Plan: alle ${F.druck.gesamt} Druckteile drucken</h2>
+        <ol class="plan-stufen">
+          <li><b>Heute sofort – Druckplatten 1–7 (17 Teile).</b> Max druckt sie der Reihe nach, das geht ohne neue Maße.
+            <div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr}: ${esc(p.titel.split(' – ')[0])} · ${p.gramm} g</a>`).join('')}</div></li>
+          <li><b>Heute messen – Helena.</b> A1–A10 und B1–B4 eintragen, dazu den Außendurchmesser der selbstgebauten Kapillare. Dann unter „Sichern“ den Maße-Text an Claude schicken.</li>
+          <li><b>Claude rechnet neu.</b> Dafür muss Fusion auf Joshuas Mac laufen. Neu berechnet werden ${F.druck.spaeter.length} Teile – die neuen Druckplatten erscheinen dann auf der Seite „Druck“:
+            <div class="chips" style="margin-top:6px">${F.druck.spaeter.map(x => `<a class="pille warn" href="#teil-${encodeURIComponent(x.nr)}">${esc(x.nr)} ${esc(x.name.replace(/^P\d+b?\s/, ''))}</a>`).join('')}</div></li>
+          <li><b>Am Wochenende drucken – Max.</b> Erst die Lichtkopf-Teile (Lufttest mit zwei Wasserküvetten: in beiden müssen Blasen kommen), dann Deckel, Klappe und Halter.</li>
+          <li><b>Später – Pumpenhalter.</b> ${F.druck.pumpe.map(esc).join(', ')} erst, wenn die Pumpe da ist und nachgemessen wurde.</li>
+        </ol></section>
+      <p class="quelle">Quelle: ${esc(F.quelle)}</p>`;
   };
 
   V.werkzeug = () => `<header class="seitenkopf"><h1>Werkzeug</h1><p class="unter">Alles, was in den Schritten vorkommt.</p></header>
@@ -434,8 +480,9 @@
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|teile|masse|wartet)|platte-\d+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
-    else if (/^loeten-(l\d+|technik)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
-    else if (['uebersicht', 'teile', 'druck', 'loeten', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
+    else if (h === 'freitag-druck') { ziel = 'freitag'; html = V.freitag(); }
+    else if (['uebersicht', 'freitag', 'teile', 'druck', 'loeten', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'uebersicht'; html = V.uebersicht(); }
     const main = $('#inhalt');
     main.innerHTML = html;
@@ -443,9 +490,9 @@
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
-    const anker = (h.startsWith('mass-') || (ziel === 'druck' || ziel === 'loeten') && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
+    const anker = (h.startsWith('mass-') || (ziel === 'druck' || ziel === 'loeten' || ziel === 'freitag') && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: ziel === 'druck' || ziel === 'loeten' ? 'start' : 'center' }); if (!['druck', 'loeten'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
+      anker.scrollIntoView({ block: ['druck', 'loeten', 'freitag'].includes(ziel) ? 'start' : 'center' }); if (!['druck', 'loeten', 'freitag'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
       if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
     if (ziel === 'bauen' && $('#d3') && window.MBX) MBX.zeigen3D($('#d3'), D.schritte[parseInt(h.slice(8), 10) - 1], getComputedStyle(document.documentElement).getPropertyValue('--akzent').trim() || '#2c5d8f');
@@ -478,6 +525,7 @@
     const t = e.target;
     if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; speichern(); if (teilFilter.fehlt) teileListe(); }
     if (t.id === 'nur-fehlt') { teilFilter.fehlt = t.checked; teileListe(); }
+    if (t.dataset.ft) { if (t.checked) Z.ft[t.dataset.ft] = true; else delete Z.ft[t.dataset.ft]; speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
     if (t.dataset.hg) { if (t.checked) Z.hg[t.dataset.hg] = true; else delete Z.hg[t.dataset.hg]; t.closest('li').classList.toggle('erledigt', t.checked); speichern(); }
     if (t.id === 'bestueckt') { Z.bestueckt = t.checked; speichern(); zeige(); }
     if (t.id === 'import-datei' && t.files[0]) {
