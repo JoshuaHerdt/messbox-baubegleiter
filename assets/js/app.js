@@ -35,6 +35,7 @@
   let zeitGesp;
   function speichern() {
     try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { navZahlen(); return; }
+    try { feiern(); } catch (e) { }
     const el = $('#gespeichert'); el.classList.add('zeigen');
     clearTimeout(zeitGesp); zeitGesp = setTimeout(() => el.classList.remove('zeigen'), 1200);
     navZahlen();
@@ -104,6 +105,7 @@
     return `
       <header class="seitenkopf"><p class="oberzeile">Testreihe · Stand ${esc(D.stand)}</p><h1>Messbox 13.10.26 bauen</h1>
         <p class="unter">Schritt für Schritt von den Einzelteilen bis zum Endtest. Offiziell bleibt die Messbox v4.1.</p></header>
+      <a class="karte freitag-banner oben" href="#freitag"><b>Heute: Freitag Arbeiten</b><span>Jeder hat seinen eigenen Plan – Joshi, Max und Helena. Ziel: Die Platine lebt. →</span></a>
       <section class="karte held">
         <div class="ring" role="img" aria-label="Gesamtfortschritt ${g.p} Prozent">
           <svg viewBox="0 0 150 150" width="140" height="140"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--flaeche-2)" stroke-width="11"/>
@@ -116,12 +118,12 @@
             <a class="knopf gross" href="#schritt-${n.nr}">Weiter bei Schritt ${n.nr} →</a>` : '<h2>Alles erledigt</h2>'}
         </div>
       </section>
+      <section class="karte"><h2>Meilensteine der Messbox</h2>${meilensteinLeiste(meilensteine())}</section>
       <div class="kennzahlen">
         <a class="kennkarte" href="#masse"><b>${offen.length}</b><span>Maße offen</span><em>${offenBlk.length} blockieren einen Schritt</em></a>
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
         <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
-      <a class="karte freitag-banner" href="#freitag"><b>Freitag Arbeiten</b><span>Plan für heute Abend: Platine bestücken, messen, drucken – Aufgaben für Joshua, Max und Helena →</span></a>
       <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
         <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
@@ -131,9 +133,9 @@
               <span class="phase-text"><b>${esc(a.titel)}</b><span class="detail">${f.f} von ${f.n}${sperr ? ` · ${sperr} warten` : ''}</span>${balken(f.p, true)}</span></a></li>`; }).join('')}
         </ol></section>
         <div>
-          ${NEUBAU.length ? `<section class="karte rand-akz"><h2>Kommt mit dem Neubau</h2>
+          ${NEUBAU.length ? `<details class="karte rand-akz klapp"><summary><h2>Kommt mit dem Neubau (${NEUBAU.length} Punkte)</h2></summary>
             <p class="detail" style="margin-top:-4px">Konstruktionspunkte aus der Prüfung vom 18.10. Die betroffenen Teile werden erst nach dem Messblatt neu berechnet – nicht nach den alten Dateien bauen.</p>
-            <ul class="liste-einfach">${NEUBAU.map(([t, nrs]) => `<li><span>${esc(t)}<span class="detail"> → Schritt ${nrs.map(x => `<a href="#schritt-${x}">${x}</a>`).join(', ')}</span></span></li>`).join('')}</ul></section>` : ''}
+            <ul class="liste-einfach">${NEUBAU.map(([t, nrs]) => `<li><span>${esc(t)}<span class="detail"> → Schritt ${nrs.map(x => `<a href="#schritt-${x}">${x}</a>`).join(', ')}</span></span></li>`).join('')}</ul></details>` : ''}
           ${gesperrt.length ? `<section class="karte"><h2>Gesperrt</h2><ul class="liste-einfach">
             ${gesperrt.map(s => `<li>${punkt(s, 'gesperrt')}<a href="#schritt-${s.nr}">${esc(s.titel)}</a><a class="pille stopp" href="#mass-${s.masse.find(id => !hatWert(MASS[id]))}">Maß ${esc(s.masse.find(id => !hatWert(MASS[id])))}</a></li>`).join('')}</ul></section>` : ''}
         </div>
@@ -408,35 +410,75 @@
         <a class="knopf" style="margin-top:12px" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'test') || {}).nr}">Weiter mit „Test ohne Last“ →</a></section>`;
   };
 
+  // ---------------------------------------------------------------- Meilensteine und Erfolge
+  const PLATINE_TEILE = () => D.teile.filter(t => t.gruppe === 'P' || t.nr === 'K32');
+  const schritteVon = ab => D.schritte.filter(s => s.abschnitt === ab);
+  const ftAufgaben = () => D.freitag.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0], text: a[1], link: a[2], erfolg: a[3], block: b, bi })));
+  const ftErfolg = id => ftAufgaben().some(a => a.erfolg === id && Z.ft[a.id]);
+  function meilensteine() {
+    const fertigAlle = l => l.length && l.every(erledigt);
+    const test = schritteVon('test');
+    return [
+      { id: 'teile', titel: 'Platinenteile da', ok: PLATINE_TEILE().every(t => Z.vorhanden[t.nr]) || ftErfolg('teile'), link: '#loeten-teile' },
+      { id: 'gelötet', titel: 'Platine gelötet', ok: D.loeten.karten.every(k => Z.loet[k.id]) || ftErfolg('gelötet') || Z.bestueckt, link: '#loeten' },
+      { id: 'lebt', titel: 'Platine lebt', ok: fertigAlle(test) || ftErfolg('lebt'), link: '#schritt-' + (test[test.length - 1] || {}).nr },
+      { id: 'masse', titel: 'Maße komplett', ok: D.masse.filter(m => m.blockiert).every(hatWert) || ftErfolg('masse'), link: '#masse' },
+      { id: 'druck', titel: 'Erste Druckteile', ok: schritteVon('druck').slice(0, 7).every(erledigt) || ftErfolg('druck'), link: '#druck' },
+      { id: 'kammer', titel: 'Kammer steht', ok: fertigAlle(schritteVon('kammer')), link: '#schritt-' + schritteVon('kammer')[0].nr },
+      { id: 'elektronik', titel: 'Elektronik drin', ok: fertigAlle(schritteVon('elektronik')), link: '#schritt-' + schritteVon('elektronik')[0].nr },
+      { id: 'fertig', titel: 'Messbox fertig', ok: fertigAlle(schritteVon('ende')), link: '#schritt-' + schritteVon('ende')[0].nr }];
+  }
+  const meilensteinLeiste = (liste) => `<ol class="meilensteine">${liste.map((m, i) => `<li class="${m.ok ? 'ok' : ''}"><a href="${m.link}"><span class="m-punkt">${m.ok ? '✓' : i + 1}</span><span class="m-text">${esc(m.titel)}</span></a></li>`).join('')}</ol>`;
+  let vorherOk = null;
+  function feiern() {
+    const jetzt = meilensteine().filter(m => m.ok).map(m => m.id);
+    if (vorherOk) jetzt.filter(id => !vorherOk.includes(id)).forEach(id => toast('Meilenstein geschafft: ' + meilensteine().find(m => m.id === id).titel));
+    vorherOk = jetzt;
+  }
+  function toast(text) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="konfetti" aria-hidden="true">${'<i></i>'.repeat(14)}</span><b>🎉 ${esc(text)}</b>`;
+    document.body.append(el); setTimeout(() => el.classList.add('weg'), 3200); setTimeout(() => el.remove(), 3800);
+  }
+
+  let ftWer = (() => { try { return localStorage.getItem('mb-bb-wer') || 'Alle'; } catch (e) { return 'Alle'; } })();
   V.freitag = () => {
-    const F = D.freitag, P = F.personen;
-    const alleA = F.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0] })));
-    const fertig = id => !!Z.ft[id];
-    const zaehl = wer => { const l = alleA.filter(a => a.wer === wer || a.wer === 'Alle'); return `${l.filter(a => fertig(a.id)).length}/${l.length}`; };
-    const farbe = wer => ({ Joshua: 'akz', Max: 'gut', Helena: 'warn' })[wer] || '';
+    const F = D.freitag, A = ftAufgaben();
+    const meine = a => ftWer === 'Alle' || a.wer.includes(ftWer);
+    const farbe = n => ({ Joshi: 'akz', Max: 'gut', Helena: 'warn' })[n] || '';
+    const pers = n => { const l = A.filter(a => a.wer.includes(n)); return { n: l.length, f: l.filter(a => Z.ft[a.id]).length }; };
+    const erf = F.erfolge.map(e => ({ ...e, ok: (meilensteine().find(m => m.id === e.id) || {}).ok || ftErfolg(e.id) }));
+    const alleOk = erf.every(e => e.ok);
+    const sichtbar = A.filter(meine), fertigAnz = sichtbar.filter(a => Z.ft[a.id]).length;
+    const naechste = sichtbar.find(a => !Z.ft[a.id]);
     return `
-      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)}</p><h1>Freitag Arbeiten</h1>
-        <p class="unter">Plan für heute Abend – Aufgaben nach euren Stärken verteilt. Jede Aufgabe abhaken, der Link führt direkt zur passenden Anleitung.</p></header>
-      <div class="zwei-spalten" style="margin-top:0">
-        <section class="karte rand-akz"><h2>Ziel bis heute Abend</h2><ul class="liste-einfach">${F.ziele.map(z => `<li>✓ ${esc(z)}</li>`).join('')}</ul>
-          <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>
-        <section class="karte"><h2>Wer macht was</h2>${P.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div><span class="mono detail">${zaehl(p.name)}</span></div>`).join('')}</section>
-      </div>
-      <h2 class="gruppen-kopf">Ablauf</h2>
-      ${F.bloecke.map((b, bi) => `<section class="karte block"><div class="abschnitt-kopf"><span class="phase-nr${b.aufgaben.every((a, ai) => fertig(bi + '-' + ai)) ? ' fertig' : ''}">${bi + 1}</span><div><h2>${esc(b.titel)}</h2><p class="detail">${esc(b.dauer)}</p></div></div>
-        <ul class="aufgaben">${b.aufgaben.map((a, ai) => { const id = bi + '-' + ai; return `<li class="${fertig(id) ? 'erledigt' : ''}">
-          <label class="haken"><input type="checkbox" data-ft="${id}" ${fertig(id) ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
-          <span class="pille ${farbe(a[0])}">${esc(a[0])}</span><span class="aufgabe-text">${esc(a[1])}${a[2] ? ` <a href="${esc(a[2])}">öffnen →</a>` : ''}</span></li>`; }).join('')}</ul></section>`).join('')}
-      <section class="karte rand-akz" id="freitag-druck" style="margin-top:20px"><h2>Plan: alle ${F.druck.gesamt} Druckteile drucken</h2>
+      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)} · ${esc(F.dauer)}</p><h1>Freitag Arbeiten</h1>
+        <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p></header>
+      <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(a => Z.ft[a.id]).length } : pers(n);
+        return `<button type="button" role="tab" data-wer="${n}" aria-selected="${ftWer === n}" class="${n !== 'Alle' ? 'p-' + farbe(n) : ''}"><b>${n}</b><span>${p.f}/${p.n}</span></button>`; }).join('')}</div>
+      <section class="karte erfolge${alleOk ? ' geschafft' : ''}"><h2>${alleOk ? '🎉 Geschafft – alle Ziele für heute!' : 'Unsere Ziele heute'}</h2>
+        ${meilensteinLeiste(erf.map(e => ({ ...e, link: '#freitag' })))}
+        ${alleOk ? '<p>Die Platine lebt, die Maße sind bei Claude, der Drucker läuft. Stark! Jetzt Fotos machen und Fortschritt exportieren.</p>' : `<p class="detail">${erf.filter(e => e.ok).length} von ${erf.length} geschafft – jedes Ziel leuchtet auf, sobald die passende Aufgabe abgehakt ist.</p>`}</section>
+      ${ftWer !== 'Alle' ? (() => { const p = F.personen.find(x => x.name === ftWer); return `<section class="karte ich"><div><span class="pille ${p.farbe}">${esc(p.name)}</span> <b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div>
+        <div class="ich-fortschritt"><b class="kennzahl">${fertigAnz}/${sichtbar.length}</b>${balken(Math.round(100 * fertigAnz / Math.max(1, sichtbar.length)))}</div>
+        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran (${esc(naechste.block.zeit)})</span>${esc(naechste.text)} ${naechste.link ? `<a href="${esc(naechste.link)}">öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
+        <section class="karte"><h2>Wer macht was</h2>${F.personen.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div></div>`).join('')}
+          <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>`}
+      <ol class="zeitstrahl">${F.bloecke.map((b, bi) => { const l = A.filter(a => a.bi === bi && meine(a)); if (!l.length && !b.pause) return '';
+        const ok = l.length && l.every(a => Z.ft[a.id]);
+        return `<li class="z-block${b.pause ? ' pause' : ''}${b.erfolg ? ' erfolg' : ''}${ok ? ' ok' : ''}"><div class="z-zeit mono">${esc(b.zeit)}</div>
+          <div class="z-inhalt"><h3>${b.erfolg ? '⭐ ' : b.pause ? '☕ ' : ''}${esc(b.titel)} <span class="detail">· ${esc(b.dauer)}</span></h3>
+          ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
+            return `<li class="${Z.ft[a.id] ? 'erledigt' : ''}"><label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
+              <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}
+              <span>${esc(a.text)}</span>${a.link ? ` <a href="${esc(a.link)}">öffnen →</a>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
+      <section class="karte rand-akz" id="freitag-druck"><h2>Plan: alle ${F.druck.gesamt} Druckteile</h2>
         <ol class="plan-stufen">
-          <li><b>Heute sofort – Druckplatten 1–7 (17 Teile).</b> Max druckt sie der Reihe nach, das geht ohne neue Maße.
-            <div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr}: ${esc(p.titel.split(' – ')[0])} · ${p.gramm} g</a>`).join('')}</div></li>
-          <li><b>Heute messen – Helena.</b> A1–A10 und B1–B4 eintragen, dazu den Außendurchmesser der selbstgebauten Kapillare. Dann unter „Sichern“ den Maße-Text an Claude schicken.</li>
-          <li><b>Claude rechnet neu.</b> Dafür muss Fusion auf Joshuas Mac laufen. Neu berechnet werden ${F.druck.spaeter.length} Teile – die neuen Druckplatten erscheinen dann auf der Seite „Druck“:
-            <div class="chips" style="margin-top:6px">${F.druck.spaeter.map(x => `<a class="pille warn" href="#teil-${encodeURIComponent(x.nr)}">${esc(x.nr)} ${esc(x.name.replace(/^P\d+b?\s/, ''))}</a>`).join('')}</div></li>
-          <li><b>Am Wochenende drucken – Max.</b> Erst die Lichtkopf-Teile (Lufttest mit zwei Wasserküvetten: in beiden müssen Blasen kommen), dann Deckel, Klappe und Halter.</li>
-          <li><b>Später – Pumpenhalter.</b> ${F.druck.pumpe.map(esc).join(', ')} erst, wenn die Pumpe da ist und nachgemessen wurde.</li>
-        </ol></section>
+          <li><b>Heute: Druckplatten 1–7 (17 Teile)</b> – Max, ohne neue Maße.<div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr} · ${p.gramm} g</a>`).join('')}</div></li>
+          <li><b>Heute: Maße an Claude</b> – Helena (A1–A10, B1–B4, Außendurchmesser der Kapillare).</li>
+          <li><b>Danach: Claude rechnet ${F.druck.spaeter.length} Teile neu</b> – Fusion muss auf Joshis Mac laufen. Die Druckplatten erscheinen auf „Druck“.<div class="chips" style="margin-top:6px">${F.druck.spaeter.map(x => `<a class="pille warn" href="#teil-${encodeURIComponent(x.nr)}">${esc(x.nr)}</a>`).join('')}</div></li>
+          <li><b>Wochenende: drucken</b> – zuerst Lichtkopf und Lufttest (Blasen in beiden Küvetten), dann Deckel, Klappe, Halter.</li>
+          <li><b>Später:</b> Pumpenhalter ${F.druck.pumpe.map(esc).join(', ')}, wenn die Pumpe da ist.</li></ol></section>
       <p class="quelle">Quelle: ${esc(F.quelle)}</p>`;
   };
 
@@ -545,6 +587,7 @@
   });
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.wer) { ftWer = t.dataset.wer; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } zeige(); }
     if (t.dataset.medium) {
       $$('[data-medium]').forEach(b => b.setAttribute('aria-selected', b === t));
       $('#d3').hidden = t.dataset.medium !== '3d'; const f = $('#foto'); if (f) f.hidden = t.dataset.medium !== 'foto';

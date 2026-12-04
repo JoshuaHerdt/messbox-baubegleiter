@@ -433,6 +433,71 @@ svg.teil-svg { width: 100%; max-height: 150px; height: auto; color: #333; }
 .lt-text { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .lt-text .detail { flex-basis: 100%; }
 
+/* Menü-Gruppen */
+.nav-titel { margin: 14px 12px 4px; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); font-weight: 650; }
+@media (max-width: 899px) { .nav-titel { display: none; } }
+.freitag-banner.oben { margin: 0 0 12px; }
+details.klapp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+details.klapp > summary::-webkit-details-marker { display: none; }
+details.klapp > summary::after { content: "▾"; color: var(--text-2); }
+details.klapp[open] > summary::after { content: "▴"; }
+details.klapp > summary h2 { margin: 0; }
+/* Meilensteine */
+.meilensteine { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.meilensteine a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 10px; border: 1px dashed var(--linie); text-decoration: none; color: var(--text-2); text-align: center; height: 100%; transition: background-color .2s, border-color .2s; }
+.m-punkt { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 .9rem var(--mono); border: 2px solid var(--linie); }
+.m-text { font-size: .84rem; font-weight: 600; line-height: 1.25; }
+.meilensteine li.ok a { border: 1px solid var(--gut); background: var(--gut-hell); color: var(--gut); }
+.meilensteine li.ok .m-punkt { background: var(--gut); border-color: var(--gut); color: #fff; animation: plopp .4s ease-out; }
+@keyframes plopp { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: none; } }
+/* Freitag persönlich */
+.wer-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.wer-tabs button { min-height: 60px; border-radius: 12px; border: 2px solid var(--linie); background: var(--flaeche); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.wer-tabs button b { font-size: 1.02rem; } .wer-tabs button span { font: .8rem var(--mono); color: var(--text-2); }
+.wer-tabs button[aria-selected="true"] { border-color: var(--akzent); background: var(--akzent-hell); }
+.wer-tabs button.p-gut[aria-selected="true"] { border-color: var(--gut); background: var(--gut-hell); }
+.wer-tabs button.p-warn[aria-selected="true"] { border-color: var(--warn); background: var(--warn-hell); }
+.erfolge.geschafft { border-color: var(--gut); background: var(--gut-hell); box-shadow: var(--schatten); }
+.karte.ich { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px 20px; margin-top: 12px; }
+.ich-fortschritt .kennzahl { font: 600 1.5rem var(--mono); display: block; margin-bottom: 6px; }
+.ich-naechste { grid-column: 1 / -1; margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--akzent-hell); }
+.ich-naechste .klein-titel { display: block; margin: 0 0 4px; }
+@media (max-width: 599px) { .karte.ich { grid-template-columns: minmax(0, 1fr); } .wer-tabs button { min-height: 54px; } }
+.zeitstrahl { list-style: none; margin: 18px 0; padding: 0; position: relative; }
+.zeitstrahl::before { content: ""; position: absolute; left: 27px; top: 8px; bottom: 8px; width: 2px; background: var(--linie); }
+.z-block { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; position: relative; }
+.z-zeit { background: var(--flaeche); border: 2px solid var(--linie); border-radius: 99px; height: 30px; display: grid; place-items: center; font-size: .82rem; font-weight: 600; z-index: 1; margin-top: 14px; }
+.z-block.ok .z-zeit { background: var(--gut); border-color: var(--gut); color: #fff; }
+.z-inhalt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+.z-inhalt h3 { margin: 0 0 4px; }
+.z-block.pause .z-inhalt { background: transparent; border-style: dashed; }
+.z-block.erfolg .z-inhalt { border: 2px solid var(--gut); background: linear-gradient(180deg, var(--gut-hell), var(--flaeche)); }
+.aufgaben li { grid-template-columns: 40px minmax(0, 1fr) !important; }
+.aufgabe-text .pille { margin: 0 4px 4px 0; }
+/* Erfolgsmeldung */
+.toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 50; background: var(--gut); color: #fff; padding: 14px 22px; border-radius: 14px; box-shadow: var(--schatten); font-size: 1.02rem; animation: rein-toast .35s ease-out; max-width: calc(100vw - 32px); }
+.toast.weg { opacity: 0; transform: translate(-50%, -12px); transition: opacity .4s, transform .4s; }
+@keyframes rein-toast { from { transform: translate(-50%, -20px); opacity: 0; } }
+.konfetti { position: absolute; inset: 0; pointer-events: none; }
+.konfetti i { position: absolute; left: 50%; top: 50%; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: konfetti 1.2s ease-out forwards; }
+.konfetti i:nth-child(3n) { background: #ffd23f; } .konfetti i:nth-child(3n+1) { background: #ff6b5b; } .konfetti i:nth-child(3n+2) { background: #7fd1ff; }
+.konfetti i:nth-child(1) { --x: -120px; --y: -60px; animation-delay: 0s; }
+.konfetti i:nth-child(2) { --x: 110px; --y: -70px; animation-delay: 0.05s; }
+.konfetti i:nth-child(3) { --x: -90px; --y: 50px; animation-delay: 0.1s; }
+.konfetti i:nth-child(4) { --x: 95px; --y: 55px; animation-delay: 0s; }
+.konfetti i:nth-child(5) { --x: -150px; --y: 10px; animation-delay: 0.08s; }
+.konfetti i:nth-child(6) { --x: 150px; --y: -5px; animation-delay: 0.12s; }
+.konfetti i:nth-child(7) { --x: -40px; --y: -80px; animation-delay: 0.02s; }
+.konfetti i:nth-child(8) { --x: 45px; --y: -85px; animation-delay: 0.06s; }
+.konfetti i:nth-child(9) { --x: -70px; --y: 75px; animation-delay: 0.1s; }
+.konfetti i:nth-child(10) { --x: 70px; --y: 80px; animation-delay: 0.04s; }
+.konfetti i:nth-child(11) { --x: -170px; --y: -40px; animation-delay: 0.07s; }
+.konfetti i:nth-child(12) { --x: 170px; --y: 40px; animation-delay: 0.09s; }
+.konfetti i:nth-child(13) { --x: 0px; --y: -95px; animation-delay: 0.03s; }
+.konfetti i:nth-child(14) { --x: 0px; --y: 90px; animation-delay: 0.11s; }
+@keyframes konfetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(400deg); } }
+@media (prefers-reduced-motion: reduce) { .konfetti { display: none; } .meilensteine li.ok .m-punkt { animation: none; } }
+
 /* Notizen, Sichern */
 textarea.notiz { width: 100%; min-height: 50vh; padding: 14px; border-radius: var(--r); border: 1px solid var(--linie); background: var(--flaeche); font-size: 1rem; line-height: 1.6; resize: vertical; }
 textarea.notiz:focus { border-color: var(--akzent); outline: none; }
