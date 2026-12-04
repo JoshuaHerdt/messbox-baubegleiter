@@ -366,7 +366,7 @@
         ${k.art === 'leer' ? '<div class="sperre"><b>Erst NICHT einlöten</b>Die BME280-Platinen haben eigene Pull-up-Widerstände. R7 und R8 nur einlöten, wenn der BME280 beim Test nicht erkannt wird.</div>' : ''}
         <div class="lk-bilder">
           <figure class="lk-platine">${X.platineSvg(k.refs, fertigVorher)}<figcaption>${k.refs.length ? 'Hier kommt es hin (leuchtet). Grau = schon gelötet.' + (k.art !== 'widerstand' && k.art !== 'keramik' && k.art !== 'leer' ? ' Der Kreis markiert Pin 1 / das eckige Pad.' : '') : 'Ganze Platine prüfen.'}</figcaption></figure>
-          <figure class="lk-teil">${X.BAUTEIL[k.art](k)}<figcaption>${k.art === 'widerstand' || k.art === 'leer' ? `Farbringe ${esc(k.ohm_text)}: ${k.ringe4.slice(0, 4).map(r => r[0]).join(' – ')} (+ gold). Bei 5 Ringen: ${k.ringe5.slice(0, 4).map(r => r[0]).join(' – ')} (+ braun).` : esc(k.beachten || '')}</figcaption></figure>
+          <figure class="lk-teil">${X.BAUTEIL[k.art](k)}<figcaption>${k.art === 'widerstand' || k.art === 'leer' ? `Farbringe ${esc(k.ohm_text)}: ${k.ringe4.slice(0, 3).map(r => r[0]).join(' – ')} – gold. Bei 5 Ringen: ${k.ringe5.slice(0, 4).map(r => r[0]).join(' – ')} (+ braun).` : esc(k.beachten || '')}</figcaption></figure>
         </div>
         ${k.aufgabe ? `<p class="detail"><b>Wofür:</b> ${esc(k.aufgabe)}</p>` : ''}
         <ol class="handgriffe">
@@ -396,7 +396,7 @@
       <p class="detail" style="margin-top:-4px">Erst alles suchen und abhaken, dann in der Reihenfolge der Karten in Becher sortieren. Der Haken ist derselbe wie in der Teileliste.</p>
       <div class="karte loet-teile">${K.filter(k => k.art !== 'sicht').map((k, i) => { const nr = (D.teile.find(t => t.karte === k.id) || {}).nr;
         return `<div class="lt-zeile"><div class="lt-bild">${X.BAUTEIL[k.art](k)}</div><div class="lt-text"><b class="mono">${esc(k.refs.join(', '))}</b> <span class="akz mono">${esc(k.ohm_text || k.wert)}</span> <span class="pille">${k.anzahl}×</span>
-          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 4).map(r => r[0]).join(' – ') : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}</div>
+          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 3).map(r => r[0]).join(' – ') + ' – gold' : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}</div>
           ${nr ? `<label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label>` : ''}</div>`; }).join('')}
         ${['K32', 'E04'].map(nr => { const t = TEIL[nr]; return t ? `<div class="lt-zeile"><div class="lt-bild">${teilBild(t)}</div><div class="lt-text"><b class="mono">${esc(nr)}</b> ${esc(t.name)}</div><label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label></div>` : ''; }).join('')}</div>
       <h2 class="gruppen-kopf" id="loeten-technik">So lötest du – 4 kurze Animationen</h2>
