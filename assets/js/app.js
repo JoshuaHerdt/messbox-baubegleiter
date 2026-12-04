@@ -626,5 +626,6 @@
   });
 
   navZahlen();
+  try { vorherOk = meilensteine().filter(m => m.ok).map(m => m.id); } catch (e) { }
   zeige();
 })();
