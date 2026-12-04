@@ -60,7 +60,7 @@
     window.MBTEAM = { schreibe, aktiv: () => bereit, ich };
     status('Verbinde mit dem gemeinsamen Speicher …', 'laden');
     try {
-      if (!window.supabase) await new Promise((ok, f) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = f; document.head.append(s); });
+      if (!window.supabase) await new Promise((ok, f) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = f; document.head.append(s); });
       sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } });
       await laden();
       bereit = true;
