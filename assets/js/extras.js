@@ -216,7 +216,7 @@
 
   // ================================================================ Kabelbilder (Pinbelegung)
   function kabelSvg(k) {
-    const n = k.pins.length, h = 34 + n * 30, klemme = k.typ === 'Schraubklemme';
+    const n = k.pins.length, h = 52 + n * 30, klemme = k.typ === 'Schraubklemme';
     let s = `<svg viewBox="0 0 560 ${h}" class="kabel-svg" role="img" aria-label="Kabel ${esc(k.name)}: ${k.pins.map(p => 'Pin ' + p.pin + ' ' + p.farbe + ' ' + p.signal).join(', ')}">`;
     s += `<rect x="20" y="10" width="${klemme ? 64 : 54}" height="${n * 30 + 14}" rx="4" fill="${klemme ? '#3b7ac8' : '#f2efe6'}" stroke="#9c957f"/>`;
     if (!klemme) s += `<path d="M20 ${17 + 15 - 6} l-8 6 l8 6 z" fill="#c23b2e"/>`;     // Dreieck = Pin 1
@@ -238,7 +238,7 @@
   const kopfSvg = (w, h) => `<svg viewBox="0 0 ${w} ${h}" class="skizze-svg"><defs><marker id="pa" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="#c8321f"/></marker><marker id="pe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#c8321f"/></marker></defs>`;
   const durchmesser = (t, rund) => kopfSvg(240, 140) + `<circle cx="120" cy="72" r="44" fill="${rund || '#555'}" stroke="#333"/><circle cx="120" cy="72" r="${rund ? 0 : 18}" fill="#ccc"/>` + pf(72, 72, 168, 72, t) + `<text x="120" y="134" class="svg-label" style="font-size:10px">Querschnitt – an der dicksten Stelle messen</text></svg>`;
   const SK = {
-    B1: () => kopfSvg(260, 150) + Array.from({ length: 7 }, (_, i) => `<rect x="${30 + i * 30}" y="20" width="14" height="100" fill="#8d939c"/>`).join('') + pf(104, 70, 120, 70, 'B1') + `<text x="130" y="142" class="svg-label" style="font-size:10px">Kühlkörper von oben – Spalt zwischen zwei Rippen</text></svg>`,
+    B1: () => kopfSvg(260, 150) + Array.from({ length: 6 }, (_, i) => `<rect x="${30 + i * 36}" y="28" width="12" height="92" fill="#8d939c"/>`).join('') + pf(114, 74, 138, 74, 'B1') + `<text x="130" y="142" class="svg-label" style="font-size:10px">Kühlkörper von oben – Spalt zwischen zwei Rippen</text></svg>`,
     B2: () => kopfSvg(260, 150) + `<rect x="50" y="35" width="160" height="80" rx="4" fill="#7b2fa0"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${75 + i * 22}" cy="105" r="4" fill="#d6b45a"/>`).join('')}` + pf(50, 25, 210, 25, 'B2 (Seite mit den Pins)') + `</svg>`,
     B3: () => kopfSvg(260, 150) + `<rect x="50" y="35" width="160" height="80" rx="4" fill="#7b2fa0"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${75 + i * 22}" cy="105" r="4" fill="#d6b45a"/>`).join('')}` + pf(228, 35, 228, 115, '') + `<text x="236" y="80" style="font:600 13px var(--sans);fill:#c8321f">B3</text></svg>`,
     B4: () => kopfSvg(260, 110) + `<rect x="40" y="48" width="180" height="12" fill="#7b2fa0"/><rect x="90" y="36" width="30" height="12" fill="#444"/>` + pf(232, 48, 232, 60, '') + `<text x="236" y="58" style="font:600 13px var(--sans);fill:#c8321f">B4</text><text x="130" y="96" class="svg-label" style="font-size:10px">von der Seite – nur die Platine, nicht über Bauteile</text></svg>`,
