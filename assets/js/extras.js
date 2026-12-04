@@ -213,5 +213,45 @@
         <path d="M160 60 Q170 40 184 44 Q198 40 208 60z" fill="#d8dde3"/><rect x="168" y="20" width="4" height="60" fill="#b8bcc4"/><rect x="196" y="20" width="4" height="60" fill="#b8bcc4"/><text x="184" y="98" class="svg-label">Brücke</text></svg>` }
   ];
 
-  window.MBX = { zeigen3D: zeigen, platineSvg, BAUTEIL, TECHNIK };
+
+  // ================================================================ Kabelbilder (Pinbelegung)
+  function kabelSvg(k) {
+    const n = k.pins.length, h = 34 + n * 30, klemme = k.typ === 'Schraubklemme';
+    let s = `<svg viewBox="0 0 560 ${h}" class="kabel-svg" role="img" aria-label="Kabel ${esc(k.name)}: ${k.pins.map(p => 'Pin ' + p.pin + ' ' + p.farbe + ' ' + p.signal).join(', ')}">`;
+    s += `<rect x="20" y="10" width="${klemme ? 64 : 54}" height="${n * 30 + 14}" rx="4" fill="${klemme ? '#3b7ac8' : '#f2efe6'}" stroke="#9c957f"/>`;
+    if (!klemme) s += `<path d="M20 ${17 + 15 - 6} l-8 6 l8 6 z" fill="#c23b2e"/>`;     // Dreieck = Pin 1
+    s += `<text x="${klemme ? 52 : 47}" y="${n * 30 + 38}" class="svg-label" style="font-size:11px">${esc(k.stecker)} (Platine)</text>`;
+    k.pins.forEach((p, i) => {
+      const y = 32 + i * 30;
+      s += klemme ? `<circle cx="52" cy="${y}" r="9" fill="#d9dde3" stroke="#7a8190"/><path d="M45 ${y} h14" stroke="#7a8190" stroke-width="2"/>` : `<rect x="38" y="${y - 7}" width="18" height="14" rx="2" fill="#c9a64a"/>`;
+      s += `<text x="${klemme ? 30 : 30}" y="${y + 4}" class="svg-label" style="font-size:11px;fill:#333">${p.pin}</text>`;
+      s += `<path d="M${klemme ? 84 : 74} ${y} C 170 ${y}, 200 ${y}, 300 ${y}" stroke="${p.hex}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+      if (p.farbe === 'weiß') s += `<path d="M${klemme ? 84 : 74} ${y} C 170 ${y}, 200 ${y}, 300 ${y}" stroke="#9aa0aa" stroke-width="1" fill="none" stroke-dasharray="3 3"/>`;
+      s += `<text x="${(klemme ? 84 : 74) + 10}" y="${y - 7}" style="font:600 10px var(--sans);fill:currentColor">${esc(p.farbe)} · ${esc(p.signal)}</text>`;
+      s += `<circle cx="306" cy="${y}" r="4" fill="${p.hex}" stroke="#555"/><text x="316" y="${y + 4}" style="font:500 11.5px var(--sans);fill:currentColor">${esc(p.ende)}</text>`;
+    });
+    return s + '</svg>';
+  }
+
+  // ================================================================ Mess-Skizzen für B und C
+  const pf = (x1, y1, x2, y2, t) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#c8321f" stroke-width="2" marker-start="url(#pa)" marker-end="url(#pe)"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 8}" class="svg-label" style="font-size:13px;fill:#c8321f">${t}</text>`;
+  const kopfSvg = (w, h) => `<svg viewBox="0 0 ${w} ${h}" class="skizze-svg"><defs><marker id="pa" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="#c8321f"/></marker><marker id="pe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#c8321f"/></marker></defs>`;
+  const durchmesser = (t, rund) => kopfSvg(240, 140) + `<circle cx="120" cy="72" r="44" fill="${rund || '#555'}" stroke="#333"/><circle cx="120" cy="72" r="${rund ? 0 : 18}" fill="#ccc"/>` + pf(72, 72, 168, 72, t) + `<text x="120" y="134" class="svg-label" style="font-size:10px">Querschnitt – an der dicksten Stelle messen</text></svg>`;
+  const SK = {
+    B1: () => kopfSvg(260, 150) + Array.from({ length: 7 }, (_, i) => `<rect x="${30 + i * 30}" y="20" width="14" height="100" fill="#8d939c"/>`).join('') + pf(104, 70, 120, 70, 'B1') + `<text x="130" y="142" class="svg-label" style="font-size:10px">Kühlkörper von oben – Spalt zwischen zwei Rippen</text></svg>`,
+    B2: () => kopfSvg(260, 150) + `<rect x="50" y="35" width="160" height="80" rx="4" fill="#7b2fa0"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${75 + i * 22}" cy="105" r="4" fill="#d6b45a"/>`).join('')}` + pf(50, 25, 210, 25, 'B2 (Seite mit den Pins)') + `</svg>`,
+    B3: () => kopfSvg(260, 150) + `<rect x="50" y="35" width="160" height="80" rx="4" fill="#7b2fa0"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${75 + i * 22}" cy="105" r="4" fill="#d6b45a"/>`).join('')}` + pf(228, 35, 228, 115, '') + `<text x="236" y="80" style="font:600 13px var(--sans);fill:#c8321f">B3</text></svg>`,
+    B4: () => kopfSvg(260, 110) + `<rect x="40" y="48" width="180" height="12" fill="#7b2fa0"/><rect x="90" y="36" width="30" height="12" fill="#444"/>` + pf(232, 48, 232, 60, '') + `<text x="236" y="58" style="font:600 13px var(--sans);fill:#c8321f">B4</text><text x="130" y="96" class="svg-label" style="font-size:10px">von der Seite – nur die Platine, nicht über Bauteile</text></svg>`,
+    C1: () => kopfSvg(240, 150) + `<polygon points="120,25 165,50 165,100 120,125 75,100 75,50" fill="#b9bec6" stroke="#555"/><circle cx="120" cy="75" r="16" fill="#eee" stroke="#555"/>` + pf(75, 75, 165, 75, 'C1') + `<text x="120" y="145" class="svg-label" style="font-size:10px">über zwei gegenüberliegende Flächen</text></svg>`,
+    C2: () => durchmesser('C2', '#9aa0aa'),
+    C3: () => kopfSvg(240, 110) + `<rect x="70" y="45" width="100" height="20" fill="#9aa0aa" stroke="#555"/>` + pf(184, 45, 184, 65, '') + `<text x="190" y="60" style="font:600 13px var(--sans);fill:#c8321f">C3</text></svg>`,
+    C4: () => kopfSvg(240, 110) + `<rect x="30" y="48" width="180" height="16" rx="3" fill="#2b2b2b"/>` + pf(222, 48, 222, 64, '') + `<text x="226" y="62" style="font:600 13px var(--sans);fill:#c8321f">C4</text><text x="120" y="96" class="svg-label" style="font-size:10px">ohne zu drücken</text></svg>`,
+    C5: () => kopfSvg(260, 120) + `<rect x="60" y="40" width="140" height="44" rx="3" fill="#f2efe6" stroke="#9c957f"/><rect x="115" y="32" width="30" height="10" fill="#d9d4c5" stroke="#9c957f"/>` + pf(60, 100, 200, 100, 'C5 mit Rastnase') + `</svg>`,
+    C6: () => durchmesser('C6'), C7: () => durchmesser('C7'), C8: () => durchmesser('C8'), C9: () => durchmesser('C9', null),
+    C10: () => kopfSvg(260, 130) + `<rect x="60" y="45" width="140" height="40" rx="8" fill="#333"/><rect x="30" y="58" width="30" height="14" fill="#666"/><rect x="200" y="58" width="30" height="14" fill="#666"/><circle cx="130" cy="38" r="12" fill="#555"/>` + pf(214, 45, 214, 85, '') + `<text x="220" y="70" style="font:600 13px var(--sans);fill:#c8321f">C10</text></svg>`,
+    C11: () => kopfSvg(260, 120) + `<rect x="80" y="45" width="100" height="30" rx="6" fill="#ddd" stroke="#888"/><rect x="45" y="54" width="35" height="12" fill="#bbb"/><rect x="180" y="54" width="35" height="12" fill="#bbb"/>` + pf(196, 45, 196, 75, '') + `<text x="202" y="65" style="font:600 13px var(--sans);fill:#c8321f">C11</text></svg>`
+  };
+  const skizze = id => SK[id] ? SK[id]() : '';
+
+  window.MBX = { zeigen3D: zeigen, platineSvg, BAUTEIL, TECHNIK, kabelSvg, skizze };
 })();

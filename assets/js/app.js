@@ -168,7 +168,7 @@
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
         <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
-      <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
+      <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#kabel">Kabel anschließen</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
         <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
           ${D.abschnitte.map((a, i) => { const l = D.schritte.filter(s => s.abschnitt === a.id), f = fortschritt(l), erst = l.find(s => !erledigt(s)) || l[0];
@@ -266,7 +266,7 @@
         <p class="wie">${esc(m.wie)}</p>
         ${m.teile.length ? `<div class="teilchips">${m.teile.filter(n => TEIL[n]).map(teilLink).join('')}</div>` : ''}
         ${m.schritte.length ? `<p class="detail" style="margin:8px 0 0">sperrt Schritt ${m.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(', ')}</p>` : ''}
-        ${m.skizze ? `<details class="skizze"><summary>Skizze zeigen (${m.skizze === 'seite' ? 'Seitenansicht' : 'Draufsicht'})</summary>${bild('messskizze', 'Skizze: wo die Maße A1–A8 und B5 liegen')}</details>` : ''}
+        ${m.skizze ? `<details class="skizze"><summary>Skizze zeigen (${m.skizze === 'seite' ? 'Seitenansicht' : 'Draufsicht'})</summary>${bild('messskizze', 'Skizze: wo die Maße A1–A8 und B5 liegen')}</details>` : (window.MBX && MBX.skizze(m.id)) ? `<details class="skizze" open><summary>Skizze: so wird gemessen</summary>${MBX.skizze(m.id)}</details>` : ''}
       </div>
       <div class="eingabe-feld">
         <dl class="modellwert"><dt>Messmittel</dt><dd class="sans">${esc(m.messmittel)}</dd>
@@ -340,6 +340,7 @@
           </div>
           <p class="klein-titel">Handgriffe</p>
           <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)} ${vonWem('hg', k)}</span><label class="haken" ><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''} aria-label="Handgriff ${i + 1} erledigt"></label></li>`; }).join('')}</ol>
+          ${s.abschnitt === 'kabel' ? `<a class="knopf zweit" style="width:100%;margin-top:14px" href="#kabel">Pinbelegung mit Bild (Kabel anschließen) →</a>` : ''}
           ${s.link ? `<a class="knopf gross" style="width:100%;margin-top:14px" href="${esc(s.link)}">Zur Lötanleitung (${D.loeten.karten.length} Bauteil-Karten) →</a>` : ''}
           ${s.cmd ? `<p class="klein-titel">Befehl</p><pre class="cmd">${esc(s.cmd)}</pre>` : ''}
           ${s.pruefen ? `<div class="pruefen"><b>Prüfen</b>${esc(s.pruefen)}</div>` : ''}
@@ -531,6 +532,17 @@
       <p class="quelle">Quelle: ${esc(F.quelle)}</p>`;
   };
 
+  V.kabel = () => `<header class="seitenkopf"><h1>Kabel anschließen</h1>
+      <p class="unter">Für jedes Kabel: welche Farbe an welchen Pin. Pin 1 ist am Platinenstecker mit einem kleinen Dreieck bzw. dem eckigen Lötpad markiert (im Bild rot). Die Belegung stammt direkt aus der KiCad-Platine.</p></header>
+    <div class="karte rand-akz"><b>So geht's mit vorgecrimpten JST-XH-Kabeln:</b> fertiges Kabel mit passendem Stecker nehmen, auf Länge kürzen, mit der Litze verlängern (löten, Schrumpfschlauch drüber). Eine Crimpzange ist nicht nötig.</div>
+    ${D.kabel.map(k => `<article class="karte kabel" id="kabel-${esc(k.stecker)}">
+      <div class="kabel-kopf"><h2>${esc(k.name)} <span class="detail">→ ${esc(k.ziel)}</span></h2><span class="pille">${esc(k.typ)}</span>${k.laenge ? `<span class="pille akz mono">${esc(String(k.laenge))} mm</span>` : ''}</div>
+      <div class="kabel-bild">${window.MBX ? MBX.kabelSvg(k) : ''}</div>
+      <table class="pin-tabelle"><thead><tr><th>Pin</th><th>Farbe</th><th>Signal</th><th>anderes Ende</th></tr></thead><tbody>
+        ${k.pins.map(p => `<tr><td class="mono">${p.pin}</td><td><span class="farbpunkt" style="background:${p.hex}"></span>${esc(p.farbe)}</td><td>${esc(p.signal)}</td><td>${esc(p.ende)}</td></tr>`).join('')}</tbody></table>
+      <div class="warnung"><b>Achtung</b>${esc(k.hinweis)}</div>
+      <p class="detail"><a href="#teil-${encodeURIComponent(k.teil)}">Teil ${esc(k.teil)}</a></p></article>`).join('')}`;
+
   V.werkzeug = () => `<header class="seitenkopf"><h1>Werkzeug</h1><p class="unter">Alles, was in den Schritten vorkommt.</p></header>
     <div class="raster">${D.werkzeug.map(w => `<section class="karte"><h3>${esc(w.gruppe)}</h3><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="quelle">Quelle: ${esc(w.quelle)}</p></section>`).join('')}</div>`;
 
@@ -575,7 +587,8 @@
     else if (/^(druck-(jetzt|teile|masse|wartet)|platte-\d+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (h === 'freitag-druck') { ziel = 'freitag'; html = V.freitag(); }
-    else if (['uebersicht', 'freitag', 'teile', 'druck', 'loeten', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
+    else if (['uebersicht', 'freitag', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'uebersicht'; html = V.uebersicht(); }
     const main = $('#inhalt');
     main.innerHTML = html;
@@ -583,9 +596,9 @@
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
-    const anker = (h.startsWith('mass-') || (ziel === 'druck' || ziel === 'loeten' || ziel === 'freitag') && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
+    const anker = (h.startsWith('mass-') || ['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: ['druck', 'loeten', 'freitag'].includes(ziel) ? 'start' : 'center' }); if (!['druck', 'loeten', 'freitag'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
+      anker.scrollIntoView({ block: ['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) ? 'start' : 'center' }); if (!['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
       if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
     if (ziel === 'bauen' && $('#d3') && window.MBX) MBX.zeigen3D($('#d3'), D.schritte[parseInt(h.slice(8), 10) - 1], getComputedStyle(document.documentElement).getPropertyValue('--akzent').trim() || '#2c5d8f');

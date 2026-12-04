@@ -515,6 +515,17 @@ details.klapp > summary h2 { margin: 0; }
 .ich-chip[hidden] { display: none; }
 @media (max-width: 899px) { .ich-chip { top: 8px; right: 8px; } }
 
+.kabel + .kabel { margin-top: 12px; } .kabel { margin-top: 12px; scroll-margin-top: 16px; }
+.kabel-kopf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .kabel-kopf h2 { margin: 0; flex: 1 1 240px; }
+.kabel-bild { background: #f7f4ec; border-radius: 10px; border: 1px solid var(--linie); margin: 12px 0; padding: 6px; color: #23272e; overflow-x: auto; }
+svg.kabel-svg { width: 100%; min-width: 420px; height: auto; display: block; }
+.pin-tabelle { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.pin-tabelle th, .pin-tabelle td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--linie); }
+.pin-tabelle th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); border-top: 0; }
+.farbpunkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid #888; }
+svg.skizze-svg { width: 100%; max-width: 320px; height: auto; background: #f7f4ec; border-radius: 8px; border: 1px solid var(--linie); margin-top: 6px; }
+@media (max-width: 899px) { .nav > a[data-ziel="kabel"] { display: none; } }
+
 /* Notizen, Sichern */
 textarea.notiz { width: 100%; min-height: 50vh; padding: 14px; border-radius: var(--r); border: 1px solid var(--linie); background: var(--flaeche); font-size: 1rem; line-height: 1.6; resize: vertical; }
 textarea.notiz:focus { border-color: var(--akzent); outline: none; }
