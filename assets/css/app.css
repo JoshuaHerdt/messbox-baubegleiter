@@ -475,7 +475,7 @@ details.klapp > summary h2 { margin: 0; }
 .aufgaben li { grid-template-columns: 40px minmax(0, 1fr) !important; }
 .aufgabe-text .pille { margin: 0 4px 4px 0; }
 /* Erfolgsmeldung */
-.toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 50; background: var(--gut); color: #fff; padding: 14px 22px; border-radius: 14px; box-shadow: var(--schatten); font-size: 1.02rem; animation: rein-toast .35s ease-out; max-width: calc(100vw - 32px); }
+.toast { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 50; background: var(--gut); color: #fff; padding: 14px 22px; border-radius: 14px; box-shadow: var(--schatten); font-size: 1.02rem; animation: rein-toast .35s ease-out; max-width: calc(100vw - 32px); }
 .toast.weg { opacity: 0; transform: translate(-50%, -12px); transition: opacity .4s, transform .4s; }
 @keyframes rein-toast { from { transform: translate(-50%, -20px); opacity: 0; } }
 .konfetti { position: absolute; inset: 0; pointer-events: none; }
