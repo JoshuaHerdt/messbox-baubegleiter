@@ -526,6 +526,13 @@ svg.kabel-svg { width: 100%; min-width: 420px; height: auto; display: block; }
 svg.skizze-svg { width: 100%; max-width: 320px; height: auto; background: #f7f4ec; border-radius: 8px; border: 1px solid var(--linie); margin-top: 6px; }
 @media (max-width: 899px) { .nav > a[data-ziel="kabel"] { display: none; } }
 
+.a-text { display: block; font-weight: 500; }
+.a-fertig { display: block; margin-top: 4px; font-size: .86rem; color: var(--gut); }
+.a-fertig::before { content: "✓ "; }
+.a-link { display: inline-block; margin-top: 4px; font-weight: 600; }
+.aufgaben li.erledigt .a-fertig { color: var(--text-2); }
+.ich-naechste b { display: block; font-weight: 600; }
+
 /* Notizen, Sichern */
 textarea.notiz { width: 100%; min-height: 50vh; padding: 14px; border-radius: var(--r); border: 1px solid var(--linie); background: var(--flaeche); font-size: 1rem; line-height: 1.6; resize: vertical; }
 textarea.notiz:focus { border-color: var(--akzent); outline: none; }

@@ -461,7 +461,7 @@
   // ---------------------------------------------------------------- Meilensteine und Erfolge
   const PLATINE_TEILE = () => D.teile.filter(t => t.gruppe === 'P' || t.nr === 'K32');
   const schritteVon = ab => D.schritte.filter(s => s.abschnitt === ab);
-  const ftAufgaben = () => D.freitag.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0], text: a[1], link: a[2], erfolg: a[3], block: b, bi })));
+  const ftAufgaben = () => D.freitag.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0], text: a[1], link: a[2], erfolg: a[3], fertig: a[4] || '', block: b, bi })));
   const ftErfolg = id => ftAufgaben().some(a => a.erfolg === id && Z.ft[a.id]);
   function meilensteine() {
     const fertigAlle = l => l.length && l.every(erledigt);
@@ -511,7 +511,7 @@
         ${alleOk ? '<p>Die Platine lebt, die Maße sind bei Claude, der Drucker läuft. Stark! Jetzt Fotos machen und Fortschritt exportieren.</p>' : `<p class="detail">${erf.filter(e => e.ok).length} von ${erf.length} geschafft – jedes Ziel leuchtet auf, sobald die passende Aufgabe abgehakt ist.</p>`}</section>
       ${ftWer !== 'Alle' ? (() => { const p = F.personen.find(x => x.name === ftWer); return `<section class="karte ich"><div><span class="pille ${p.farbe}">${esc(p.name)}</span> <b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div>
         <div class="ich-fortschritt"><b class="kennzahl">${fertigAnz}/${sichtbar.length}</b>${balken(Math.round(100 * fertigAnz / Math.max(1, sichtbar.length)))}</div>
-        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran · ${esc(naechste.block.titel)}</span>${esc(naechste.text)} ${naechste.link ? `<a href="${esc(naechste.link)}">öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
+        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran · ${esc(naechste.block.titel)}</span><b>${esc(naechste.text)}</b>${naechste.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(naechste.fertig)}</span>` : ''}${naechste.link ? ` <a href="${esc(naechste.link)}">Anleitung öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
         <section class="karte"><h2>Wer macht was</h2>${F.personen.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div></div>`).join('')}
           <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>`}
       <ol class="zeitstrahl">${F.bloecke.map((b, bi) => { const l = A.filter(a => a.bi === bi && meine(a)); if (!l.length && !b.pause) return '';
@@ -521,7 +521,7 @@
           ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
             return `<li class="${Z.ft[a.id] ? 'erledigt' : ''}"><label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
               <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}
-              <span>${esc(a.text)}</span>${a.link ? ` <a href="${esc(a.link)}">öffnen →</a>` : ''} ${vonWem('ft', a.id)}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
+              <span class="a-text">${esc(a.text)}</span>${a.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(a.fertig)}</span>` : ''}${a.link ? ` <a class="a-link" href="${esc(a.link)}">Anleitung öffnen →</a>` : ''} ${vonWem('ft', a.id)}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
       <section class="karte rand-akz" id="freitag-druck"><h2>Plan: alle ${F.druck.gesamt} Druckteile</h2>
         <ol class="plan-stufen">
           <li><b>Heute: Druckplatten 1–7 (17 Teile)</b> – Max, ohne neue Maße.<div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr} · ${p.gramm} g</a>`).join('')}</div></li>
