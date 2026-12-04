@@ -501,7 +501,7 @@
     const sichtbar = A.filter(meine), fertigAnz = sichtbar.filter(a => Z.ft[a.id]).length;
     const naechste = sichtbar.find(a => !Z.ft[a.id]);
     return `
-      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)} · ${esc(F.dauer)}</p><h1>Freitag Arbeiten</h1>
+      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)}</p><h1>Freitag Arbeiten</h1>
         <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p>
         <p class="team-status" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p></header>
       <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(a => Z.ft[a.id]).length } : pers(n);
@@ -511,13 +511,13 @@
         ${alleOk ? '<p>Die Platine lebt, die Maße sind bei Claude, der Drucker läuft. Stark! Jetzt Fotos machen und Fortschritt exportieren.</p>' : `<p class="detail">${erf.filter(e => e.ok).length} von ${erf.length} geschafft – jedes Ziel leuchtet auf, sobald die passende Aufgabe abgehakt ist.</p>`}</section>
       ${ftWer !== 'Alle' ? (() => { const p = F.personen.find(x => x.name === ftWer); return `<section class="karte ich"><div><span class="pille ${p.farbe}">${esc(p.name)}</span> <b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div>
         <div class="ich-fortschritt"><b class="kennzahl">${fertigAnz}/${sichtbar.length}</b>${balken(Math.round(100 * fertigAnz / Math.max(1, sichtbar.length)))}</div>
-        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran (${esc(naechste.block.zeit)})</span>${esc(naechste.text)} ${naechste.link ? `<a href="${esc(naechste.link)}">öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
+        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran · ${esc(naechste.block.titel)}</span>${esc(naechste.text)} ${naechste.link ? `<a href="${esc(naechste.link)}">öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
         <section class="karte"><h2>Wer macht was</h2>${F.personen.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div></div>`).join('')}
           <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>`}
       <ol class="zeitstrahl">${F.bloecke.map((b, bi) => { const l = A.filter(a => a.bi === bi && meine(a)); if (!l.length && !b.pause) return '';
         const ok = l.length && l.every(a => Z.ft[a.id]);
-        return `<li class="z-block${b.pause ? ' pause' : ''}${b.erfolg ? ' erfolg' : ''}${ok ? ' ok' : ''}"><div class="z-zeit mono">${esc(b.zeit)}</div>
-          <div class="z-inhalt"><h3>${b.erfolg ? '⭐ ' : b.pause ? '☕ ' : ''}${esc(b.titel)} <span class="detail">· ${esc(b.dauer)}</span></h3>
+        return `<li class="z-block${b.pause ? ' pause' : ''}${b.erfolg ? ' erfolg' : ''}${ok ? ' ok' : ''}"><div class="z-zeit mono">${ok ? '✓' : bi + 1}</div>
+          <div class="z-inhalt"><h3>${b.erfolg ? '⭐ ' : b.pause ? '☕ ' : ''}${esc(b.titel)}</h3>
           ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
             return `<li class="${Z.ft[a.id] ? 'erledigt' : ''}"><label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
               <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}

@@ -466,7 +466,7 @@ details.klapp > summary h2 { margin: 0; }
 .zeitstrahl { list-style: none; margin: 18px 0; padding: 0; position: relative; }
 .zeitstrahl::before { content: ""; position: absolute; left: 27px; top: 8px; bottom: 8px; width: 2px; background: var(--linie); }
 .z-block { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; position: relative; }
-.z-zeit { background: var(--flaeche); border: 2px solid var(--linie); border-radius: 99px; height: 30px; display: grid; place-items: center; font-size: .82rem; font-weight: 600; z-index: 1; margin-top: 14px; }
+.z-zeit { background: var(--flaeche); border: 2px solid var(--linie); border-radius: 50%; width: 34px; justify-self: center; height: 34px; display: grid; place-items: center; font-size: .82rem; font-weight: 600; z-index: 1; margin-top: 14px; }
 .z-block.ok .z-zeit { background: var(--gut); border-color: var(--gut); color: #fff; }
 .z-inhalt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
 .z-inhalt h3 { margin: 0 0 4px; }
