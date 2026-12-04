@@ -12,7 +12,8 @@
   const GRUPPE = Object.fromEntries(D.gruppen.map(g => [g.k, g.name]));
   const GRUPPEN_TEXT = {
     A: 'Vor dem Druck des Lichtkopfs und dem Fräsen des Deckels', B: 'Sensorclip, BME280-Halter und Kabelweg',
-    C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen'
+    C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen',
+    E: 'Nachmessen nach der Auswertung vom 05.12. – die Werte gehen an den Messbox-Chat'
   };
   const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
   const BEWEGT = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,7 +94,22 @@
     if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
     return Number(t);
   }
+  const hat = k => Z.masse[k] != null && String(Z.masse[k]).trim() !== '';
+  const halbOeffnung = m => { const h = MASS[m.halb], w = h && hat(h.id) ? lies(Z.masse[h.id]) : null; return (w != null && !isNaN(w)) ? { v: w / 2, gemessen: true } : { v: h.modell / 2, gemessen: false }; };
+  // Rohwert-Karten (A2–A5, A4U): eingetragen wird Kante → Schachtinnenseite, die Seite rechnet + halbe Öffnung = Schachtmitte.
+  // Alte Einträge (bis 04.12.) stehen unter dem alten Schlüssel (A2 …) – so, wie sie damals gemeint waren (m.alt_ist).
+  function rohInfo(m) {
+    const halb = halbOeffnung(m);
+    if (hat(m.key)) { const r = lies(Z.masse[m.key]); return { roh: r, v: isNaN(r) ? NaN : r + halb.v, halb, quelle: 'eingetragen' }; }
+    if (m.alt_ist && hat(m.id)) {
+      const a = lies(Z.masse[m.id]); if (isNaN(a)) return { roh: NaN, v: NaN, halb, quelle: 'alt' };
+      const roh = m.alt_ist === 'mitte' ? a - halb.v : a;
+      return { roh, v: roh + halb.v, halb, quelle: 'alt', alt: a };
+    }
+    return { roh: null, v: null, halb, quelle: '' };
+  }
   function wert(m) {                      // eingetragener Wert, sonst Wert vom 22.09.
+    if (m.roh) { const r = rohInfo(m); return { v: r.v, quelle: r.quelle === 'alt' ? 'alter Eintrag 04.12.' : r.quelle }; }
     const e = Z.masse[m.id];
     if (e != null && String(e).trim() !== '') return { v: lies(e), quelle: 'eingetragen' };
     if (m.vorbelegt != null) return { v: m.vorbelegt, quelle: 'gemessen ' + m.vorbelegt_am };
@@ -103,10 +119,11 @@
   function status(m, v) {
     if (v == null) return 'offen';
     if (isNaN(v)) return 'fehler';
+    if (m.modell == null) return 'erfasst';
     return Math.round(Math.abs(v - m.modell) * 100) / 100 <= m.tol ? 'wie' : 'ab';
   }
-  const STATUS_TEXT = { offen: 'offen', wie: 'wie angenommen', ab: 'weicht ab – Claude passt an', fehler: 'keine gültige Zahl' };
-  const STATUS_KL = { offen: '', wie: 'gut', ab: 'warn', fehler: 'stopp' };
+  const STATUS_TEXT = { offen: 'offen', wie: 'wie im Modell', ab: 'weicht ab – Claude passt an', fehler: 'keine gültige Zahl', erfasst: 'eingetragen – geht an Claude' };
+  const STATUS_KL = { offen: '', wie: 'gut', ab: 'warn', fehler: 'stopp', erfasst: 'gut' };
   const hatWert = m => { const w = wert(m).v; return w != null && !isNaN(w); };
   window.__mbStatus = status; window.__mbLies = lies;
 
@@ -115,6 +132,7 @@
     if (s.abschnitt === 'loeten' && Z.bestueckt) return 'uebersprungen';
     if (Z.fertig[s.nr]) return 'fertig';
     if (s.masse.length) return s.masse.some(id => !hatWert(MASS[id])) ? 'gesperrt' : 'neu';
+    if (s.vorher && !Z.fertig[s.vorher]) return 'wartet';
     if (s.wartet) return 'wartet';
     return 'offen';
   }
@@ -252,13 +270,13 @@
   };
   function massListe() {
     const pass = m => massFilter === 'alle' || (massFilter === 'offen' && !hatWert(m)) || (massFilter === 'ab' && status(m, wert(m).v) === 'ab') || (massFilter === 'blk' && m.blockiert);
-    return ['A', 'B', 'C', 'D'].map(g => {
+    return ['E', 'A', 'B', 'C', 'D'].map(g => {
       const l = D.masse.filter(m => m.gruppe === g && pass(m)); if (!l.length) return '';
       return `<section><h2 class="gruppen-kopf"><span class="mono akz">${g}</span>${esc(GRUPPEN_TEXT[g])}<span class="detail">${l.filter(hatWert).length} / ${l.length}</span></h2>${l.map(massKarte).join('')}</section>`;
     }).join('') || '<p class="leer karte">Keine Maße in diesem Filter.</p>';
   }
   function massKarte(m) {
-    const e = Z.masse[m.id];
+    const e = Z.masse[m.key || m.id];
     return `<article class="karte mass" id="mass-${m.id}">
       <div class="mass-text">
         <div class="kennung"><b class="mono">${esc(m.id)}</b>${m.param ? `<span class="pille mono">${esc(m.param)}</span>` : ''}${m.blockiert ? '<span class="pille stopp">blockiert</span>' : ''}</div>
@@ -270,19 +288,31 @@
       </div>
       <div class="eingabe-feld">
         <dl class="modellwert"><dt>Messmittel</dt><dd class="sans">${esc(m.messmittel)}</dd>
-          ${m.einheit === '0/1' ? `<dt>Modell</dt><dd class="sans">${m.modell ? '1 = ja' : '0 = nein'}</dd>` : `<dt>Modell</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd><dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd>`}</dl>
-        <label for="e-${m.id}">${m.einheit === '0/1' ? 'Deine Antwort (0 = nein, 1 = ja)' : 'Dein Wert (' + esc(m.einheit) + ')'}</label>
+          ${m.einheit === '0/1' ? `<dt>Modell</dt><dd class="sans">${m.modell ? '1 = ja' : '0 = nein'}</dd>` : m.modell == null ? `<dt>Modell</dt><dd class="sans">kein Wert – neu</dd>` : `<dt>${esc(m.modell_text || 'Modell')}</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd>${m.roh ? `<dt>Rohwert im Modell</dt><dd>≈ ${zahlDe(m.modell - MASS[m.halb].modell / 2)} ${esc(m.einheit)}</dd>` : ''}<dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd>`}</dl>
+        <label for="e-${m.id}">${m.einheit === '0/1' ? 'Deine Antwort (0 = nein, 1 = ja)' : m.roh ? 'Rohwert: Kante → Schachtinnenseite (mm)' : 'Dein Wert (' + esc(m.einheit) + ')'}</label>
         <input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}">
         <div class="status" id="s-${m.id}" aria-live="polite">${statusHtml(m)}</div>
+        ${m.roh ? altHinweis(m) : ''}
       </div>
     </article>`;
+  }
+  function altHinweis(m) {
+    if (!m.alt_ist || !hat(m.id) || hat(m.key)) return '';
+    const r = rohInfo(m); if (isNaN(r.roh)) return '';
+    const hinweis = m.alt_ist === 'mitte'
+      ? `Alter Eintrag vom 04.12.: <b>${esc(Z.masse[m.id])}</b> – damals schon als Schachtmitte eingetragen (Rohwert + ${zahlDe(r.halb.v)}). Rohwert also ${zahlDe(r.roh)}.`
+      : `Alter Eintrag vom 04.12.: <b>${esc(Z.masse[m.id])}</b> – laut Helenas Notiz war das schon der Rohwert (Kante → Schachtinnenseite), ohne die halbe Öffnung.`;
+    return `<div class="alt-hinweis">${hinweis} Bis du neu misst, rechnet die Seite damit. <button type="button" class="knopf-leise" data-roh-uebernehmen="${m.id}">Rohwert ${zahlDe(r.roh)} übernehmen</button></div>`;
   }
   function statusHtml(m) {
     const w = wert(m), st = status(m, w.v);
     let h = `<span class="pille ${STATUS_KL[st]}">${STATUS_TEXT[st]}</span>`;
+    if (m.roh && w.v != null && !isNaN(w.v)) { const r = rohInfo(m); h = `<div class="mitte-rechnung">Schachtmitte = ${zahlDe(r.roh)} + ${m.halb}/2 (${zahlDe(r.halb.v)}${r.halb.gemessen ? '' : ', Modell'}) = <b>${zahlDe(w.v)} mm</b></div>` + h; }
+    if (st === 'fehler') h += `<div class="vorbelegt">„${esc(Z.masse[m.key || m.id])}“ ist keine Zahl – die Erklärung steht jetzt in der Karte. Bitte nur die Zahl eintragen.</div>`;
+    if (m.summe && st === 'erfasst') { const b = wert(MASS[m.summe.mit]).v; if (b != null && !isNaN(b)) h += `<div class="mitte-rechnung">${esc(m.summe.text)}: ${zahlDe(b)} + ${zahlDe(w.v)} = <b>${zahlDe(b + w.v)} mm</b></div>`; }
     const dif = (st === 'wie' || st === 'ab') ? Math.round((w.v - m.modell) * 100) / 100 : 0;
     if (dif !== 0 && m.einheit !== '0/1') h += ` <span class="mono detail">${dif > 0 ? '+' : '−'}${zahlDe(Math.abs(dif))}</span>`;
-    if (Z.masse[m.id] && META['masse|' + m.id]) h += `<div class="vorbelegt">${vonWem('masse', m.id)}</div>`;
+    if (Z.masse[m.key || m.id] && META['masse|' + (m.key || m.id)]) h += `<div class="vorbelegt">${vonWem('masse', m.key || m.id)}</div>`;
     if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)}${esc(ein(m))} · ${esc(w.quelle)}</div>`;
     return h;
   }
@@ -292,7 +322,7 @@
       const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v;
       if (a == null || b == null || isNaN(a) || isNaN(b)) return `<span class="pille">Gegenprobe ${g.a} + ${g.b} ≈ ${zahlDe(g.soll)} – offen</span>`;
       const s = a + b, ok = Math.abs(s - g.soll) <= g.tol;
-      return `<span class="pille ${ok ? 'gut' : 'stopp'}">${g.a} + ${g.b} = ${zahlDe(s)} ${ok ? '– passt' : `– bitte nachmessen (soll ${zahlDe(g.soll)} ± ${g.tol})`}</span>`;
+      return `<span class="pille ${ok ? 'gut' : 'stopp'}">Mitte ${g.a} + ${g.b} = ${zahlDe(s)} ${ok ? '– passt' : `– soll ${zahlDe(g.soll)} ± ${g.tol}`}</span>${!ok && g.hinweis ? `<span class="detail">${esc(g.hinweis)}</span>` : ''}`;
     }).join('');
   }
 
@@ -333,6 +363,7 @@
           ${z === 'neu' ? `<div class="sperre neu"><b>Maße da – Claude muss das Teil neu berechnen</b>Unter „Sichern“ die Maße kopieren und Claude schicken. Danach gibt es neue Dateien.<div class="chips">${s.masse.map(id => `<a class="pille warn" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
           ${z === 'uebersprungen' ? '<div class="sperre neu"><b>Übersprungen</b>Die Platine ist als „schon bestückt“ markiert.</div>' : ''}
           ${s.wartet ? `<div class="warnung"><b>Wartet:</b> ${esc(s.wartet)}</div>` : ''}
+          ${s.vorher ? (Z.fertig[s.vorher] ? `<div class="pruefen"><b>Freigegeben</b>Die Adapterplatte P7 passt (Schritt ${s.vorher} erledigt) – du kannst drucken.</div>` : `<div class="sperre neu"><b>Erst Schritt ${s.vorher}: Adapterplatte P7 drucken und auflegen</b>Wenn sie passt, dort „Schritt erledigt“ drücken – dann ist dieser Druck frei. <a href="#schritt-${s.vorher}">Zu Schritt ${s.vorher} →</a></div>`) : ''}
           ${s.neubau.length ? `<div class="neubau"><b>Kommt mit dem Neubau (Prüfung 18.10.)</b><ul>${s.neubau.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
           <div class="zweispaltig">
             <div><p class="klein-titel">Teile</p><div class="teilchips">${s.teile.map(teilLink).join('')}</div></div>
@@ -357,7 +388,9 @@
   };
 
   V.druck = () => {
-    const P = D.druck, jetzt = P.teile.filter(t => t.status === 'jetzt'), masse = P.teile.filter(t => t.status === 'masse'), wartet = P.teile.filter(t => t.status === 'wartet');
+    const P = D.druck, jetzt = P.teile.filter(t => t.status === 'jetzt'), nachP7 = P.teile.filter(t => t.status === 'nach_p7'),
+      masse = P.teile.filter(t => t.status === 'masse'), wartet = P.teile.filter(t => t.status === 'wartet');
+    const p7ok = !!Z.fertig[P.p7_schritt];
     const dl = (pfad, text, kb, zweit) => IM_ARTIFACT ? `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(GH + pfad)}" target="_blank" rel="noopener">${text}<span class="mono zahl-leise">${kb} KB ↗</span></a>` : `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(pfad)}" download>${text}<span class="mono zahl-leise">${kb} KB</span></a>`;
     const teilZ = t => {
       const offen = t.masse.filter(id => !hatWert(MASS[id])).sort(natur);
@@ -365,22 +398,36 @@
       return `<div class="druckteil">
         <div class="t-nr">${gr(TEIL[t.nr])}<a class="mono" href="#teil-${encodeURIComponent(t.nr)}">${esc(t.nr)}</a></div>
         <div class="dt-name"><b>${esc(t.name)}</b><span class="detail mono">${esc(t.groesse)}</span>
-          ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}</div>
+          ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}${t.platte04 ? `<span class="detail">auf <a href="#platte-${t.platte04}">Platte ${esc(t.platte04)}</a></span>` : ''}</div>
         <div class="dt-aktion">
           ${t.datei ? dl(t.datei, 'STL', t.kb, true) : ''}
+          ${z === 'nach_p7' && !p7ok ? `<span class="pille warn">erst wenn P7 passt</span>` : ''}
           ${z === 'gesperrt' ? `<span class="detail">Maße eintragen:</span><div class="chips">${offen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}
           ${z === 'neu' ? `<span class="pille warn">Maße da – Claude rechnet neu, Datei folgt</span>` : ''}
           ${t.schritt ? `<a class="detail" href="#schritt-${t.schritt}">Schritt ${t.schritt} →</a>` : ''}
         </div></div>`;
     };
     const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id])).sort(natur);
+    const platte04 = p => { const gesperrt = p.nach_p7 && !p7ok;
+      return `<article class="karte platte${gesperrt ? ' gesperrt' : ''}" id="platte-${esc(p.id)}">
+        <div class="platte-bild">${bild(p.bild, 'Vorschau Platte ' + p.id)}</div>
+        <div class="platte-text">
+          <div class="kennung"><span class="pille ${p.drucker === 'X1C' ? 'akz' : 'gut'}">${esc(p.drucker)}</span><h3><span class="mono">${esc(p.id)}</span> ${esc(p.titel)}</h3></div>
+          <p class="detail">ca. ${p.gramm} g · höchstes Teil ${p.hoehe} mm</p>
+          ${p.pruefteil ? `<p><span class="pille ${p7ok ? 'gut' : 'warn'}">${p7ok ? '✓ P7 passt' : 'zuerst drucken – Prüfteil'}</span></p>` : ''}
+          ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'gesperrt bis P7 passt'}</span></p>` : ''}
+          <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
+          <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
+          ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
+          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+        </div></article>`; };
     return `
-      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon · Stand ${esc(P.stand)}</p><h1>Druckdateien</h1>
-        <p class="unter">${P.platten.length} fertige Druckplatten und ${jetzt.length} einzelne Teile kannst du sofort drucken. ${masse.length} Teile brauchen erst noch Maße – sie bekommen neue Dateien, sobald Claude sie neu berechnet hat.</p></div>
-        ${dl(P.zip, 'Alles als ZIP', P.zip_kb)}</header>
-      <nav class="sprung"><a href="#druck-jetzt">Jetzt drucken</a><a href="#druck-teile">Einzelne Teile</a><a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
-      <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">jetzt</span>Druckplatten – in dieser Reihenfolge drucken</h2>
-      <p class="detail" style="margin-top:-4px">In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken – die Teile liegen schon richtig. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand)}</p><h1>Druckdateien</h1>
+        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12. – zuerst die Adapterplatte P7 als Prüfteil, Deckel und Klappe erst, wenn sie passt.</p></div></header>
+      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-04">Nach Maßen 04.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
+      <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">1–7</span>Platten 1–7 (X1C) – unabhängig von Maßen</h2>
+      <p class="detail" style="margin-top:-4px">Platte 1 und 2 habt ihr schon. Die Platten 3–7 sind dieselben Dateien wie im Paket „Jetzt drucken 04.12.“ (geprüft: Byte für Byte gleich). In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
+      <div class="knopfreihe" style="margin-bottom:10px">${dl(P.zip, 'Platten 3–7 als ZIP', P.zip_kb, true)}</div>
       <div class="platten">${P.platten.map(p => `<article class="karte platte" id="platte-${p.nr}">
         <div class="platte-bild">${bild('platte_' + p.nr, 'Vorschau Platte ' + p.nr)}</div>
         <div class="platte-text">
@@ -390,18 +437,24 @@
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           <div class="knopfreihe">${dl(p.datei, 'Platte ' + p.nr + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`).join('')}</div>
-      <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">jetzt</span>Einzelne Teile als STL<span class="detail">${jetzt.length}</span></h2>
-      <p class="detail" style="margin-top:-4px">Dieselben Teile wie auf den Platten, falls du selbst anordnen willst. Die Platten oben sind schon optimal ausgerichtet (z. B. LED-Module flach).</p>
-      <div class="karte liste-druck">${jetzt.map(teilZ).join('')}</div>
-      <h2 class="gruppen-kopf" id="druck-masse"><span class="pille stopp">Maße</span>Braucht erst noch Maße<span class="detail">${masse.length}</span></h2>
-      <div class="sperre"><b>Noch nicht drucken – die alten Dateien passen nicht sicher</b>Trag die Maße ein (rote Felder führen direkt zur Eingabe). Danach rechnet Claude die Teile neu und die Dateien erscheinen hier.
+      <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">04.12.</span>Nach Helenas Maßen – in dieser Reihenfolge</h2>
+      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓ – Deckel und Klappe sind frei' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken – dann werden Deckel A06 (X1C_2) und Klappe P25 (A1mini_3) freigegeben.`}</div>
+      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, 'Alle 5 Platten als ZIP', P.zip04_kb, true)}</div>
+      <div class="platten">${P.platten04.map(platte04).join('')}</div>
+      <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">STL</span>Einzelne Teile als STL<span class="detail">${jetzt.length + nachP7.length}</span></h2>
+      <p class="detail" style="margin-top:-4px">Dieselben Teile wie auf den Platten, falls du selbst anordnen willst. Die Platten oben sind schon richtig ausgerichtet.</p>
+      <div class="karte liste-druck">${jetzt.concat(nachP7).map(teilZ).join('')}</div>
+      ${masse.length ? `<h2 class="gruppen-kopf" id="druck-masse"><span class="pille stopp">Maße</span>Braucht erst noch Maße<span class="detail">${masse.length}</span></h2>
+      <div class="sperre"><b>Noch nicht drucken – die alten Dateien passen nicht sicher</b>Trag die Maße ein. Danach rechnet Claude die Teile neu.
         ${masseOffen.length ? `<div class="chips">${masseOffen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}</div>
-      <div class="karte liste-druck">${masse.map(teilZ).join('')}</div>
+      <div class="karte liste-druck">${masse.map(teilZ).join('')}</div>` : ''}
       ${wartet.length ? `<h2 class="gruppen-kopf" id="druck-wartet"><span class="pille warn">wartet</span>Wird noch angepasst</h2>
         <div class="warnung"><b>Pumpenhalter wird angepasst</b>Die Pumpe ist entschieden (370-Mini-Membranpumpe, 58 mm lang). Der Halter P30 im Modell ist für 38 mm – Claude passt ihn an, dann kommt hier die Datei. Die alte Datei nicht drucken.</div>
         <div class="karte liste-druck">${wartet.map(teilZ).join('')}</div>` : ''}`;
   };
 
+  const fehltTeil = k => k.zusatz_d && !k.teile.every(nr => Z.vorhanden[nr]);
+  const fehltHtml = k => `<div class="fehlt-hinweis"><span class="pille stopp">fehlt – bestellt?</span> ${esc(k.refs.join(', '))} ${esc(k.ohm_text || k.wert)} war nicht im Bestand (steht auf der Zusatz-Einkaufsliste D). Wenn es da ist: in der <a href="#loeten-teile">Teileliste</a> abhaken.</div>`;
   V.loeten = () => {
     const Lt = D.loeten, K = Lt.karten, X = window.MBX;
     const fertigRefs = K.filter(k => Z.loet[k.id] && k.art !== 'leer').flatMap(k => k.refs);
@@ -412,6 +465,7 @@
       return `<article class="karte loetkarte${ist ? ' erledigt' : ''}" id="loeten-${k.id}">
         <div class="lk-kopf"><span class="phase-nr${ist ? ' fertig' : ''}">${ist ? '✓' : i + 1}</span><div><p class="klein-titel" style="margin:0">${esc(k.gruppe)}</p>
           <h2>${k.art === 'sicht' ? 'Sichtprüfung' : esc(k.refs.join(', '))}${k.wert ? ` <span class="mono akz">${esc(k.ohm_text || k.wert)}</span>` : ''}${k.anzahl > 1 ? ` <span class="pille">${k.anzahl} Stück</span>` : ''}</h2></div></div>
+        ${fehltTeil(k) ? fehltHtml(k) : ''}
         ${k.art === 'leer' ? '<div class="sperre"><b>Erst NICHT einlöten</b>Die BME280-Platinen haben eigene Pull-up-Widerstände. R7 und R8 nur einlöten, wenn der BME280 beim Test nicht erkannt wird.</div>' : ''}
         <div class="lk-bilder">
           <figure class="lk-platine">${X.platineSvg(k.refs, fertigVorher)}<figcaption>${k.refs.length ? 'Hier kommt es hin (leuchtet). Grau = schon gelötet.' + (k.art !== 'widerstand' && k.art !== 'keramik' && k.art !== 'leer' ? ' Der Kreis markiert Pin 1 / das eckige Pad.' : '') : 'Ganze Platine prüfen.'}</figcaption></figure>
@@ -436,7 +490,7 @@
         <p class="unter">Jedes Bauteil mit Bild: wo es hinkommt, wie herum es gehört und was du prüfst. Reihenfolge von flach nach hoch – so liegt die Platine immer plan. Lötkolben auf 350 °C (bleifreies Lot).</p></div>
         ${weiter ? `<a class="knopf" href="#loeten-${weiter.id}">Weiter bei Karte ${K.indexOf(weiter) + 1} →</a>` : ''}</header>
       <section class="karte masse-kopf"><div><b class="kennzahl">${n} / ${K.length}</b><span class="detail">Karten erledigt</span>${balken(p)}</div>
-        <div class="detail">Platine noch nicht da oder schon bestückt? Im Bauabschnitt „Platine löten“ kannst du den Abschnitt überspringen.</div>
+        <div class="detail">${K.filter(fehltTeil).length ? `<span class="pille stopp">${K.filter(fehltTeil).length} Karten: Teil fehlt</span> ` : ''}Platine noch nicht da oder schon bestückt? Im Bauabschnitt „Platine löten“ kannst du den Abschnitt überspringen.</div>
         <a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'loeten') || {}).nr}">Zum Bauschritt</a></section>
       <div class="zwei-spalten">
         <section class="karte"><h2>Die Platine</h2>${bild('platine_oben', 'Steuerplatine von oben')}<p class="detail">Bestückt wird nur von oben (Seite mit der Schrift), gelötet unten.</p></section>
@@ -446,7 +500,7 @@
       <p class="detail" style="margin-top:-4px">Erst alles suchen und abhaken, dann in der Reihenfolge der Karten in Becher sortieren. Der Haken ist derselbe wie in der Teileliste.</p>
       <div class="karte loet-teile">${K.filter(k => k.art !== 'sicht').map((k, i) => { const nr = (D.teile.find(t => t.karte === k.id) || {}).nr;
         return `<div class="lt-zeile"><div class="lt-bild">${X.BAUTEIL[k.art](k)}</div><div class="lt-text"><b class="mono">${esc(k.refs.join(', '))}</b> <span class="akz mono">${esc(k.ohm_text || k.wert)}</span> <span class="pille">${k.anzahl}×</span>
-          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 3).map(r => r[0]).join(' – ') + ' – gold' : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}</div>
+          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 3).map(r => r[0]).join(' – ') + ' – gold' : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}${fehltTeil(k) ? '<span class="pille stopp">fehlt – bestellt?</span>' : ''}</div>
           ${nr ? `<label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label>` : ''}</div>`; }).join('')}
         ${['K32', 'E04'].map(nr => { const t = TEIL[nr]; return t ? `<div class="lt-zeile"><div class="lt-bild">${teilBild(t)}</div><div class="lt-text"><b class="mono">${esc(nr)}</b> ${esc(t.name)}</div><label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label></div>` : ''; }).join('')}</div>
       <h2 class="gruppen-kopf" id="loeten-technik">So lötest du – 4 kurze Animationen</h2>
@@ -461,8 +515,10 @@
   // ---------------------------------------------------------------- Meilensteine und Erfolge
   const PLATINE_TEILE = () => D.teile.filter(t => t.gruppe === 'P' || t.nr === 'K32');
   const schritteVon = ab => D.schritte.filter(s => s.abschnitt === ab);
-  const ftAufgaben = () => D.freitag.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0], text: a[1], link: a[2], erfolg: a[3], fertig: a[4] || '', block: b, bi })));
-  const ftErfolg = id => ftAufgaben().some(a => a.erfolg === id && Z.ft[a.id]);
+  const ftAufgaben = () => D.freitag.bloecke.flatMap((b, bi) => b.aufgaben.map((a, ai) => ({ id: bi + '-' + ai, wer: a[0], text: a[1], link: a[2], erfolg: a[3], fertig: a[4] || '', block: b, bi, karten: (D.freitag.karten || {})[bi + '-' + ai] })));
+  // Aufgaben, die nur aus Lötkarten bestehen, ergeben sich aus den Karten – ein eigener Haken zählt dort nicht.
+  const ftFertig = a => a.karten ? a.karten.every(id => Z.loet[id]) : !!Z.ft[a.id];
+  const ftErfolg = id => ftAufgaben().some(a => a.erfolg === id && ftFertig(a));
   function meilensteine() {
     const fertigAlle = l => l.length && l.every(erledigt);
     const test = schritteVon('test');
@@ -495,16 +551,16 @@
     const F = D.freitag, A = ftAufgaben();
     const meine = a => ftWer === 'Alle' || a.wer.includes(ftWer);
     const farbe = n => ({ Joshi: 'akz', Max: 'gut', Helena: 'warn' })[n] || '';
-    const pers = n => { const l = A.filter(a => a.wer.includes(n)); return { n: l.length, f: l.filter(a => Z.ft[a.id]).length }; };
+    const pers = n => { const l = A.filter(a => a.wer.includes(n)); return { n: l.length, f: l.filter(ftFertig).length }; };
     const erf = F.erfolge.map(e => ({ ...e, ok: (meilensteine().find(m => m.id === e.id) || {}).ok || ftErfolg(e.id) }));
     const alleOk = erf.every(e => e.ok);
-    const sichtbar = A.filter(meine), fertigAnz = sichtbar.filter(a => Z.ft[a.id]).length;
-    const naechste = sichtbar.find(a => !Z.ft[a.id]);
+    const sichtbar = A.filter(meine), fertigAnz = sichtbar.filter(ftFertig).length;
+    const naechste = sichtbar.find(a => !ftFertig(a));
     return `
       <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)}</p><h1>Freitag Arbeiten</h1>
         <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p>
         <p class="team-status" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p></header>
-      <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(a => Z.ft[a.id]).length } : pers(n);
+      <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(ftFertig).length } : pers(n);
         return `<button type="button" role="tab" data-wer="${n}" aria-selected="${ftWer === n}" class="${n !== 'Alle' ? 'p-' + farbe(n) : ''}"><b>${n}</b><span>${p.f}/${p.n}</span></button>`; }).join('')}</div>
       <section class="karte erfolge${alleOk ? ' geschafft' : ''}"><h2>${alleOk ? '🎉 Geschafft – alle Ziele für heute!' : 'Unsere Ziele heute'}</h2>
         ${meilensteinLeiste(erf.map(e => ({ ...e, link: '#freitag' })))}
@@ -515,18 +571,23 @@
         <section class="karte"><h2>Wer macht was</h2>${F.personen.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div></div>`).join('')}
           <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>`}
       <ol class="zeitstrahl">${F.bloecke.map((b, bi) => { const l = A.filter(a => a.bi === bi && meine(a)); if (!l.length && !b.pause) return '';
-        const ok = l.length && l.every(a => Z.ft[a.id]);
+        const ok = l.length && l.every(ftFertig);
         return `<li class="z-block${b.pause ? ' pause' : ''}${b.erfolg ? ' erfolg' : ''}${ok ? ' ok' : ''}"><div class="z-zeit mono">${ok ? '✓' : bi + 1}</div>
           <div class="z-inhalt"><h3>${b.erfolg ? '⭐ ' : b.pause ? '☕ ' : ''}${esc(b.titel)}</h3>
           ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
-            return `<li class="${Z.ft[a.id] ? 'erledigt' : ''}"><label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
+            const kf = a.karten ? a.karten.filter(id => Z.loet[id]).length : 0, kk = a.karten ? D.loeten.karten.filter(k => a.karten.includes(k.id)) : [];
+            const kFehlt = kk.filter(fehltTeil), kOffen = kk.filter(k => !Z.loet[k.id]);
+            return `<li class="${ftFertig(a) ? 'erledigt' : ''}">${a.karten ? `<span class="haken auto" title="ergibt sich aus den Lötkarten" aria-label="${ftFertig(a) ? 'erledigt' : 'offen'} – aus den Lötkarten">${ftFertig(a) ? '✓' : kf + '/' + a.karten.length}</span>` : `<label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>`}
               <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}
-              <span class="a-text">${esc(a.text)}</span>${a.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(a.fertig)}</span>` : ''}${a.link ? ` <a class="a-link" href="${esc(a.link)}">Anleitung öffnen →</a>` : ''} ${vonWem('ft', a.id)}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
+              <span class="a-text">${esc(a.text)}</span>${a.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(a.fertig)}</span>` : ''}${a.link ? ` <a class="a-link" href="${esc(a.link)}">Anleitung öffnen →</a>` : ''} ${a.karten ? '' : vonWem('ft', a.id)}
+              ${a.karten ? `<span class="a-karten">Ergibt sich aus den Lötkarten: ${kf} von ${a.karten.length} abgehakt${kOffen.length ? ' – offen: ' + kOffen.map(k => `<a href="#loeten-${k.id}">${esc(k.refs.join(', ') || 'Sichtprüfung')}</a>`).join(', ') : ''}.</span>` : ''}
+              ${kFehlt.length ? `<span class="a-karten"><span class="pille stopp">fehlt – bestellt?</span> ${kFehlt.map(k => esc(k.refs.join(', '))).join(', ')}</span>` : ''}
+              ${a.karten && Z.ft[a.id] && !ftFertig(a) ? `<span class="a-karten detail">Früher hier von Hand abgehakt${META['ft|' + a.id] ? ' (' + esc(META['ft|' + a.id].wer) + ')' : ''} – zählt nicht mehr, es zählen die Lötkarten.</span>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
       <section class="karte rand-akz" id="freitag-druck"><h2>Plan: alle ${F.druck.gesamt} Druckteile</h2>
         <ol class="plan-stufen">
           <li><b>Heute: Druckplatten 1–7 (17 Teile)</b> – Max, ohne neue Maße.<div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr} · ${p.gramm} g</a>`).join('')}</div></li>
           <li><b>Heute: Maße an Claude</b> – Helena (A1–A10, B1–B4, Außendurchmesser der Kapillare).</li>
-          <li><b>Danach: Claude rechnet ${F.druck.spaeter.length} Teile neu</b> – Fusion muss auf Joshis Mac laufen. Die Druckplatten erscheinen auf „Druck“.<div class="chips" style="margin-top:6px">${F.druck.spaeter.map(x => `<a class="pille warn" href="#teil-${encodeURIComponent(x.nr)}">${esc(x.nr)}</a>`).join('')}</div></li>
+          <li><b>Erledigt 04.12. abends: Claude hat die Teile neu berechnet</b> – ${D.druck.platten04.length} neue Platten für X1C und A1 mini. <a href="#druck-04">Zu den Druckdateien →</a></li>
           <li><b>Wochenende: drucken</b> – zuerst Lichtkopf und Lufttest (Blasen in beiden Küvetten), dann Deckel, Klappe, Halter.</li>
           <li><b>Später:</b> Pumpenhalter ${F.druck.pumpe.map(esc).join(', ')}, wenn die Pumpe da ist.</li></ol></section>
       <p class="quelle">Quelle: ${esc(F.quelle)}</p>`;
@@ -567,10 +628,12 @@
   function masseText() {
     const zeilen = D.masse.filter(hatWert).map(m => {
       const w = wert(m), st = status(m, w.v);
-      return `${m.id} = ${zahlDe(w.v)}${ein(m)} (Modell ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie angenommen' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
+      if (m.roh) { const r = rohInfo(m); return `${m.id} = Rohwert ${zahlDe(r.roh)} mm (Kante → Schachtinnenseite${r.quelle === 'alt' ? ', aus altem Eintrag ' + Z.masse[m.id] : ''}) → Schachtmitte ${zahlDe(w.v)} mm (+ ${m.halb}/2 = ${zahlDe(r.halb.v)}; Modell 04.12. ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie im Modell' : 'weicht ab'})`; }
+      if (m.modell == null) return `${m.id} = ${zahlDe(w.v)}${ein(m)} (${m.titel}, neu)` + (m.summe && hatWert(MASS[m.summe.mit]) ? ` → ${m.summe.text} = ${zahlDe(wert(MASS[m.summe.mit]).v + w.v)} mm` : '');
+      return `${m.id} = ${zahlDe(w.v)}${ein(m)} (${m.modell_text || 'Modell'} ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie im Modell' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
     });
     const gp = D.gegenproben.map(g => { const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v; return (a != null && b != null && !isNaN(a) && !isNaN(b)) ? `Gegenprobe ${g.a} + ${g.b} = ${zahlDe(a + b)} (soll ${zahlDe(g.soll)})` : null; }).filter(Boolean);
-    const falsch = D.masse.filter(m => status(m, wert(m).v) === 'fehler').map(m => `${m.id}: „${Z.masse[m.id]}“ ist keine Zahl`);
+    const falsch = D.masse.filter(m => status(m, wert(m).v) === 'fehler').map(m => `${m.id}: „${Z.masse[m.key || m.id]}“ ist keine Zahl`);
     return ['Messbox 13.10.26 – Maße aus dem Baubegleiter (' + new Date().toLocaleDateString('de-DE') + ')'].concat(zeilen, gp, falsch).join('\n');
   }
   window.__mbMasseText = masseText;
@@ -584,7 +647,7 @@
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
-    else if (/^(druck-(jetzt|teile|masse|wartet)|platte-\d+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
+    else if (/^(druck-(jetzt|04|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d))$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (h === 'freitag-druck') { ziel = 'freitag'; html = V.freitag(); }
     else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
@@ -612,9 +675,11 @@
     const t = e.target;
     if (t.id === 'suche') { teilFilter.q = t.value; teilFilter.hervor = null; teileListe(); }
     if (t.dataset.mass) {
-      const m = MASS[t.dataset.mass];
-      if (t.value.trim() === '') delete Z.masse[m.id]; else Z.masse[m.id] = t.value.trim();
-      team('masse', m.id, Z.masse[m.id] || '');
+      const m = MASS[t.dataset.mass], k = m.key || m.id;
+      if (t.value.trim() === '') delete Z.masse[k]; else Z.masse[k] = t.value.trim();
+      team('masse', k, Z.masse[k] || '');
+      if (m.roh) { const a = $('#mass-' + m.id + ' .alt-hinweis'); if (a) a.remove(); }
+      if (['A6', 'A7', 'B6'].includes(m.id)) D.masse.filter(x => x.halb === m.id || (x.summe && x.summe.mit === m.id)).forEach(x => { const el = $('#s-' + x.id); if (el) el.innerHTML = statusHtml(x); });
       speichern();
       $('#s-' + m.id).innerHTML = statusHtml(m);
       const mit = D.masse.filter(hatWert).length; $('#masse-zaehler').textContent = `${mit} / ${D.masse.length}`;
@@ -658,6 +723,11 @@
       const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip(); zeige(); return;
     }
     if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
+    if (t.dataset.rohUebernehmen) {
+      const m = MASS[t.dataset.rohUebernehmen], r = rohInfo(m);
+      if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
+      return;
+    }
     if (t.dataset.wer) { ftWer = t.dataset.wer; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } zeige(); }
     if (t.dataset.medium) {
       $$('[data-medium]').forEach(b => b.setAttribute('aria-selected', b === t));

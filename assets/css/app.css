@@ -543,3 +543,15 @@ textarea.notiz:focus { border-color: var(--akzent); outline: none; }
 .gespeichert.zeigen { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print { .nav, .schritt-seite, .blaettern, .erledigt-knopf, .gespeichert { display: none !important; } .app { display: block; } body { background: #fff; } }
+
+/* Auswertung 05.12.: Rohwert-Karten, fehlende Teile, Freitag aus Lötkarten, Druck 04.12. */
+.mitte-rechnung { font-size: .9rem; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.mitte-rechnung b { color: var(--akzent); }
+.alt-hinweis { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--warn-hell); border-left: 4px solid var(--warn); font-size: .86rem; line-height: 1.45; }
+.alt-hinweis .knopf-leise { display: block; margin-top: 6px; }
+.fehlt-hinweis { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: var(--stopp-hell); font-size: .9rem; line-height: 1.45; }
+.a-karten { display: block; margin-top: 4px; font-size: .86rem; color: var(--text-2); }
+.haken.auto { justify-content: center; min-width: 34px; min-height: 32px; border-radius: 8px; background: var(--flaeche-2); font: 600 .78rem var(--mono, monospace); color: var(--text-2); cursor: default; }
+.aufgaben li.erledigt .haken.auto { background: var(--gut); color: #fff; }
+.platte.gesperrt .platte-bild { opacity: .45; }
+.warnung.klein { padding: 10px 14px; margin: 10px 0 0; font-size: .92rem; }
