@@ -32,6 +32,50 @@
   }
   let Z = leer();
   try { Z = bereinigen(JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null')); } catch (e) { /* ohne Speicher weiter */ }
+  const IM_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
+  const GH = 'https://joshuaherdt.github.io/messbox-baubegleiter/';
+  const team = (art, key, wert) => { try { if (window.MBTEAM) window.MBTEAM.schreibe(art, key, wert); } catch (e) { } };
+  const teamAktiv = () => !!(window.MBTEAM && window.MBTEAM.aktiv());
+  window.MBAPP = {
+    zustand: () => Z,
+    anmelden: () => anmeldung(true),
+    uebernehmen(g) {
+      for (const k of ['vorhanden', 'fertig', 'hg', 'loet', 'ft', 'masse']) Z[k] = g[k];
+      META = g.meta || {};
+      Z.notizen = g.notizen; Z.bestueckt = g.bestueckt;
+      try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
+      navZahlen(); try { feiern(); } catch (e) { }
+      const fokus = document.activeElement;
+      if (fokus && (fokus.matches('input[data-mass], textarea#notiz, input#suche'))) { offenRender = true; return; }
+      const y = window.scrollY; zeige(); window.scrollTo(0, y);
+    }
+  };
+  let offenRender = false;
+  let META = {};
+  const NAMEN = ['Joshi', 'Max', 'Helena'];
+  const FARBE = { Joshi: 'akz', Max: 'gut', Helena: 'warn' };
+  const ICH = () => { try { const n = localStorage.getItem('mb-bb-ich'); return NAMEN.includes(n) ? n : null; } catch (e) { return null; } };
+  const uhrzeit = z => { const d = new Date(z); if (isNaN(d)) return ''; const heute = new Date().toDateString() === d.toDateString(); return (heute ? '' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) + ' ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+  // Wer hat es abgehakt? (nur im gemeinsamen Modus)
+  function vonWem(art, key, auchAus) {
+    const m = META[art + '|' + key];
+    if (!m || (!m.an && !auchAus)) return '';
+    return `<span class="wer-badge ${FARBE[m.wer] || ''}" title="${m.an ? 'erledigt' : 'zurückgenommen'} von ${esc(m.wer)}">${m.an ? '✓' : '↺'} ${esc(m.wer)} · ${esc(uhrzeit(m.zeit))}</span>`;
+  }
+  function anmeldung(zwingen) {
+    if (!window.MBTEAM && !zwingen) return;
+    if (document.getElementById('anmeldung')) return;
+    const el = document.createElement('div'); el.id = 'anmeldung'; el.className = 'anmeldung'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'anm-titel');
+    el.innerHTML = `<div class="anm-karte"><h2 id="anm-titel">Wer bist du?</h2><p class="detail">Dann sehen alle, wer was abgehakt hat. Ein Passwort gibt es nicht.</p>
+      <div class="anm-namen">${NAMEN.map(n => `<button type="button" class="anm-name p-${FARBE[n]}" data-ich="${n}">${n}</button>`).join('')}</div>
+      <button type="button" class="knopf-leise" data-ich="">Nur ansehen</button></div>`;
+    document.body.append(el); el.querySelector('.anm-name').focus();
+  }
+  function ichChip() {
+    const n = ICH(); const el = document.getElementById('ich-chip'); if (!el) return;
+    el.hidden = !window.MBTEAM; el.innerHTML = n ? `<span class="pille ${FARBE[n]}">${n}</span> wechseln` : 'Anmelden';
+  }
+  document.addEventListener('focusout', () => { if (offenRender) { offenRender = false; setTimeout(() => { if (!document.activeElement || !document.activeElement.matches('input[data-mass], textarea#notiz, input#suche')) { const y = window.scrollY; zeige(); window.scrollTo(0, y); } }, 50); } });
   let zeitGesp;
   function speichern() {
     try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { navZahlen(); return; }
@@ -162,7 +206,7 @@
       <div class="t-bild">${teilBild(t)}</div>
       <div class="t-name"><b>${esc(t.name)}</b>${t.mass ? `<span class="mono detail">${esc(t.mass)}</span>` : ''}
         ${t.hinweis ? `<span class="detail warnfarbe">${esc(t.hinweis)}</span>` : ''}
-        <span class="t-quelle">Quelle: ${esc(t.quelle)}</span></div>
+        <span class="t-quelle">Quelle: ${esc(t.quelle)}</span>${vonWem('vorhanden', t.nr)}</div>
       <div class="t-menge mono">${t.menge}×</div>
       <div class="t-status">${t.druck ? `<span class="pille ${t.druck.startsWith('sicher') ? 'gut' : 'warn'}">${esc(t.druck)}</span>` : ''}
         ${t.status ? `<span class="pille akz">${esc(t.status)}</span>` : ''}
@@ -238,6 +282,7 @@
     let h = `<span class="pille ${STATUS_KL[st]}">${STATUS_TEXT[st]}</span>`;
     const dif = (st === 'wie' || st === 'ab') ? Math.round((w.v - m.modell) * 100) / 100 : 0;
     if (dif !== 0 && m.einheit !== '0/1') h += ` <span class="mono detail">${dif > 0 ? '+' : '−'}${zahlDe(Math.abs(dif))}</span>`;
+    if (Z.masse[m.id] && META['masse|' + m.id]) h += `<div class="vorbelegt">${vonWem('masse', m.id)}</div>`;
     if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)}${esc(ein(m))} · ${esc(w.quelle)}</div>`;
     return h;
   }
@@ -294,12 +339,13 @@
             <div><p class="klein-titel">Werkzeug und Material</p><p class="werkzeug-text">${esc(s.werkzeug)}</p></div>
           </div>
           <p class="klein-titel">Handgriffe</p>
-          <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)}</span><label class="haken" ><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''} aria-label="Handgriff ${i + 1} erledigt"></label></li>`; }).join('')}</ol>
+          <ol class="handgriffe">${s.handgriffe.map((h, i) => { const k = s.nr + '-' + i; return `<li class="${Z.hg[k] ? 'erledigt' : ''}"><span>${esc(h)} ${vonWem('hg', k)}</span><label class="haken" ><input type="checkbox" data-hg="${k}" ${Z.hg[k] ? 'checked' : ''} aria-label="Handgriff ${i + 1} erledigt"></label></li>`; }).join('')}</ol>
           ${s.link ? `<a class="knopf gross" style="width:100%;margin-top:14px" href="${esc(s.link)}">Zur Lötanleitung (${D.loeten.karten.length} Bauteil-Karten) →</a>` : ''}
           ${s.cmd ? `<p class="klein-titel">Befehl</p><pre class="cmd">${esc(s.cmd)}</pre>` : ''}
           ${s.pruefen ? `<div class="pruefen"><b>Prüfen</b>${esc(s.pruefen)}</div>` : ''}
           ${s.warn.map(w => `<div class="warnung"><b>Achtung</b>${esc(w)}</div>`).join('')}
           <button class="knopf gross erledigt-knopf ${Z.fertig[s.nr] ? 'ist' : ''}" type="button" id="erledigt" data-nr="${s.nr}" ${z === 'gesperrt' || z === 'neu' ? 'disabled' : ''}>${Z.fertig[s.nr] ? '✓ Erledigt – zurücknehmen' : z === 'gesperrt' || z === 'neu' ? 'Erst Maße / neue Dateien' : 'Schritt erledigt'}</button>
+          ${vonWem('fertig', s.nr, true) ? `<p class="detail" style="margin:8px 0 0">${vonWem('fertig', s.nr, true)}</p>` : ''}
           <div class="blaettern">
             ${s.nr > 1 ? `<a class="knopf zweit gross" href="#schritt-${s.nr - 1}">← Zurück</a>` : '<span></span>'}
             ${s.nr < D.schritte.length ? `<a class="knopf gross" href="#schritt-${s.nr + 1}">Weiter →</a>` : '<span></span>'}
@@ -311,7 +357,7 @@
 
   V.druck = () => {
     const P = D.druck, jetzt = P.teile.filter(t => t.status === 'jetzt'), masse = P.teile.filter(t => t.status === 'masse'), wartet = P.teile.filter(t => t.status === 'wartet');
-    const dl = (pfad, text, kb, zweit) => `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(pfad)}" download>${text}<span class="mono zahl-leise">${kb} KB</span></a>`;
+    const dl = (pfad, text, kb, zweit) => IM_ARTIFACT ? `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(GH + pfad)}" target="_blank" rel="noopener">${text}<span class="mono zahl-leise">${kb} KB ↗</span></a>` : `<a class="knopf${zweit ? ' zweit' : ''}" href="${esc(pfad)}" download>${text}<span class="mono zahl-leise">${kb} KB</span></a>`;
     const teilZ = t => {
       const offen = t.masse.filter(id => !hatWert(MASS[id])).sort(natur);
       const z = t.status === 'masse' ? (offen.length ? 'gesperrt' : 'neu') : t.status;
@@ -380,6 +426,7 @@
           <li><span>Beine direkt über der Lötstelle abknipsen.</span></li>`}
         </ol>
         ${k.warn ? `<div class="warnung"><b>Achtung</b>${esc(k.warn)}</div>` : ''}
+        ${vonWem('loet', k.id, true) ? `<p class="detail" style="margin:10px 0 0">${vonWem('loet', k.id, true)}</p>` : ''}
         <button type="button" class="knopf gross erledigt-knopf ${ist ? 'ist' : ''}" data-loet="${k.id}">${ist ? '✓ Gelötet – zurücknehmen' : k.art === 'leer' ? 'Verstanden – frei gelassen' : k.art === 'sicht' ? 'Sichtprüfung fertig' : 'Gelötet'}</button>
       </article>`;
     };
@@ -441,7 +488,8 @@
     document.body.append(el); setTimeout(() => el.classList.add('weg'), 3200); setTimeout(() => el.remove(), 3800);
   }
 
-  let ftWer = (() => { try { return localStorage.getItem('mb-bb-wer') || 'Alle'; } catch (e) { return 'Alle'; } })();
+  let ftWer = (() => { try { return localStorage.getItem('mb-bb-wer') || localStorage.getItem('mb-bb-ich') || 'Alle'; } catch (e) { return 'Alle'; } })();
+  if (!['Joshi', 'Max', 'Helena', 'Alle'].includes(ftWer)) ftWer = 'Alle';
   V.freitag = () => {
     const F = D.freitag, A = ftAufgaben();
     const meine = a => ftWer === 'Alle' || a.wer.includes(ftWer);
@@ -453,7 +501,8 @@
     const naechste = sichtbar.find(a => !Z.ft[a.id]);
     return `
       <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)} · ${esc(F.dauer)}</p><h1>Freitag Arbeiten</h1>
-        <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p></header>
+        <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p>
+        <p class="team-status" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p></header>
       <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(a => Z.ft[a.id]).length } : pers(n);
         return `<button type="button" role="tab" data-wer="${n}" aria-selected="${ftWer === n}" class="${n !== 'Alle' ? 'p-' + farbe(n) : ''}"><b>${n}</b><span>${p.f}/${p.n}</span></button>`; }).join('')}</div>
       <section class="karte erfolge${alleOk ? ' geschafft' : ''}"><h2>${alleOk ? '🎉 Geschafft – alle Ziele für heute!' : 'Unsere Ziele heute'}</h2>
@@ -471,7 +520,7 @@
           ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
             return `<li class="${Z.ft[a.id] ? 'erledigt' : ''}"><label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>
               <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}
-              <span>${esc(a.text)}</span>${a.link ? ` <a href="${esc(a.link)}">öffnen →</a>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
+              <span>${esc(a.text)}</span>${a.link ? ` <a href="${esc(a.link)}">öffnen →</a>` : ''} ${vonWem('ft', a.id)}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
       <section class="karte rand-akz" id="freitag-druck"><h2>Plan: alle ${F.druck.gesamt} Druckteile</h2>
         <ol class="plan-stufen">
           <li><b>Heute: Druckplatten 1–7 (17 Teile)</b> – Max, ohne neue Maße.<div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr} · ${p.gramm} g</a>`).join('')}</div></li>
@@ -490,6 +539,8 @@
 
   V.sichern = () => `<header class="seitenkopf"><h1>Sichern</h1><p class="unter">Dein Fortschritt (Haken, Maße, Notizen) liegt nur im Browser <b>dieses Geräts</b>. Mit Export und Import überträgst du ihn z. B. vom iPad aufs Handy.</p></header>
     <div class="raster">
+    <section class="karte rand-akz"><h2>Gemeinsamer Fortschritt</h2><p class="team-status" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>
+      <p class="detail">Alle, die diesen Link öffnen, sehen denselben Stand. Bei jedem Haken steht, wer ihn wann gesetzt hat. Angemeldet als: <b>${esc(ICH() || 'niemand')}</b> <button type="button" class="knopf-leise" id="ich-chip2" data-ich-wechsel>wechseln</button></p></section>
     <section class="karte"><h2>Fortschritt übertragen</h2>
       <div class="knopfreihe"><button class="knopf" type="button" id="export">Exportieren</button>
       <label class="knopf zweit" for="import-datei" style="cursor:pointer">Importieren</label><input type="file" id="import-datei" accept="application/json,.json" hidden></div>
@@ -550,12 +601,13 @@
     if (t.dataset.mass) {
       const m = MASS[t.dataset.mass];
       if (t.value.trim() === '') delete Z.masse[m.id]; else Z.masse[m.id] = t.value.trim();
+      team('masse', m.id, Z.masse[m.id] || '');
       speichern();
       $('#s-' + m.id).innerHTML = statusHtml(m);
       const mit = D.masse.filter(hatWert).length; $('#masse-zaehler').textContent = `${mit} / ${D.masse.length}`;
       gegenproben();
     }
-    if (t.id === 'notiz') { Z.notizen = t.value; speichern(); }
+    if (t.id === 'notiz') { Z.notizen = t.value; speichern(); team('notiz', 'text', t.value); }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mass) {
@@ -565,11 +617,11 @@
   });
   document.addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; speichern(); if (teilFilter.fehlt) teileListe(); }
+    if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; team('vorhanden', t.dataset.teil, t.checked); speichern(); if (teilFilter.fehlt) teileListe(); }
     if (t.id === 'nur-fehlt') { teilFilter.fehlt = t.checked; teileListe(); }
-    if (t.dataset.ft) { if (t.checked) Z.ft[t.dataset.ft] = true; else delete Z.ft[t.dataset.ft]; speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
-    if (t.dataset.hg) { if (t.checked) Z.hg[t.dataset.hg] = true; else delete Z.hg[t.dataset.hg]; t.closest('li').classList.toggle('erledigt', t.checked); speichern(); }
-    if (t.id === 'bestueckt') { Z.bestueckt = t.checked; speichern(); zeige(); }
+    if (t.dataset.ft) { if (t.checked) Z.ft[t.dataset.ft] = true; else delete Z.ft[t.dataset.ft]; team('ft', t.dataset.ft, t.checked); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
+    if (t.dataset.hg) { if (t.checked) Z.hg[t.dataset.hg] = true; else delete Z.hg[t.dataset.hg]; team('hg', t.dataset.hg, t.checked); t.closest('li').classList.toggle('erledigt', t.checked); speichern(); }
+    if (t.id === 'bestueckt') { Z.bestueckt = t.checked; team('opt', 'bestueckt', t.checked); speichern(); zeige(); }
     if (t.id === 'import-datei' && t.files[0]) {
       const datei = t.files[0], r = new FileReader();
       r.onload = () => {
@@ -587,13 +639,19 @@
   });
   document.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.ich !== undefined) {
+      try { if (t.dataset.ich) localStorage.setItem('mb-bb-ich', t.dataset.ich); else localStorage.setItem('mb-bb-ich', 'gast'); } catch (err) { }
+      if (t.dataset.ich) { ftWer = t.dataset.ich; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } }
+      const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip(); zeige(); return;
+    }
+    if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
     if (t.dataset.wer) { ftWer = t.dataset.wer; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } zeige(); }
     if (t.dataset.medium) {
       $$('[data-medium]').forEach(b => b.setAttribute('aria-selected', b === t));
       $('#d3').hidden = t.dataset.medium !== '3d'; const f = $('#foto'); if (f) f.hidden = t.dataset.medium !== 'foto';
     }
     if (t.dataset.loet) {
-      const id = t.dataset.loet; if (Z.loet[id]) delete Z.loet[id]; else Z.loet[id] = true; speichern();
+      const id = t.dataset.loet; if (Z.loet[id]) delete Z.loet[id]; else Z.loet[id] = true; team('loet', id, !!Z.loet[id]); speichern();
       const y = window.scrollY; zeige(); window.scrollTo(0, y);
       if (Z.loet[id]) { const n = D.loeten.karten.findIndex(k => k.id === id) + 1; const nx = D.loeten.karten[n]; if (nx) setTimeout(() => document.getElementById('loeten-' + nx.id).scrollIntoView({ behavior: BEWEGT ? 'smooth' : 'auto', block: 'start' }), 60); }
     }
@@ -602,6 +660,7 @@
     if (t.id === 'erledigt') {
       const nr = parseInt(t.dataset.nr, 10);
       if (Z.fertig[nr]) delete Z.fertig[nr]; else Z.fertig[nr] = true;
+      team('fertig', nr, !!Z.fertig[nr]);
       speichern();
       if (Z.fertig[nr] && nr < D.schritte.length) location.hash = '#schritt-' + (nr + 1); else zeige();
     }
@@ -616,7 +675,11 @@
       const alt = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (err) { } ok(); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, alt); else alt();
     }
-    if (t.id === 'reset' && confirm('Wirklich alle Haken, Maße und Notizen auf diesem Gerät löschen?')) { Z = leer(); speichern(); zeige(); }
+    if (t.id === 'reset') {
+      if (teamAktiv()) { t.textContent = 'Im gemeinsamen Modus gesperrt'; return; }
+      if (t.dataset.sicher !== '1') { t.dataset.sicher = '1'; t.textContent = 'Wirklich alles löschen? Nochmal tippen'; setTimeout(() => { t.dataset.sicher = ''; t.textContent = 'Alles zurücksetzen'; }, 4000); return; }
+      Z = leer(); speichern(); zeige();
+    }
     if (t.id === 'thema') {
       const html = document.documentElement;
       const dunkel = html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -627,5 +690,7 @@
 
   navZahlen();
   try { vorherOk = meilensteine().filter(m => m.ok).map(m => m.id); } catch (e) { }
+  { const ich0 = ICH(); if (ich0) { ftWer = ftWer === 'Alle' ? 'Alle' : ich0; } }
   zeige();
+  setTimeout(() => { ichChip(); let gast = false; try { gast = localStorage.getItem('mb-bb-ich') === 'gast'; } catch (e) { } if (window.MBTEAM && !ICH() && !gast) anmeldung(); }, 300);
 })();
