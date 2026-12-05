@@ -293,28 +293,72 @@
   const seite = (extra, h, ohneVorne) => kopfSvg(370, h || 210) + `<path d="M20 172 H350" stroke="#555" stroke-width="2"/>` + txt(340, 188, 'Tisch', 10, '#555', 'end') +
     `<rect x="70" y="160" width="22" height="12" rx="3" fill="#333"/><rect x="268" y="160" width="22" height="12" rx="3" fill="#333"/>` +
     `<path d="M50 160 V78 Q50 54 74 54 H286 Q310 54 310 78 V160 Z" fill="#e9ebef" stroke="#555" stroke-width="1.5"/>` +
-    `<rect x="248" y="54" width="26" height="8" fill="#333"/>` + txt(261, 46, 'Schacht', 10, '#333') + (ohneVorne ? '' : txt(42, 110, 'vorne', 10, '#555', 'end')) + extra + `</svg>`;
-  SK.SV_TU = () => seite(backe(28, 150, 20, 22) + backe(312, 150, 20, 22) + pf(50, 190, 310, 190, '') + txt(180, 208, 'SV_TU: ganz unten messen (0–5 mm über dem Tisch)', 11, '#c8321f') +
-    kreuz(50, 66, 310, 66) + txt(180, 82, 'oben fehlen ein paar mm (abgerundete Kanten)', 10, '#555'), 214);
-  SK.A4U = () => seite(`<rect x="34" y="20" width="10" height="152" fill="#f0d27a" stroke="#9c7b1e"/>` + txt(39, 190, 'Winkel', 10, '#9c7b1e') +
-    pf(44, 36, 248, 36, '') + txt(158, 26, 'A4U (Rohwert): Winkel → Schachtinnenseite', 11, '#c8321f') +
-    `<path d="M248 36 L261 36" stroke="#3fd27a" stroke-width="3" stroke-dasharray="4 2"/>` + txt(180, 128, 'Winkel berührt unten die vorderste Stelle', 10, '#555'), 200, true);
-  SK.FUSS_H = () => seite(pf(126, 172, 126, 160, '') + `<path d="M120 160 H150" stroke="#c8321f" stroke-width="1" stroke-dasharray="2 2"/>` +
-    txt(96, 152, 'FUSS_H: Tisch → Gehäuseunterseite', 11, '#c8321f', 'start') + `<rect x="302" y="122" width="10" height="14" fill="#777"/>` + txt(318, 133, 'USB', 9, '#555', 'start') +
-    txt(180, 110, 'B6 wurde ab der Unterseite gemessen', 10, '#555'));
-  SK.KK_RM = () => {
+    `<rect x="248" y="54" width="26" height="8" fill="#333"/>` + txt(261, 78, 'Schacht', 10, '#333') + (ohneVorne ? '' : txt(42, 110, 'vorne', 10, '#555', 'end')) + extra + `</svg>`;
+  const pfeil1 = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#c8321f" stroke-width="2" marker-end="url(#pe)"/>`;
+  // T1–T4: Seitenansicht (vorne links)
+  SK.T1 = () => seite(backe(28, 152, 20, 16) + backe(312, 152, 20, 16) + pf(50, 192, 310, 192, '') + txt(180, 208, 'T1: 3–5 mm über dem Tisch messen (≈ 90,7)', 11, '#c8321f') +
+    txt(180, 110, 'hier unten liegen die Anschläge an', 10, '#555'), 214);
+  SK.T2 = () => seite(backe(28, 64, 20, 16) + backe(312, 64, 20, 16) + pf(52, 72, 308, 72, '') + txt(180, 30, 'T2: direkt unter der Oberkante (ca. 86–88)', 11, '#c8321f') +
+    txt(180, 120, 'hier oben liegt die Adapterplatte P7 auf', 10, '#555'));
+  const lineal = (x, rechts) => `<rect x="${x}" y="22" width="9" height="150" fill="#f0d27a" stroke="#9c7b1e"/>` + txt(rechts ? x - 4 : x + 4.5, 192, 'Lineal', 10, '#9c7b1e', rechts ? 'end' : 'middle');
+  SK.T3 = () => seite(lineal(41) + pf(50, 40, 248, 40, '') + txt(150, 32, 'T3: Lineal → vordere Schachtwand', 11, '#c8321f') +
+    `<path d="M248 40 L261 40" stroke="#3fd27a" stroke-width="3" stroke-dasharray="4 2"/>` + txt(180, 120, 'Lineal berührt die dickste Stelle vorne', 10, '#555'), 200, true);
+  SK.T4 = () => seite(lineal(310, true) + pf(310, 40, 274, 40, '') + txt(300, 32, 'T4: Lineal → hintere Schachtwand', 11, '#c8321f', 'end') +
+    `<path d="M274 40 L261 40" stroke="#3fd27a" stroke-width="3" stroke-dasharray="4 2"/>` + txt(180, 120, 'Lineal berührt die dickste Stelle hinten', 10, '#555'), 200);
+  // Kühlkörper von oben, strahlenförmig (Maßstab 2,8 px/mm, Ø 50)
+  const KX = 160, KY = 104, KR = 70, KK = 20;
+  const sonne = (extra, n) => {
+    let o = kopfSvg(320, 210) + `<circle cx="${KX}" cy="${KY}" r="${KR}" fill="#eef0f3" stroke="#7a8190" stroke-width="1.5"/><circle cx="${KX}" cy="${KY}" r="${KK}" fill="#8d939c"/>`;
+    for (let i = 0; i < (n || 18); i++) { const a = i * 2 * Math.PI / (n || 18); o += `<path d="M${KX + KK * Math.cos(a)} ${KY + KK * Math.sin(a)} L${KX + KR * Math.cos(a)} ${KY + KR * Math.sin(a)}" stroke="#8d939c" stroke-width="5"/>`; }
+    return o + extra + `</svg>`;
+  };
+  const luecke = (r, t) => { const b = 0; const w = 2 * Math.PI / 18;   // zwischen Rippe 0 und 1
+    const x1 = KX + r * Math.cos(b + 0.12), y1 = KY + r * Math.sin(b + 0.12), x2 = KX + r * Math.cos(w - 0.12), y2 = KY + r * Math.sin(w - 0.12);
+    return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#c8321f" stroke-width="2.5" marker-start="url(#pa)" marker-end="url(#pe)"/>` + t; };
+  SK.KK1 = () => kopfSvg(320, 190) + `<circle cx="140" cy="130" r="48" fill="#eef0f3" stroke="#7a8190"/><circle cx="140" cy="130" r="14" fill="#8d939c"/>` +
+    Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7; return `<path d="M${140 + 14 * Math.cos(a)} ${130 + 14 * Math.sin(a)} L${140 + 48 * Math.cos(a)} ${130 + 48 * Math.sin(a)}" stroke="#8d939c" stroke-width="4"/>`; }).join('') +
+    `<rect x="200" y="84" width="14" height="96" fill="#f0d27a" stroke="#9c7b1e"/>` + Array.from({ length: 9 }, (_, i) => `<path d="M200 ${90 + i * 10} h6" stroke="#9c7b1e"/>`).join('') +
+    `<rect x="110" y="10" width="60" height="36" rx="6" fill="#333"/><circle cx="140" cy="28" r="9" fill="#666" stroke="#aaa"/>` + pfeil1(140, 48, 140, 72) +
+    txt(230, 30, 'genau von oben', 11, '#c8321f', 'start') + txt(230, 46, 'Lineal daneben', 11, '#9c7b1e', 'start') + `</svg>`;
+  SK.KK2 = () => { const mini = (cx, art) => { let o = `<circle cx="${cx}" cy="70" r="40" fill="#eef0f3" stroke="#7a8190"/>`;
+      if (art === 'strahl') { o += `<circle cx="${cx}" cy="70" r="11" fill="#8d939c"/>`; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; o += `<path d="M${cx + 11 * Math.cos(a)} ${70 + 11 * Math.sin(a)} L${cx + 40 * Math.cos(a)} ${70 + 40 * Math.sin(a)}" stroke="#8d939c" stroke-width="3.5"/>`; } }
+      else for (let i = -3; i <= 3; i++) { const x = cx + i * 11, hh = Math.sqrt(Math.max(0, 1600 - (i * 11) ** 2)), w = art === 'gemischt' && i === 0 ? 8 : 3; o += `<rect x="${x - w / 2}" y="${70 - hh}" width="${w}" height="${2 * hh}" fill="${art === 'gemischt' && i === 0 ? '#c8321f' : '#8d939c'}"/>`; }
+      return o; };
+    return kopfSvg(330, 150) + mini(58, 'strahl') + mini(165, 'parallel') + mini(272, 'gemischt') + txt(58, 130, 'strahlenförmig', 11) + txt(58, 144, '(Sonne)', 10, '#555') +
+      txt(165, 130, 'parallel', 11) + txt(165, 144, '(Kamm)', 10, '#555') + txt(272, 130, 'gemischt', 11) + txt(272, 144, 'breite Mitte', 10, '#555') + `</svg>`; };
+  SK.KK3 = () => sonne(`<rect x="${KX + KR - 14}" y="${KY - 5}" width="16" height="10" fill="#3fd27a"/>` + `<path d="M${KX + 82} ${KY} A82 82 0 0 1 ${KX} ${KY + 82}" fill="none" stroke="#c8321f" stroke-width="2" marker-end="url(#pe)"/>` +
+    txt(KX, 18, 'KK3: alle Rippen rundherum zählen', 11, '#c8321f') + txt(KX + 72, KY - 12, 'Start markieren', 9, '#2f7d4a', 'start'));
+  SK.KK4 = () => {
     let o = kopfSvg(320, 200) + `<circle cx="160" cy="95" r="70" fill="#eef0f3" stroke="#7a8190" stroke-width="1.5"/>`;
-    // Rippen: Lücke 4,4 · Rippe ~1,6 · breite Mittelrippe in der Mitte (Maßstab 3 px/mm)
     const rippe = (x, w, an) => { const dx = Math.abs(x + w / 2 - 160), hh = Math.sqrt(Math.max(0, 70 * 70 - dx * dx)); return `<rect x="${x}" y="${95 - hh}" width="${w}" height="${2 * hh}" fill="${an ? '#c8321f' : '#8d939c'}" opacity="${an ? .85 : 1}"/>`; };
     o += rippe(152.5, 15, true);
     let x = 152.5 - 15.9; for (let i = 0; i < 4; i++) { o += rippe(x - 4.8, 4.8, false); x -= 4.8 + 13.2; }
     x = 167.5 + 15.9; for (let i = 0; i < 4; i++) { o += rippe(x, 4.8, false); x += 4.8 + 13.2; }
-    const pfeil = (x1, x2, y) => `<path d="M${x1} ${y} L${x2} ${y}" stroke="#c8321f" stroke-width="2" marker-end="url(#pe)"/>`;
-    o += `<path d="M152.5 160 V182 M167.5 160 V182" stroke="#c8321f" stroke-width="1" stroke-dasharray="2 2"/>` + pfeil(122, 151, 178) + pfeil(198, 169, 178) +
-      txt(160, 197, 'KK_RM = Breite der breiten Mittelrippe (Modell 5)', 11, '#c8321f');
-    o += txt(144, 30, '5,30', 9, '#555', 'end') + txt(176, 30, '5,30', 9, '#555', 'start') + txt(100, 30, 'Lücken 4,40', 9, '#555', 'end');
-    return o + txt(160, 14, 'Kühlkörper von oben', 10) + `</svg>`;
+    o += `<path d="M152.5 160 V182 M167.5 160 V182" stroke="#c8321f" stroke-width="1" stroke-dasharray="2 2"/>` + pfeil1(122, 178, 151, 178) + pfeil1(198, 178, 169, 178) +
+      txt(160, 197, 'KK4: Breite der breiten Mittelrippe (bisher 5)', 11, '#c8321f');
+    return o + txt(160, 14, 'nur, falls es so eine Rippe gibt', 10) + `</svg>`;
   };
+  SK.KK5 = () => sonne(luecke(KR - 3, txt(KX, 18, 'KK5: Lücke ganz außen (1 mm vom Rand)', 11, '#c8321f')));
+  SK.KK6 = () => sonne(luecke(KR - 3 - 28, '') + `<path d="M${KX + KR - 3} ${KY + 22} L${KX + KR - 31} ${KY + 22}" stroke="#555" stroke-dasharray="3 2"/>` +
+    txt(KX, 18, 'KK6: dieselbe Lücke, 10 mm weiter innen', 11, '#c8321f') + txt(KX + 60, KY + 36, '10 mm', 9, '#555'));
+  SK.KK7 = () => sonne(pf(KX - KK, KY, KX + KK, KY, '') + txt(KX, 18, 'KK7: volle Mitte ohne Lücken', 11, '#c8321f'));
+  SK.KK8 = () => kopfSvg(320, 170) + `<rect x="60" y="120" width="200" height="16" fill="#8d939c"/>` +
+    Array.from({ length: 9 }, (_, i) => `<rect x="${64 + i * 23}" y="40" width="8" height="80" fill="#8d939c"/>`).join('') +
+    pf(110, 120, 110, 40, '') + txt(118, 84, 'KK8', 12, '#c8321f', 'start') + `<rect x="104" y="28" width="12" height="96" fill="none" stroke="#7a8190" stroke-dasharray="2 2"/>` +
+    txt(160, 158, 'von der Seite: Lückenboden → Rippenspitze (Tiefenmaß)', 10) + `</svg>`;
+  // U1–U4: USB-B-Buchse
+  SK.U1 = () => seite(`<rect x="300" y="134" width="12" height="16" fill="#555"/>` + pf(326, 172, 326, 142, '') + txt(332, 160, 'U1', 12, '#c8321f', 'start') +
+    `<path d="M300 142 H340" stroke="#c8321f" stroke-dasharray="2 2"/>` + txt(250, 120, 'USB-B rechts, dicht über der Naht', 10, '#555', 'end') + txt(180, 200, 'Tisch → Mitte der Buchse (ca. 17)', 11, '#c8321f'), 210);
+  SK.U2 = () => seite(pf(126, 172, 126, 160, '') + `<path d="M120 160 H150" stroke="#c8321f" stroke-width="1" stroke-dasharray="2 2"/>` +
+    txt(96, 152, 'U2: Tisch → Gehäuseunterseite', 11, '#c8321f', 'start'));
+  SK.U3 = () => kopfSvg(320, 200) + `<path d="M110 50 H210 V130 L190 150 H130 L110 130 Z" fill="#d9dde3" stroke="#555" stroke-width="2"/>` +
+    `<rect x="136" y="76" width="48" height="40" fill="#f4f4f4" stroke="#777"/>` + `<path d="M190 150 L210 130 M110 130 L130 150" stroke="#c8321f" stroke-width="4"/>` +
+    txt(160, 172, 'die Seite mit den 2 schrägen Ecken', 11, '#c8321f') + txt(160, 36, 'Buchse von rechts gesehen', 10) +
+    txt(160, 192, 'zeigt sie nach vorne, hinten, oben oder unten?', 10) + `</svg>`;
+  SK.U4 = () => kopfSvg(320, 140) + `<rect x="40" y="52" width="40" height="28" fill="#c9ccd2" stroke="#666"/><rect x="80" y="48" width="70" height="36" rx="4" fill="#333"/>` +
+    `<path d="M150 56 L190 62 V70 L150 76 Z" fill="#444"/><path d="M190 66 H290" stroke="#333" stroke-width="7"/>` +
+    pf(40, 104, 190, 104, '') + txt(115, 122, 'U4: Steckerende → Ende Knickschutz (ca. 35)', 11, '#c8321f') +
+    txt(115, 36, 'mitgeliefertes Vernier-Kabel', 10) + `</svg>`;
   const skizze = id => SK[id] ? SK[id]() : '';
 
   window.MBX = { zeigen3D: zeigen, platineSvg, BAUTEIL, TECHNIK, kabelSvg, skizze };

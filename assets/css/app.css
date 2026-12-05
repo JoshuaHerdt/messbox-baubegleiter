@@ -555,3 +555,6 @@ textarea.notiz:focus { border-color: var(--akzent); outline: none; }
 .aufgaben li.erledigt .haken.auto { background: var(--gut); color: #fff; }
 .platte.gesperrt .platte-bild { opacity: .45; }
 .warnung.klein { padding: 10px 14px; margin: 10px 0 0; font-size: .92rem; }
+.wofuer { font-size: .9rem; margin: 8px 0 0; color: var(--text-2); }
+.wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.wahl .chip { min-height: 44px; text-align: left; }

@@ -13,11 +13,13 @@
   const GRUPPEN_TEXT = {
     A: 'Vor dem Druck des Lichtkopfs und dem Fräsen des Deckels', B: 'Sensorclip, BME280-Halter und Kabelweg',
     C: 'Erst nach dem Kauf der Teile', D: 'Schon gemessen am 22.09. – nur prüfen',
-    E: 'Nachmessen nach der Auswertung vom 05.12. – die Werte gehen an den Messbox-Chat'
+    T: 'Gerätetiefe und Schachtlage – genauer, mit Lineal (05.12.)', KK: 'Kühlkörper SK577 – Rippenform für den Sensorclip (05.12.)',
+    U: 'USB-B-Buchse am SpectroVis (05.12.)'
   };
   const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
   const BEWEGT = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ein = m => m.einheit === '0/1' ? '' : ' ' + m.einheit;          // 0/1-Fragen ohne Einheit
+  const ein = m => (m.einheit === '0/1' || m.einheit === 'wahl') ? '' : ' ' + m.einheit;
+  const wahlText = m => { const o = (m.optionen || []).find(x => x.k === Z.masse[m.key || m.id]); return o ? o.t : ''; };          // 0/1-Fragen ohne Einheit
 
   // ---------------------------------------------------------------- Speicher
   const leer = () => ({ vorhanden: {}, fertig: {}, hg: {}, masse: {}, loet: {}, ft: {}, notizen: '', bestueckt: false, letzter: 1 });
@@ -109,6 +111,7 @@
     return { roh: null, v: null, halb, quelle: '' };
   }
   function wert(m) {                      // eingetragener Wert, sonst Wert vom 22.09.
+    if (m.einheit === 'wahl') { const k = m.key || m.id; if (!hat(k)) return { v: null, quelle: '' }; const i = m.optionen.findIndex(o => o.k === Z.masse[k]); return { v: i >= 0 ? i + 1 : NaN, quelle: 'eingetragen' }; }
     if (m.roh) { const r = rohInfo(m); return { v: r.v, quelle: r.quelle === 'alt' ? 'alter Eintrag 04.12.' : r.quelle }; }
     const e = Z.masse[m.id];
     if (e != null && String(e).trim() !== '') return { v: lies(e), quelle: 'eingetragen' };
@@ -210,6 +213,7 @@
     const chips = [['alle', 'Alle']].concat(D.gruppen.map(g => [g.k, g.name]));
     return `
       <header class="seitenkopf"><h1>Teileliste</h1><p class="unter">${D.teile.length} Teile aus Fusion-Modell, Stückliste, Kabelplan und Platinen-Stückliste. Haken = vorhanden.</p></header>
+      ${D.bestellung ? `<div class="pruefen"><b>Bestellung (Stand ${esc(D.bestellung.datum)})</b> ${esc(D.bestellung.text)}</div>` : ''}
       <div class="werkzeugleiste">
         <input class="suche" id="suche" type="search" placeholder="Suchen: Nummer, Name, Maß …" value="${esc(teilFilter.q)}" aria-label="Teile suchen">
         <label class="haken schalter"><input type="checkbox" id="nur-fehlt" ${teilFilter.fehlt ? 'checked' : ''}><span>nur fehlende</span></label>
@@ -270,7 +274,7 @@
   };
   function massListe() {
     const pass = m => massFilter === 'alle' || (massFilter === 'offen' && !hatWert(m)) || (massFilter === 'ab' && status(m, wert(m).v) === 'ab') || (massFilter === 'blk' && m.blockiert);
-    return ['E', 'A', 'B', 'C', 'D'].map(g => {
+    return ['T', 'KK', 'U', 'A', 'B', 'C', 'D'].map(g => {
       const l = D.masse.filter(m => m.gruppe === g && pass(m)); if (!l.length) return '';
       return `<section><h2 class="gruppen-kopf"><span class="mono akz">${g}</span>${esc(GRUPPEN_TEXT[g])}<span class="detail">${l.filter(hatWert).length} / ${l.length}</span></h2>${l.map(massKarte).join('')}</section>`;
     }).join('') || '<p class="leer karte">Keine Maße in diesem Filter.</p>';
@@ -282,15 +286,17 @@
         <div class="kennung"><b class="mono">${esc(m.id)}</b>${m.param ? `<span class="pille mono">${esc(m.param)}</span>` : ''}${m.blockiert ? '<span class="pille stopp">blockiert</span>' : ''}</div>
         <h3>${esc(m.titel)}</h3>
         <p class="wie">${esc(m.wie)}</p>
+        ${m.wofuer ? `<p class="wofuer"><b>Wofür:</b> ${esc(m.wofuer)}</p>` : ''}
         ${m.teile.length ? `<div class="teilchips">${m.teile.filter(n => TEIL[n]).map(teilLink).join('')}</div>` : ''}
         ${m.schritte.length ? `<p class="detail" style="margin:8px 0 0">sperrt Schritt ${m.schritte.map(n => `<a href="#schritt-${n}">${n}</a>`).join(', ')}</p>` : ''}
         ${m.skizze ? `<details class="skizze"><summary>Skizze zeigen (${m.skizze === 'seite' ? 'Seitenansicht' : 'Draufsicht'})</summary>${bild('messskizze', 'Skizze: wo die Maße A1–A8 und B5 liegen')}</details>` : (window.MBX && MBX.skizze(m.id)) ? `<details class="skizze" open><summary>Skizze: so wird gemessen</summary>${MBX.skizze(m.id)}</details>` : ''}
       </div>
       <div class="eingabe-feld">
         <dl class="modellwert"><dt>Messmittel</dt><dd class="sans">${esc(m.messmittel)}</dd>
-          ${m.einheit === '0/1' ? `<dt>Modell</dt><dd class="sans">${m.modell ? '1 = ja' : '0 = nein'}</dd>` : m.modell == null ? `<dt>Modell</dt><dd class="sans">kein Wert – neu</dd>` : `<dt>${esc(m.modell_text || 'Modell')}</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd>${m.roh ? `<dt>Rohwert im Modell</dt><dd>≈ ${zahlDe(m.modell - MASS[m.halb].modell / 2)} ${esc(m.einheit)}</dd>` : ''}<dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd>`}</dl>
+          ${m.einheit === 'wahl' ? '' : m.einheit === '0/1' ? `<dt>Modell</dt><dd class="sans">${m.modell ? '1 = ja' : '0 = nein'}</dd>` : m.modell == null ? `<dt>Erwartung</dt><dd class="sans">${esc(m.erwartung_text || 'kein Wert – neu')}</dd>` : `<dt>${esc(m.modell_text || 'Modell')}</dt><dd>${zahlDe(m.modell)} ${esc(m.einheit)}</dd>${m.roh ? `<dt>Rohwert im Modell</dt><dd>≈ ${zahlDe(m.modell - MASS[m.halb].modell / 2)} ${esc(m.einheit)}</dd>` : ''}<dt>Toleranz</dt><dd>± ${zahlDe(m.tol)} ${esc(m.einheit)}</dd>`}</dl>
+        ${m.einheit === 'wahl' ? `<div class="wahl" role="group" aria-label="${esc(m.titel)}">${m.optionen.map(o => `<button type="button" class="chip" data-wahl="${m.id}" data-wert="${esc(o.k)}" aria-pressed="${Z.masse[m.key || m.id] === o.k}">${esc(o.t)}</button>`).join('')}${hat(m.key || m.id) ? `<button type="button" class="knopf-leise" data-wahl="${m.id}" data-wert="">Auswahl zurücknehmen</button>` : ''}</div>` : `
         <label for="e-${m.id}">${m.einheit === '0/1' ? 'Deine Antwort (0 = nein, 1 = ja)' : m.roh ? 'Rohwert: Kante → Schachtinnenseite (mm)' : 'Dein Wert (' + esc(m.einheit) + ')'}</label>
-        <input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}">
+        <input class="mass-eingabe" id="e-${m.id}" data-mass="${m.id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="${m.vorbelegt != null ? zahlDe(m.vorbelegt) : '–'}" value="${esc(e == null ? '' : e)}">`}
         <div class="status" id="s-${m.id}" aria-live="polite">${statusHtml(m)}</div>
         ${m.roh ? altHinweis(m) : ''}
       </div>
@@ -308,6 +314,7 @@
     const w = wert(m), st = status(m, w.v);
     let h = `<span class="pille ${STATUS_KL[st]}">${STATUS_TEXT[st]}</span>`;
     if (m.roh && w.v != null && !isNaN(w.v)) { const r = rohInfo(m); h = `<div class="mitte-rechnung">Schachtmitte = ${zahlDe(r.roh)} + ${m.halb}/2 (${zahlDe(r.halb.v)}${r.halb.gemessen ? '' : ', Modell'}) = <b>${zahlDe(w.v)} mm</b></div>` + h; }
+    if (m.einheit === 'wahl' && st === 'erfasst') h = `<span class="pille gut">✓ ${esc(wahlText(m))}</span>`;
     if (st === 'fehler') h += `<div class="vorbelegt">„${esc(Z.masse[m.key || m.id])}“ ist keine Zahl – die Erklärung steht jetzt in der Karte. Bitte nur die Zahl eintragen.</div>`;
     if (m.summe && st === 'erfasst') { const b = wert(MASS[m.summe.mit]).v; if (b != null && !isNaN(b)) h += `<div class="mitte-rechnung">${esc(m.summe.text)}: ${zahlDe(b)} + ${zahlDe(w.v)} = <b>${zahlDe(b + w.v)} mm</b></div>`; }
     const dif = (st === 'wie' || st === 'ab') ? Math.round((w.v - m.modell) * 100) / 100 : 0;
@@ -316,13 +323,19 @@
     if (w.quelle.startsWith('gemessen')) h += `<div class="vorbelegt">${zahlDe(w.v)}${esc(ein(m))} · ${esc(w.quelle)}</div>`;
     return h;
   }
+  function gpWerte(g) {
+    const vs = g.terme.map(([id, art]) => { const m = MASS[id]; if (art === 'roh') { const r = rohInfo(m); return r.roh; } return wert(m).v; });
+    const soll = g.soll_von ? wert(MASS[g.soll_von]).v : g.soll;
+    const ok = vs.every(v => v != null && !isNaN(v)) && soll != null && !isNaN(soll);
+    return { ok, summe: ok ? vs.reduce((a, b) => a + b, 0) : null, soll };
+  }
   function gegenproben() {
     const el = $('#gegenproben'); if (!el) return;
     el.innerHTML = D.gegenproben.map(g => {
-      const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v;
-      if (a == null || b == null || isNaN(a) || isNaN(b)) return `<span class="pille">Gegenprobe ${g.a} + ${g.b} ≈ ${zahlDe(g.soll)} – offen</span>`;
-      const s = a + b, ok = Math.abs(s - g.soll) <= g.tol;
-      return `<span class="pille ${ok ? 'gut' : 'stopp'}">Mitte ${g.a} + ${g.b} = ${zahlDe(s)} ${ok ? '– passt' : `– soll ${zahlDe(g.soll)} ± ${g.tol}`}</span>${!ok && g.hinweis ? `<span class="detail">${esc(g.hinweis)}</span>` : ''}`;
+      const w = gpWerte(g);
+      if (!w.ok) return `<span class="pille">Gegenprobe ${esc(g.text)} ≈ ${g.soll_von ? esc(g.soll_von) : zahlDe(g.soll)} – offen</span>`;
+      const gut = Math.abs(w.summe - w.soll) <= g.tol;
+      return `<span class="pille ${gut ? 'gut' : 'stopp'}">${esc(g.text)} = ${zahlDe(w.summe)} ${gut ? '– passt' : `– soll ${zahlDe(w.soll)}${g.soll_von ? ' (' + g.soll_von + ')' : ''} ± ${zahlDe(g.tol)}`}</span>${!gut && g.hinweis ? `<span class="detail">${esc(g.hinweis)}</span>` : ''}`;
     }).join('');
   }
 
@@ -362,6 +375,7 @@
           ${z === 'gesperrt' ? `<div class="sperre"><b>Gesperrt – erst ${fehlt.length === 1 ? 'dieses Maß' : 'diese Maße'} eintragen</b><div class="chips">${fehlt.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
           ${z === 'neu' ? `<div class="sperre neu"><b>Maße da – Claude muss das Teil neu berechnen</b>Unter „Sichern“ die Maße kopieren und Claude schicken. Danach gibt es neue Dateien.<div class="chips">${s.masse.map(id => `<a class="pille warn" href="#mass-${id}">${esc(id)}</a>`).join('')}</div></div>` : ''}
           ${z === 'uebersprungen' ? '<div class="sperre neu"><b>Übersprungen</b>Die Platine ist als „schon bestückt“ markiert.</div>' : ''}
+          ${s.stopp ? `<div class="sperre"><b>Achtung – zuerst lesen</b>${esc(s.stopp)}</div>` : ''}
           ${s.wartet ? `<div class="warnung"><b>Wartet:</b> ${esc(s.wartet)}</div>` : ''}
           ${s.vorher ? (Z.fertig[s.vorher] ? `<div class="pruefen"><b>Freigegeben</b>Die Adapterplatte P7 passt (Schritt ${s.vorher} erledigt) – du kannst drucken.</div>` : `<div class="sperre neu"><b>Erst Schritt ${s.vorher}: Adapterplatte P7 drucken und auflegen</b>Wenn sie passt, dort „Schritt erledigt“ drücken – dann ist dieser Druck frei. <a href="#schritt-${s.vorher}">Zu Schritt ${s.vorher} →</a></div>`) : ''}
           ${s.neubau.length ? `<div class="neubau"><b>Kommt mit dem Neubau (Prüfung 18.10.)</b><ul>${s.neubau.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
@@ -453,8 +467,8 @@
         <div class="karte liste-druck">${wartet.map(teilZ).join('')}</div>` : ''}`;
   };
 
-  const fehltTeil = k => k.zusatz_d && !k.teile.every(nr => Z.vorhanden[nr]);
-  const fehltHtml = k => `<div class="fehlt-hinweis"><span class="pille stopp">fehlt – bestellt?</span> ${esc(k.refs.join(', '))} ${esc(k.ohm_text || k.wert)} war nicht im Bestand (steht auf der Zusatz-Einkaufsliste D). Wenn es da ist: in der <a href="#loeten-teile">Teileliste</a> abhaken.</div>`;
+  const fehltTeil = k => k.zusatz_d && !k.foto_geloetet && !k.teile.every(nr => Z.vorhanden[nr]);
+  const fehltHtml = k => `<div class="fehlt-hinweis"><span class="pille stopp">fehlt – bestellt?</span> ${esc(k.refs.join(', '))} ${esc(k.ohm_text || k.wert)} war nicht im Bestand (steht auf der Zusatz-Einkaufsliste D). Wenn es da ist: in der <a href="#loeten-teile">Teileliste</a> abhaken.${D.bestellung ? ' Bestellung ist vorbereitet, Joshi bestellt selbst.' : ''}</div>`;
   V.loeten = () => {
     const Lt = D.loeten, K = Lt.karten, X = window.MBX;
     const fertigRefs = K.filter(k => Z.loet[k.id] && k.art !== 'leer').flatMap(k => k.refs);
@@ -466,7 +480,10 @@
         <div class="lk-kopf"><span class="phase-nr${ist ? ' fertig' : ''}">${ist ? '✓' : i + 1}</span><div><p class="klein-titel" style="margin:0">${esc(k.gruppe)}</p>
           <h2>${k.art === 'sicht' ? 'Sichtprüfung' : esc(k.refs.join(', '))}${k.wert ? ` <span class="mono akz">${esc(k.ohm_text || k.wert)}</span>` : ''}${k.anzahl > 1 ? ` <span class="pille">${k.anzahl} Stück</span>` : ''}</h2></div></div>
         ${fehltTeil(k) ? fehltHtml(k) : ''}
-        ${k.art === 'leer' ? '<div class="sperre"><b>Erst NICHT einlöten</b>Die BME280-Platinen haben eigene Pull-up-Widerstände. R7 und R8 nur einlöten, wenn der BME280 beim Test nicht erkannt wird.</div>' : ''}
+        ${k.foto_geloetet && !ist ? `<div class="pruefen klein"><b>Laut Foto vom ${esc(Lt.stand_foto.datum)} schon eingelötet</b>Wenn das stimmt: unten abhaken.</div>` : ''}
+        ${k.stopp ? `<div class="sperre"><b>Achtung</b>${esc(k.stopp)}</div>` : ''}
+        ${k.warn_foto ? `<div class="warnung"><b>Achtung (Fotos ${esc(Lt.stand_foto.datum)})</b>${esc(k.warn_foto)}</div>` : ''}
+        ${k.art === 'leer' && !k.foto_geloetet ? '<div class="sperre"><b>Erst NICHT einlöten</b>Die BME280-Platinen haben eigene Pull-up-Widerstände. R7 und R8 nur einlöten, wenn der BME280 beim Test nicht erkannt wird.</div>' : ''}
         <div class="lk-bilder">
           <figure class="lk-platine">${X.platineSvg(k.refs, fertigVorher)}<figcaption>${k.refs.length ? 'Hier kommt es hin (leuchtet). Grau = schon gelötet.' + (k.art !== 'widerstand' && k.art !== 'keramik' && k.art !== 'leer' ? ' Der Kreis markiert Pin 1 / das eckige Pad.' : '') : 'Ganze Platine prüfen.'}</figcaption></figure>
           <figure class="lk-teil">${X.BAUTEIL[k.art](k)}<figcaption>${k.art === 'widerstand' || k.art === 'leer' ? `Farbringe ${esc(k.ohm_text)}: ${k.ringe4.slice(0, 3).map(r => r[0]).join(' – ')} – gold. Bei 5 Ringen: ${k.ringe5.slice(0, 4).map(r => r[0]).join(' – ')} (+ braun).` : esc(k.beachten || '')}</figcaption></figure>
@@ -482,7 +499,7 @@
         </ol>
         ${k.warn ? `<div class="warnung"><b>Achtung</b>${esc(k.warn)}</div>` : ''}
         ${vonWem('loet', k.id, true) ? `<p class="detail" style="margin:10px 0 0">${vonWem('loet', k.id, true)}</p>` : ''}
-        <button type="button" class="knopf gross erledigt-knopf ${ist ? 'ist' : ''}" data-loet="${k.id}">${ist ? '✓ Gelötet – zurücknehmen' : k.art === 'leer' ? 'Verstanden – frei gelassen' : k.art === 'sicht' ? 'Sichtprüfung fertig' : 'Gelötet'}</button>
+        <button type="button" class="knopf gross erledigt-knopf ${ist ? 'ist' : ''}" data-loet="${k.id}">${ist ? '✓ Gelötet – zurücknehmen' : k.art === 'leer' ? (k.foto_geloetet ? 'Abhaken – ist schon drin' : 'Verstanden – frei gelassen') : k.art === 'sicht' ? 'Sichtprüfung fertig' : 'Gelötet'}</button>
       </article>`;
     };
     return `
@@ -492,6 +509,12 @@
       <section class="karte masse-kopf"><div><b class="kennzahl">${n} / ${K.length}</b><span class="detail">Karten erledigt</span>${balken(p)}</div>
         <div class="detail">${K.filter(fehltTeil).length ? `<span class="pille stopp">${K.filter(fehltTeil).length} Karten: Teil fehlt</span> ` : ''}Platine noch nicht da oder schon bestückt? Im Bauabschnitt „Platine löten“ kannst du den Abschnitt überspringen.</div>
         <a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'loeten') || {}).nr}">Zum Bauschritt</a></section>
+      ${Lt.stand_foto ? `<section class="karte rand-akz"><h2>Stand laut Fotos vom ${esc(Lt.stand_foto.datum)}</h2>
+        <p><b>Gelötet:</b> ${esc(Lt.stand_foto.geloetet)}</p><p><b>Noch leer:</b> ${esc(Lt.stand_foto.leer)}</p>
+        <div class="sperre"><b>Vor dem Weiterlöten</b>ESP32 aus J7/J8 herausziehen – Hitze und Lötspritzer können ihn beschädigen. Erst in Schritt ${Lt.esp_schritt} wieder einstecken.</div>
+        <div class="warnung"><b>Zuerst</b>MOSFETs Q1/Q2/Q4 senkrecht aufrichten (<a href="#loeten-${(K.find(k => k.art === 'mosfet') || {}).id}">Karte</a>) und kurz die Spannung auf C1 ansehen – 16 V ist ok (<a href="#loeten-${(K.find(k => k.refs[0] === 'C1') || {}).id}">Karte</a>).</div>
+        <p class="detail">${esc(Lt.stand_foto.bme)}</p>
+        <p class="detail">Die Haken auf den Karten setzt ihr selbst – die Seite hakt nichts automatisch ab.</p></section>` : ''}
       <div class="zwei-spalten">
         <section class="karte"><h2>Die Platine</h2>${bild('platine_oben', 'Steuerplatine von oben')}<p class="detail">Bestückt wird nur von oben (Seite mit der Schrift), gelötet unten.</p></section>
         <section class="karte"><h2>Werkzeug und Schutz</h2>${(Lt.werkzeug || []).map(w => `<p class="klein-titel">${esc(w.gruppe)}</p><ul class="liste-einfach">${w.teile.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</section>
@@ -500,7 +523,7 @@
       <p class="detail" style="margin-top:-4px">Erst alles suchen und abhaken, dann in der Reihenfolge der Karten in Becher sortieren. Der Haken ist derselbe wie in der Teileliste.</p>
       <div class="karte loet-teile">${K.filter(k => k.art !== 'sicht').map((k, i) => { const nr = (D.teile.find(t => t.karte === k.id) || {}).nr;
         return `<div class="lt-zeile"><div class="lt-bild">${X.BAUTEIL[k.art](k)}</div><div class="lt-text"><b class="mono">${esc(k.refs.join(', '))}</b> <span class="akz mono">${esc(k.ohm_text || k.wert)}</span> <span class="pille">${k.anzahl}×</span>
-          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 3).map(r => r[0]).join(' – ') + ' – gold' : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? '<span class="pille stopp">erst nicht einlöten</span>' : ''}${fehltTeil(k) ? '<span class="pille stopp">fehlt – bestellt?</span>' : ''}</div>
+          <span class="detail">${esc(k.art === 'widerstand' || k.art === 'leer' ? 'Ringe: ' + k.ringe4.slice(0, 3).map(r => r[0]).join(' – ') + ' – gold' : k.beachten || k.aufgabe)}</span>${k.art === 'leer' ? (k.foto_geloetet ? '<span class="pille">laut Foto drin – ok</span>' : '<span class="pille stopp">erst nicht einlöten</span>') : ''}${fehltTeil(k) ? '<span class="pille stopp">fehlt – bestellt?</span>' : ''}</div>
           ${nr ? `<label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label>` : ''}</div>`; }).join('')}
         ${['K32', 'E04'].map(nr => { const t = TEIL[nr]; return t ? `<div class="lt-zeile"><div class="lt-bild">${teilBild(t)}</div><div class="lt-text"><b class="mono">${esc(nr)}</b> ${esc(t.name)}</div><label class="haken"><input type="checkbox" data-teil="${esc(nr)}" ${Z.vorhanden[nr] ? 'checked' : ''} aria-label="vorhanden"></label></div>` : ''; }).join('')}</div>
       <h2 class="gruppen-kopf" id="loeten-technik">So lötest du – 4 kurze Animationen</h2>
@@ -629,10 +652,11 @@
     const zeilen = D.masse.filter(hatWert).map(m => {
       const w = wert(m), st = status(m, w.v);
       if (m.roh) { const r = rohInfo(m); return `${m.id} = Rohwert ${zahlDe(r.roh)} mm (Kante → Schachtinnenseite${r.quelle === 'alt' ? ', aus altem Eintrag ' + Z.masse[m.id] : ''}) → Schachtmitte ${zahlDe(w.v)} mm (+ ${m.halb}/2 = ${zahlDe(r.halb.v)}; Modell 04.12. ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie im Modell' : 'weicht ab'})`; }
+      if (m.einheit === 'wahl') return `${m.id} = ${wahlText(m)} (${m.titel})`;
       if (m.modell == null) return `${m.id} = ${zahlDe(w.v)}${ein(m)} (${m.titel}, neu)` + (m.summe && hatWert(MASS[m.summe.mit]) ? ` → ${m.summe.text} = ${zahlDe(wert(MASS[m.summe.mit]).v + w.v)} mm` : '');
       return `${m.id} = ${zahlDe(w.v)}${ein(m)} (${m.modell_text || 'Modell'} ${zahlDe(m.modell)}, ${st === 'wie' ? 'wie im Modell' : 'weicht ab'}${w.quelle.startsWith('gemessen') ? ', ' + w.quelle : ''})`;
     });
-    const gp = D.gegenproben.map(g => { const a = wert(MASS[g.a]).v, b = wert(MASS[g.b]).v; return (a != null && b != null && !isNaN(a) && !isNaN(b)) ? `Gegenprobe ${g.a} + ${g.b} = ${zahlDe(a + b)} (soll ${zahlDe(g.soll)})` : null; }).filter(Boolean);
+    const gp = D.gegenproben.map(g => { const w = gpWerte(g); return w.ok ? `Gegenprobe ${g.text} = ${zahlDe(w.summe)} (soll ${zahlDe(w.soll)}${g.soll_von ? ' = ' + g.soll_von : ''} ± ${zahlDe(g.tol)})` : null; }).filter(Boolean);
     const falsch = D.masse.filter(m => status(m, wert(m).v) === 'fehler').map(m => `${m.id}: „${Z.masse[m.key || m.id]}“ ist keine Zahl`);
     return ['Messbox 13.10.26 – Maße aus dem Baubegleiter (' + new Date().toLocaleDateString('de-DE') + ')'].concat(zeilen, gp, falsch).join('\n');
   }
@@ -723,6 +747,12 @@
       const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip(); zeige(); return;
     }
     if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
+    if (t.dataset.wahl) {
+      const m = MASS[t.dataset.wahl], k = m.key || m.id;
+      if (t.dataset.wert) Z.masse[k] = t.dataset.wert; else delete Z.masse[k];
+      team('masse', k, Z.masse[k] || ''); speichern();
+      const y = window.scrollY; zeige(); window.scrollTo(0, y); return;
+    }
     if (t.dataset.rohUebernehmen) {
       const m = MASS[t.dataset.rohUebernehmen], r = rohInfo(m);
       if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
