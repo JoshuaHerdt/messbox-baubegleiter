@@ -47,7 +47,7 @@
     return laden;
   }
 
-  const MONTAGE = ['kammer', 'elektronik', 'lichtweg', 'ende'];
+  const MONTAGE = ['kammer', 'deckel', 'elektronik', 'lichtweg', 'ende'];
   function kontextVon(s) {
     if (s.abschnitt === 'betrieb') return new Set(Object.keys(R.teile));
     if (!MONTAGE.includes(s.abschnitt)) return new Set();

@@ -430,15 +430,28 @@
           <p class="detail">ca. ${p.gramm} g · höchstes Teil ${p.hoehe} mm</p>
           ${p.pruefteil ? `<p><span class="pille ${p7ok ? 'gut' : 'warn'}">${p7ok ? '✓ P7 passt' : 'zuerst drucken – Prüfteil'}</span></p>` : ''}
           ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'gesperrt bis P7 passt'}</span></p>` : ''}
+          ${p.nach_kk ? `<p><span class="pille stopp">erst nach den Messkarten <a href="#mass-KK1">KK1–KK8</a></span></p>` : ''}
+          ${p.ersetzt ? `<p><span class="pille warn">ersetzt – neue Datei: <a href="#druck-05">${esc(p.ersetzt)}</a></span></p>` : ''}
           <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : p.ersetzt ? `<a class="knopf" href="#druck-05">Zur neuen Datei</a>` : p.fertig ? dl(p.fertig.datei, p.fertig.name + ' (3MF)', p.fertig.kb) + dl(p.datei, p.id + ' (3MF, roh)', p.kb, true) : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`; };
+    const kammer05 = p => `<article class="karte platte" id="kammer-${esc(p.id)}">
+        <div class="platte-bild">${bild(p.bild, 'Vorschau ' + p.titel)}</div>
+        <div class="platte-text">
+          <div class="kennung"><span class="pille ${p.drucker === 'X1C' ? 'akz' : 'gut'}">${esc(p.drucker)}</span><h3>${esc(p.titel)}</h3></div>
+          <p class="detail">${esc(p.zeit)} · ca. ${p.gramm} g</p>
+          <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
+          <div class="pruefen klein"><b>Schon eingestellt</b>${esc(p.einstellung)}</div>
+          ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
+          <div class="knopfreihe">${dl(p.datei, p.titel + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+        </div></article>`;
+    const deckelAb = D.schritte.find(s => s.abschnitt === 'deckel');
     return `
-      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand)}</p><h1>Druckdateien</h1>
-        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12. – zuerst die Adapterplatte P7 als Prüfteil, Deckel und Klappe erst, wenn sie passt.</p></div></header>
-      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-04">Nach Maßen 04.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand05 || P.stand)}</p><h1>Druckdateien</h1>
+        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: Kammerteile 05.12. – Deckel und Klappe als Probe, fertig eingestellt. Teil 3: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12.</p></div></header>
+      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-05">Kammerteile 05.12. <span class="pille gut">${P.kammer05.length}</span></a><a href="#druck-04">Nach Maßen 05.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
       <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">1–7</span>Platten 1–7 (X1C) – unabhängig von Maßen</h2>
       <p class="detail" style="margin-top:-4px">Platte 1 und 2 habt ihr schon. Die Platten 3–7 sind dieselben Dateien wie im Paket „Jetzt drucken 04.12.“ (geprüft: Byte für Byte gleich). In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
       <div class="knopfreihe" style="margin-bottom:10px">${dl(P.zip, 'Platten 3–7 als ZIP', P.zip_kb, true)}</div>
@@ -451,9 +464,15 @@
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           <div class="knopfreihe">${dl(p.datei, 'Platte ' + p.nr + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`).join('')}</div>
-      <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">04.12.</span>Nach Helenas Maßen – in dieser Reihenfolge</h2>
-      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓ – Deckel und Klappe sind frei' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken – dann werden Deckel A06 (X1C_2) und Klappe P25 (A1mini_3) freigegeben.`}</div>
-      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, 'Alle 5 Platten als ZIP', P.zip04_kb, true)}</div>
+      <h2 class="gruppen-kopf" id="druck-05"><span class="pille gut">05.12.</span>Kammerteile: Deckel, Klappe, Küvettenheber</h2>
+      <p class="detail" style="margin-top:-4px">Die Datei „…_fertig.3mf“ doppelt anklicken – alle Einstellungen sind schon drin (oben steht „* 0.16mm Optimal …“). Nichts drehen, nicht „Anordnen“. Dann „Druckplatte slicen“ → „Druckplatte drucken“. Bambu PLA Basic, Düse 0,4, Textured PEI Plate (vorher mit Spülmittel waschen). Für alle: Naht hinten, erste Schicht 30, Außenwand 60, Oberfläche 100 mm/s, Elefantenfuß 0,15.</p>
+      <div class="warnung"><b>Deckel ist eine Probe</b>Die Adapterplatte P7 ist noch nicht auf dem Schacht geprüft. Nach dem Druck kommt die Schachtprobe${deckelAb ? ` (<a href="#schritt-${deckelAb.nr + 1}">Schritt ${deckelAb.nr + 1}</a>)` : ''}: Passt die Öffnung nicht genau über den Schacht, werden Deckel und Klappe angepasst und neu gedruckt.</div>
+      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip05, 'Kammerteile als ZIP', P.zip05_kb, true)}</div>
+      <div class="platten">${P.kammer05.map(kammer05).join('')}</div>
+      <p class="detail">Noch nicht drucken: Sensorclip (erst nach den Messkarten KK1–KK8) und Pumpenhalter (erst wenn die Pumpe da ist, ca. 8.–11.12.).</p>
+      <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">05.12.</span>Nach Helenas Maßen (vom 04.12.) – in dieser Reihenfolge</h2>
+      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken. Deckel A06 und Klappe P25 gibt es jetzt als Probe in den Kammerteilen 05.12. (oben).`}</div>
+      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, `Alle ${P.platten04.length} Platten als ZIP`, P.zip04_kb, true)}</div>
       <div class="platten">${P.platten04.map(platte04).join('')}</div>
       <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">STL</span>Einzelne Teile als STL<span class="detail">${jetzt.length + nachP7.length}</span></h2>
       <p class="detail" style="margin-top:-4px">Dieselben Teile wie auf den Platten, falls du selbst anordnen willst. Die Platten oben sind schon richtig ausgerichtet.</p>
@@ -671,7 +690,7 @@
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
-    else if (/^(druck-(jetzt|04|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d))$/.test(h)) { ziel = 'druck'; html = V.druck(); }
+    else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (h === 'freitag-druck') { ziel = 'freitag'; html = V.freitag(); }
     else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
