@@ -524,7 +524,7 @@ svg.kabel-svg { width: 100%; min-width: 420px; height: auto; display: block; }
 .pin-tabelle th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); border-top: 0; }
 .farbpunkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid #888; }
 svg.skizze-svg { width: 100%; max-width: 320px; height: auto; background: #f7f4ec; border-radius: 8px; border: 1px solid var(--linie); margin-top: 6px; }
-@media (max-width: 899px) { .nav > a[data-ziel="kabel"] { display: none; } }
+@media (max-width: 899px) { .nav > a[data-ziel="kabel"], .nav > a.nav-3d { display: none; } }
 
 .a-text { display: block; font-weight: 500; }
 .a-fertig { display: block; margin-top: 4px; font-size: .86rem; color: var(--gut); }

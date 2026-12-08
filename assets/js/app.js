@@ -37,6 +37,7 @@
   try { Z = bereinigen(JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null')); } catch (e) { /* ohne Speicher weiter */ }
   const IM_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
   const GH = 'https://joshuaherdt.github.io/messbox-baubegleiter/';
+  const TECHNIK = (IM_ARTIFACT ? GH : '') + 'technik.html';   // 3D-Viewer (ganze Messbox + Steuerplatine), eigene Seite
   const team = (art, key, wert) => { try { if (window.MBTEAM) window.MBTEAM.schreibe(art, key, wert); } catch (e) { } };
   const teamAktiv = () => !!(window.MBTEAM && window.MBTEAM.aktiv());
   window.MBAPP = {
@@ -189,7 +190,7 @@
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
         <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
-      <div class="schnell-links"><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#kabel">Kabel anschließen</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
+      <div class="schnell-links"><a class="knopf zweit" href="${TECHNIK}">3D-Technik &amp; Platine</a><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#kabel">Kabel anschließen</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
         <section class="karte"><h2>Bauabschnitte</h2><ol class="phasen">
           ${D.abschnitte.map((a, i) => { const l = D.schritte.filter(s => s.abschnitt === a.id), f = fortschritt(l), erst = l.find(s => !erledigt(s)) || l[0];
@@ -439,21 +440,23 @@
           ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
           <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : p.ersetzt ? `<a class="knopf" href="#druck-05">Zur neuen Datei</a>` : p.fertig ? dl(p.fertig.datei, p.fertig.name + ' (3MF)', p.fertig.kb) + dl(p.datei, p.id + ' (3MF, roh)', p.kb, true) : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`; };
-    const kammer05 = p => `<article class="karte platte" id="kammer-${esc(p.id)}">
+    const kammer05 = p => { const gesperrt = p.nach_p7 && !p7ok;
+      return `<article class="karte platte${gesperrt ? ' gesperrt' : ''}" id="kammer-${esc(p.id)}">
         <div class="platte-bild">${bild(p.bild, 'Vorschau ' + p.titel)}</div>
         <div class="platte-text">
           <div class="kennung"><span class="pille ${p.drucker === 'X1C' ? 'akz' : 'gut'}">${esc(p.drucker)}</span><h3>${esc(p.titel)}</h3></div>
           <p class="detail">${esc(p.zeit)} · ca. ${p.gramm} g</p>
+          ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'erst nach der P7-Prüfung'}</span></p>` : ''}
           <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
           <div class="pruefen klein"><b>Schon eingestellt</b>${esc(p.einstellung)}</div>
           ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${dl(p.datei, p.titel + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
-        </div></article>`;
+          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>${dl(p.datei, 'Datei schon laden (3MF)', p.kb, true)}` : dl(p.datei, p.titel.split(':')[1].trim() + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+        </div></article>`; };
     const deckelAb = D.schritte.find(s => s.abschnitt === 'deckel');
     return `
       <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand05 || P.stand)}</p><h1>Druckdateien</h1>
-        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: Kammerteile-Platten – Deckel (Probe), Klappe, Küvettenheber und die Lichtkopfteile, fertig eingestellt. Teil 3: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12.</p></div></header>
-      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-05">Kammerteile-Platten <span class="pille gut">${P.kammer05.length}</span></a><a href="#druck-04">Nach Maßen 05.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
+        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: Kammerteile – jetzt EINE X1C-Platte mit Klappe und Lichtkopfteilen, der Deckel erst nach der P7-Prüfung. Teil 3: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12.</p></div></header>
+      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-05">Kammerteile <span class="pille gut">${P.kammer05.length}</span></a><a href="#druck-04">Nach Maßen 05.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
       ${P.stand_foto ? `<div class="pruefen"><b>Stand laut Fotos vom ${esc(P.stand_foto.datum)}</b>
         <p><b>Gedruckt:</b> ${esc(P.stand_foto.gedruckt)}</p><p><b>Nacharbeit:</b> ${esc(P.stand_foto.nacharbeit)}</p>
         <p><b>Jetzt drucken:</b> ${esc(P.stand_foto.jetzt)} <a href="#druck-05">Zu den Dateien →</a></p><p><b>Noch nicht:</b> ${esc(P.stand_foto.noch_nicht)}</p>
@@ -470,14 +473,14 @@
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           <div class="knopfreihe">${dl(p.datei, 'Platte ' + p.nr + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`).join('')}</div>
-      <h2 class="gruppen-kopf" id="druck-05"><span class="pille gut">06.12.</span>Kammerteile-Platten: Deckel, Klappe, Heber + Lichtkopfteile</h2>
-      <p class="detail" style="margin-top:-4px">Die Datei „…_fertig.3mf“ doppelt anklicken – alle Einstellungen sind schon drin (oben steht „* 0.16mm Optimal …“). Nichts drehen, nicht „Anordnen“. Dann „Druckplatte slicen“ → „Druckplatte drucken“. Alles Bambu PLA Basic SCHWARZ (die Lichtkopfteile müssen lichtdicht sein), Düse 0,4, Textured PEI Plate (vorher mit Spülmittel waschen). Für alle: Naht hinten, erste Schicht 30, Außenwand 60, Oberfläche 100 mm/s, Elefantenfuß 0,15.</p>
-      <div class="warnung"><b>Deckel ist eine Probe</b>Die Adapterplatte P7 ist noch nicht auf dem Schacht geprüft. Nach dem Druck kommt die Schachtprobe${deckelAb ? ` (<a href="#schritt-${deckelAb.nr + 1}">Schritt ${deckelAb.nr + 1}</a>)` : ''}: Passt die Öffnung nicht genau über den Schacht, werden Deckel und Klappe angepasst und neu gedruckt.</div>
-      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip05, 'Kammerteile als ZIP', P.zip05_kb, true)}</div>
+      <h2 class="gruppen-kopf" id="druck-05"><span class="pille gut">06.12.</span>Kammerteile: eine X1C-Platte jetzt, Deckel später</h2>
+      <p class="detail" style="margin-top:-4px">Stand 06.12. mittags: Um Filament zu sparen, gibt es nur noch EINE Platte zum Drucken, auf dem X1C. Die Datei „…_fertig.3mf“ doppelt anklicken – alle Einstellungen sind schon drin. Nichts drehen, nicht „Anordnen“. Dann „Druckplatte slicen“ → „Druckplatte drucken“. Bambu PLA Basic SCHWARZ (die Lichtkopfteile müssen lichtdicht sein), Düse 0,4, Textured PEI Plate (vorher mit Spülmittel waschen). Die A1-mini-Platten von gestern sind ersetzt – nicht mehr drucken, sonst sind Teile doppelt. Küvettenheber P23 kommt später dran (er bleibt als Werkzeug).</p>
+      <div class="warnung"><b>Deckel erst nach der P7-Prüfung</b>Zuerst die Adapterplatte P7 auf den Schacht legen (<a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a>). Erst wenn sie passt, den Deckel drucken. Er ist eine Probe: Danach kommt die Schachtprobe${deckelAb ? ` (<a href="#schritt-${deckelAb.nr + 1}">Schritt ${deckelAb.nr + 1}</a>)` : ''}. Passt die Öffnung nicht genau über den Schacht, werden Deckel und Klappe angepasst und neu gedruckt.</div>
+      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip05, 'Beide Dateien als ZIP', P.zip05_kb, true)}</div>
       <div class="platten">${P.kammer05.map(kammer05).join('')}</div>
-      <p class="detail">Noch nicht drucken: Modulfach P2 + Fachdeckel P2b (später, X1C allein), Farbmarken (optional), Sensorclip (erst nach den Messkarten KK1–KK8), Pumpenhalter (erst wenn die Pumpe da ist).</p>
+      <p class="detail">Noch nicht drucken: Modulfach P2 + Fachdeckel P2b (später, X1C allein), Küvettenheber P23 (kommt später), Farbmarken (optional), Sensorclip (erst nach den Messkarten KK1–KK8), Pumpenhalter (erst wenn die Pumpe da ist).</p>
       <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">05.12.</span>Nach Helenas Maßen (vom 04.12.) – in dieser Reihenfolge</h2>
-      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken. Deckel A06 und Klappe P25 gibt es jetzt als Probe in den Kammerteilen 05.12. (oben).`}</div>
+      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken. Deckel A06 (Probe) und Klappe P25 gibt es jetzt in den Kammerteilen 06.12. (oben).`}</div>
       <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, `Alle ${P.platten04.length} Platten als ZIP`, P.zip04_kb, true)}</div>
       <div class="platten">${P.platten04.map(platte04).join('')}</div>
       <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">STL</span>Einzelne Teile als STL<span class="detail">${jetzt.length + nachP7.length}</span></h2>
@@ -533,7 +536,7 @@
         ${weiter ? `<a class="knopf" href="#loeten-${weiter.id}">Weiter bei Karte ${K.indexOf(weiter) + 1} →</a>` : ''}</header>
       <section class="karte masse-kopf"><div><b class="kennzahl">${n} / ${K.length}</b><span class="detail">Karten erledigt</span>${balken(p)}</div>
         <div class="detail">${K.filter(fehltTeil).length ? `<span class="pille stopp">${K.filter(fehltTeil).length} Karten: Teil fehlt</span> ` : ''}Platine noch nicht da oder schon bestückt? Im Bauabschnitt „Platine löten“ kannst du den Abschnitt überspringen.</div>
-        <a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'loeten') || {}).nr}">Zum Bauschritt</a></section>
+        <div class="knopfreihe"><a class="knopf zweit" href="${TECHNIK}#platine">Platine in 3D (was fehlt noch?)</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'loeten') || {}).nr}">Zum Bauschritt</a></div></section>
       ${Lt.stand_foto ? `<section class="karte rand-akz"><h2>Stand laut Fotos vom ${esc(Lt.stand_foto.datum)}</h2>
         <p><b>Gelötet:</b> ${esc(Lt.stand_foto.geloetet)}</p><p><b>Noch leer:</b> ${esc(Lt.stand_foto.leer)}</p>
         <div class="sperre"><b>Vor dem Weiterlöten</b>ESP32 aus J7/J8 herausziehen – Hitze und Lötspritzer können ihn beschädigen. Erst in Schritt ${Lt.esp_schritt} wieder einstecken.</div>

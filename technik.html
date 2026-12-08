@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messbox 13.10.26 – Technikteile</title>
+<meta name="claude:search" content="Interaktives 3D-Modell einer Messbox mit allen Technikteilen und ihrer Steuerplatine. Man dreht das Modell, filtert nach Bereichen, zieht es auseinander und klickt ein Teil an, um Name, Status und Links zum Artikel zu sehen. Die Platine zeigt jedes Bauteil beschriftet in Grün, Blau oder Rot, je nachdem ob es da, bestellt oder noch fehlend ist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE sachlich wie ein Prüfstand · IDEA Bestückungsplan/Stückliste neben dem Modell · PICTURE das 3D-Modell füllt die Fläche
+   COLOUR Grau-Neutral, Status als einzige Farben · TYPE IBM Plex Sans Condensed + Mono · LAYOUT Modell links, Leiste rechts, Telefon untereinander */
+:root {
+  --bg: #e9ebee; --panel: #f7f8f9; --ink: #1d2026; --muted: #5d6470; --line: #d3d7dd;
+  --accent: #c8321f; --chip: #e4e7eb; --sel: #2f6fe0; --stage-top: #f4f5f7; --stage-bot: #d9dce1;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  --bg: #15171b; --panel: #1c1f24; --ink: #e8eaed; --muted: #9aa1ab; --line: #2e333a; --accent: #ff5a43;
+  --chip: #262a31; --sel: #6aa0ff; --stage-top: #23262c; --stage-bot: #121418; color-scheme: dark } }
+:root[data-theme=dark] {
+  --bg: #15171b; --panel: #1c1f24; --ink: #e8eaed; --muted: #9aa1ab; --line: #2e333a; --accent: #ff5a43;
+  --chip: #262a31; --sel: #6aa0ff; --stage-top: #23262c; --stage-bot: #121418; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--display); }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100%; }
+.stage { position: relative; background: linear-gradient(var(--stage-top), var(--stage-bot)); overflow: hidden; }
+#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+.kopf { position: absolute; left: 16px; top: 12px; right: 16px; pointer-events: none; }
+.kopf h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; }
+.kopf p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.oben-knoepfe { position: absolute; left: 16px; top: 70px; display: flex; gap: 6px; flex-wrap: wrap; }
+.zurueck { display: inline-flex; align-items: center; font: 500 14px var(--display); color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; text-decoration: none; box-shadow: 0 2px 10px #0002; }
+.zurueck:hover { border-color: var(--muted); }
+.umschalt { background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 600; font-size: 15px; padding: 8px 14px; border-radius: 8px; box-shadow: 0 2px 10px #0003; }
+.marken { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.marke { position: absolute; transform: translate(-50%, -100%); font: 600 11px var(--mono); padding: 1px 5px; border-radius: 4px; color: #fff; background: var(--f, #333); white-space: nowrap; box-shadow: 0 1px 3px #0005; pointer-events: auto; cursor: pointer; }
+.marke.gross { font: 600 13px var(--display); padding: 3px 9px; background: var(--ink); color: var(--panel); }
+.marke.gross::after { content: ""; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--ink); transform: translateX(-50%); }
+.marke.weg { display: none; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 13px; white-space: nowrap; display: none; box-shadow: 0 2px 8px #0002; z-index: 3; }
+.tip i { font-style: normal; font: 11px var(--mono); color: var(--muted); margin-right: 6px; }
+.laden { position: absolute; inset: 0; display: grid; place-items: center; font: 14px var(--mono); color: var(--muted); text-align: center; padding: 20px; }
+.unten { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.unten .regler { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 13px; }
+.unten input[type=range] { width: 120px; accent-color: var(--accent); }
+.leiste { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 18px; }
+.leiste h2 { margin: 0 0 8px; font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+button { font: 500 14px var(--display); color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; min-height: 32px; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.modus { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.modus.zwei { grid-template-columns: 1fr 1fr; }
+.modus button { border: 0; border-radius: 0; background: transparent; font-size: 13.5px; }
+.modus button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.unter { margin: 12px 0 5px; font: 600 10.5px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+.unter button { font: 500 11px var(--mono); min-height: 0; padding: 1px 6px; text-transform: none; letter-spacing: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border-radius: 999px; padding: 4px 10px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.chips button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--f, var(--muted)); }
+.chips button[aria-pressed="false"] { opacity: .42; text-decoration: line-through; }
+.chips .n { font: 11px var(--mono); opacity: .7; }
+.st { display: inline-flex; align-items: center; font: 500 12px var(--mono); border-radius: 999px; padding: 1px 8px; color: #fff; background: var(--f); width: fit-content; }
+.info { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--bg); display: grid; gap: 8px; }
+.info .navi { display: flex; gap: 6px; justify-content: space-between; align-items: center; font: 11.5px var(--mono); color: var(--muted); }
+.info .navi button { font-size: 13px; padding: 3px 9px; min-height: 28px; }
+.info b.titel { font-size: 17px; line-height: 1.25; }
+.info .k { font: 12px var(--mono); color: var(--muted); }
+.info .menge { font-size: 13.5px; }
+.info .menge span { color: var(--muted); }
+.links { display: grid; gap: 6px; }
+.links a { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+.links a:hover { border-color: var(--sel); }
+.links a .t { font-weight: 500; font-size: 14px; }
+.links a .t::after { content: " ↗"; color: var(--sel); }
+.links a .g { grid-column: 1 / -1; font: 11px var(--mono); color: var(--muted); }
+.links a .g.ok::before { content: "✓ "; color: #2e8b57; }
+.links a .g.np::before { content: "? "; color: #d9822b; }
+.keinlink { font-size: 13px; color: var(--muted); }
+.hinweis { font-size: 13.5px; }
+.gross-knopf { width: 100%; background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 600; padding: 9px 12px; }
+.befund { border-left: 3px solid var(--accent); padding: 4px 0 4px 9px; font-size: 13.5px; }
+.befund b { display: block; font-size: 13.5px; }
+.befund button { margin-top: 4px; font-size: 12.5px; padding: 3px 8px; min-height: 0; }
+details.befunde-box summary { cursor: pointer; font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.befunde { display: grid; gap: 8px; }
+.suche { width: 100%; font: 16px var(--display); color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+.liste { display: grid; gap: 1px; margin-top: 8px; }
+.grp { margin: 10px 0 3px; font: 600 11px var(--mono); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.grp::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--f); }
+.eintrag { display: grid; grid-template-columns: 50px 1fr auto; gap: 6px; align-items: baseline; text-align: left; background: transparent; border: 0; border-radius: 4px; padding: 3px 5px; font-size: 13.5px; min-height: 0; }
+.eintrag:hover { background: var(--chip); }
+.eintrag.gew { background: color-mix(in srgb, var(--sel) 18%, transparent); }
+.eintrag .id { font: 11px var(--mono); color: var(--muted); }
+.eintrag .fl { color: var(--accent); font-size: 12px; }
+.klein { font-size: 12.5px; color: var(--muted); margin: 0; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 64vh auto; height: auto; }
+  .leiste { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .kopf h1 { font-size: 18px; } .kopf p { display: none; }
+  .oben-knoepfe { top: 44px; }
+  .umschalt { font-size: 14px; padding: 6px 11px; }
+  .unten .regler span { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c" aria-label="3D-Modell"></canvas>
+    <div class="marken" id="marken"></div>
+    <div class="kopf"><h1 id="kopf-h">Messbox 13.10.26 · Technikteile</h1><p id="kopf-p">Teil anklicken → Name, Status und Link · Stand 08.12.2026</p></div>
+    <div class="oben-knoepfe"><a class="zurueck" href="index.html">← Baubegleiter</a><button class="umschalt" id="umschalt">Steuerplatine in 3D ansehen →</button></div>
+    <div class="tip" id="tip"></div>
+    <div class="laden" id="laden">Modell wird geladen …</div>
+    <div class="unten">
+      <button id="v-start">Gesamtansicht</button><button id="v-oben">von oben</button><button id="v-vorne">vorne</button><button id="v-hinten">hinten</button>
+      <label class="regler"><span id="explo-name">auseinanderziehen</span><input type="range" id="explo" min="0" max="1" step="0.01" value="0" aria-label="auseinanderziehen"></label>
+    </div>
+  </div>
+  <aside class="leiste">
+   <div id="seite-box" style="display:contents">
+    <section>
+      <h2>Was zeigen?</h2>
+      <div class="unter" style="margin-top:0">Bereiche <button id="b-alle">alle</button></div>
+      <div class="chips" id="bchips"></div>
+      <div class="unter">Status</div>
+      <div class="chips" id="chips"></div>
+      <div class="unter">Gehäuse, Alu und Druckteile</div>
+      <div class="modus" id="huelle"><button data-v="glas" aria-pressed="true">durchsichtig</button><button data-v="aus" aria-pressed="false">aus</button><button data-v="voll" aria-pressed="false">normal</button></div>
+      <div class="unter">Farben</div>
+      <div class="modus zwei" id="farbe"><button data-v="echt" aria-pressed="true">echte Farben</button><button data-v="status" aria-pressed="false">nach Status</button></div>
+    </section>
+    <section>
+      <h2>Ausgewähltes Teil</h2>
+      <div class="info" id="info"></div>
+    </section>
+    <section>
+      <h2>Alle Technikteile</h2>
+      <input class="suche" id="suche" type="search" placeholder="Suchen, z. B. USB, Reed, Taster" aria-label="Teile suchen">
+      <div class="liste" id="liste"></div>
+      <p class="klein" style="margin-top:10px">✓ = Link geprüft (Datum dabei) · ? = Link nicht prüfbar (Seite sperrt automatische Abrufe oder alter Link).</p>
+    </section>
+    <section>
+      <details class="befunde-box" open><summary>Befunde der Prüfung</summary><div class="befunde" id="befunde"></div></details>
+    </section>
+   </div>
+   <div id="seite-pcb" style="display:none">
+    <section>
+      <h2>Steuerplatine · Stand Foto 08.12.</h2>
+      <div class="chips" id="pchips"></div>
+      <div class="unter">Bauteilart <button id="a-alle">alle</button></div>
+      <div class="chips" id="achips"></div>
+      <div class="unter">Beschriftung</div>
+      <div class="modus" id="pmarken"><button data-v="alle" aria-pressed="true">alle</button><button data-v="fehlt" aria-pressed="false">nur fehlende</button><button data-v="aus" aria-pressed="false">aus</button></div>
+      <div class="unter">Farben</div>
+      <div class="modus zwei" id="pfarbe"><button data-v="status" aria-pressed="true">nach Status</button><button data-v="echt" aria-pressed="false">echte Farben</button></div>
+    </section>
+    <section>
+      <h2>Ausgewähltes Bauteil</h2>
+      <div class="info" id="pinfo"></div>
+    </section>
+    <section>
+      <h2>Wichtig</h2>
+      <div class="befunde" id="pbefunde"></div>
+    </section>
+    <section>
+      <h2>Alle Bauteile der Platine</h2>
+      <input class="suche" id="psuche" type="search" placeholder="Suchen, z. B. R7, Diode, JST" aria-label="Bauteile suchen">
+      <div class="liste" id="pliste"></div>
+      <p class="klein" style="margin-top:10px">Bauteile in echter Größe aus KiCad, ESP32 aus dem Fusion-Modell, LDD-350L als Quader. Die MOSFETs stehen im Modell senkrecht, so sind sie geplant. „Bauteile anheben“ zeigt die Lötstellen darunter.</p>
+    </section>
+   </div>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(async function () {
+'use strict';
+const $ = q => document.querySelector(q);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const natur = (a, b) => a.localeCompare(b, 'de', { numeric: true });
+
+// ---------- Daten: eingebettet (Einzeldatei) oder als Dateien neben der Seite (Webseite)
+const inl = id => { const e = document.getElementById(id); return e && !e.textContent.startsWith('__') ? e.textContent : null; };
+const b64 = s => { const r = atob(s.trim()); const u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u.buffer; };
+const QUELLE = window.TECHNIK_QUELLE || 'technik3d/';
+const hol = (f, art) => fetch(QUELLE + f).then(r => { if (!r.ok) throw new Error(f + ' fehlt'); return r[art](); });
+let MAN, DAT, PM, GEO, holPgeo;
+try {
+  if (inl('dat')) { MAN = JSON.parse(inl('man')); DAT = JSON.parse(inl('dat')); PM = JSON.parse(inl('pman')); GEO = b64(inl('geo')); holPgeo = async () => b64(inl('pgeo')); }
+  else { [MAN, DAT, PM, GEO] = await Promise.all([hol('box.json', 'json'), hol('technik.json', 'json'), hol('pcb.json', 'json'), hol('box.bin', 'arrayBuffer')]); holPgeo = () => hol('pcb.bin', 'arrayBuffer'); }
+} catch (e) { $('#laden').textContent = '3D-Daten konnten nicht geladen werden (' + e.message + ').'; return; }
+$('#kopf-p').textContent = 'Teil anklicken → Name, Status und Link · Stand ' + DAT.stand;
+
+// ---------- Grundgerüst
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+let umgebung = null; try { umgebung = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture; } catch (e) {}
+function szene(lx, ly, lz) {
+  const s = new THREE.Scene(); s.environment = umgebung;
+  s.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.55));
+  const l = new THREE.DirectionalLight(0xffffff, 0.9); l.position.set(lx, ly, lz); s.add(l); return s;
+}
+const scene = szene(300, 500, 700);
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 8000); camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+const marken = $('#marken'), tip = $('#tip');
+function groesse() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+new ResizeObserver(groesse).observe(canvas.parentElement); groesse();
+function einpassen(box, dir, rand = 1.05) {
+  const c = box.getCenter(V()), r = box.getSize(V()).length() / 2;
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  const d = r / Math.sin(Math.min(vf, hf)) * rand;
+  dir = (dir ? V(...dir) : camera.position.clone().sub(controls.target)).normalize();
+  controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(d));
+}
+function linkKnopf(x) {
+  const a = el('a'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.append(el('span', 't', x.t), el('span', 'g ' + (x.g.startsWith('geprüft') ? 'ok' : 'np'), x.g));
+  return a;
+}
+function chip(ziel, name, farbe, n, an, klick) {
+  const b = el('button'); if (farbe) b.style.setProperty('--f', farbe); b.setAttribute('aria-pressed', String(an));
+  b.append(el('span', '', name), el('span', 'n', n)); b.onclick = () => klick(b); ziel.append(b); return b;
+}
+function modusKnoepfe(id, setze) {
+  const bs = document.querySelectorAll(`#${id} button`);
+  bs.forEach(b => b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); setze(b.dataset.v); });
+}
+function navi(listeFn, k, waehl) {                     // „◀ · 3 von 20 · ▶“ durch die gerade gezeigte Liste (beim Klick neu gelesen)
+  const liste = listeFn(), i = liste.indexOf(k), n = el('div', 'navi');
+  const a = el('button', '', '◀'), b = el('button', '', '▶');
+  a.setAttribute('aria-label', 'voriges Teil'); b.setAttribute('aria-label', 'nächstes Teil');
+  const geh = r => { const l = listeFn(); if (!l.length) return; const j = l.indexOf(k); waehl(l[j < 0 ? (r > 0 ? 0 : l.length - 1) : (j + r + l.length) % l.length], true); };
+  a.onclick = () => geh(-1); b.onclick = () => geh(1);
+  n.append(a, el('span', '', i >= 0 ? `${i + 1} von ${liste.length} gezeigten` : `${liste.length} Teile gezeigt`), b); return n;
+}
+
+// ================================================================ Messbox
+const P16 = new Int16Array(GEO, 0, MAN.pbytes / 2), I32 = new Uint32Array(GEO, MAN.pbytes);
+const GLAS = { K02: .3, K04: .3, K09: .35, K08: .55, K03: .85, K05: .85 };
+const istHuelle = k => /^[ADG]/.test(k) || ['E01', 'E02', 'E03'].includes(k);
+const hat = (k, liste) => liste.some(x => x.endsWith('*') ? k.startsWith(x.slice(0, -1)) : k === x);
+const BEREICHE = [
+  ['elek', 'Elektronik', '#1f8a4c', ['E04', 'K27', 'K29', 'K30', 'K31*', 'K32*', 'K33', 'K34', 'K35', 'K36'], true],
+  ['usb', 'USB & Durchführungen', '#2f6fe0', ['K24', 'K25', 'K25b', 'K26'], true],
+  ['sensor', 'Messgeräte & Sensoren', '#7a4fc0', ['K01', 'K06', 'K15', 'K15b', 'K16', 'K18', 'K22', 'K28', 'K60'], true],
+  ['licht', 'Licht', '#e0a800', ['K08', 'K09', 'K10', 'K11', 'K12', 'K13', 'K14', 'K21', 'K41', 'K42', 'K43'], true],
+  ['luft', 'Luftweg', '#1aa3b8', ['K07', 'K19', 'K37', 'K38', 'K39', 'K56', 'K57', 'K58', 'K59', 'L*'], true],
+  ['kabel', 'Kabel', '#555a63', ['W*'], true],
+  ['befest', 'Schrauben & Magnete', '#b08a3c', ['N*', 'K17', 'K20'], true],
+  ['probe', 'Küvetten & Proben', '#5aa0d8', ['K02', 'K03', 'K04', 'K05'], true],
+  ['auskl', 'Auskleidung & Dichtung', '#3b3b40', ['K50', 'K51', 'K52', 'K53', 'K54', 'K55', 'K61'], false],
+];
+const bereichVon = k => (BEREICHE.find(b => hat(k, b[3])) || ['sonst'])[0];
+const T = {};
+MAN.teile.forEach(t => {
+  const pos = new Float32Array(t.vn * 3);
+  for (let i = 0; i < t.vn * 3; i++) pos[i] = P16[t.vo * 3 + i] * MAN.q;
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(I32.slice(t.io, t.io + t.ino), 1));
+  g.computeBoundingBox(); const bb = g.boundingBox.clone();
+  try { g = THREE.BufferGeometryUtils.toCreasedNormals(g, Math.PI / 6); } catch (e) { g = g.toNonIndexed(); g.computeVertexNormals(); }
+  const c = t.c || [120, 120, 120], echt = new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255).convertSRGBToLinear();
+  const d = DAT.teile[t.k], huelle = istHuelle(t.k) || !d, op = GLAS[t.k] || 1;
+  const mat = new THREE.MeshStandardMaterial({ color: echt.clone(), roughness: .5,
+    metalness: ['K06', 'K13', 'K37', 'K32b', 'K32c', 'K56', 'K57'].includes(t.k) || t.k[0] === 'A' ? .5 : .05,
+    transparent: op < 1, opacity: op, depthWrite: op >= 1, envMapIntensity: .55, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(g, mat); m.userData.k = t.k; scene.add(m);
+  const mitte = bb.getCenter(V()), ex = mitte.clone().sub(V(0, -15, 45)); ex.z *= 1.3; ex.multiplyScalar(.9);
+  T[t.k] = { k: t.k, mesh: m, d, huelle, op, echt, bb, mitte, ex, ber: bereichVon(t.k),
+    stf: d ? new THREE.Color(DAT.status[d.s][1]).convertSRGBToLinear() : null };
+});
+$('#laden').remove();
+const technik = Object.keys(T).filter(k => !T[k].huelle).sort(natur);
+let huelleModus = 'glas', farbModus = 'echt', gewaehlt = null, schwebt = null, explo = 0;
+const statusAn = new Set(Object.keys(DAT.status));
+const berAn = new Set(BEREICHE.filter(b => b[4]).map(b => b[0]));
+const zeigt = k => T[k] && !T[k].huelle && statusAn.has(T[k].d.s) && berAn.has(T[k].ber);
+const sichtbareListe = () => [...document.querySelectorAll('#liste .eintrag')].filter(b => !b.hidden && zeigt(b.dataset.k)).map(b => b.dataset.k);
+
+function anwenden() {
+  Object.values(T).forEach(t => {
+    const m = t.mesh, mat = m.material;
+    if (t.huelle) {
+      if (huelleModus === 'aus') m.visible = false;
+      else if (huelleModus === 'glas') { m.visible = true; mat.color.setRGB(.75, .77, .8); mat.opacity = .07; mat.transparent = true; mat.depthWrite = false; }
+      else { m.visible = true; mat.color.copy(t.echt); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; }
+    } else {
+      m.visible = zeigt(t.k) || t.k === gewaehlt;
+      mat.color.copy(farbModus === 'status' ? t.stf : t.echt);
+      let op = farbModus === 'status' ? Math.max(t.op, .8) : t.op;
+      if (gewaehlt && t.k !== gewaehlt) op = Math.min(op, .3);
+      mat.opacity = op; mat.transparent = op < 1; mat.depthWrite = op >= 1;
+      m.position.copy(t.ex).multiplyScalar(explo);
+    }
+    const e = t.k === gewaehlt ? .55 : t.k === schwebt ? .25 : 0;
+    mat.emissive.set(t.k === gewaehlt ? 0x2f6fe0 : 0x888888); mat.emissiveIntensity = e; mat.needsUpdate = true;
+  });
+  document.querySelectorAll('#liste .eintrag').forEach(e => { e.classList.toggle('gew', e.dataset.k === gewaehlt); e.style.opacity = zeigt(e.dataset.k) ? 1 : .45; });
+}
+modusKnoepfe('huelle', v => { huelleModus = v; anwenden(); });
+modusKnoepfe('farbe', v => { farbModus = v; anwenden(); });
+const bKnoepfe = BEREICHE.map(([id, name, f, , an]) => chip($('#bchips'), name, f, technik.filter(k => T[k].ber === id).length, an,
+  b => { berAn.has(id) ? berAn.delete(id) : berAn.add(id); b.setAttribute('aria-pressed', String(berAn.has(id))); anwenden(); }));
+$('#b-alle').onclick = () => { const alle = berAn.size < BEREICHE.length; BEREICHE.forEach(([id], i) => { alle ? berAn.add(id) : berAn.delete(id); bKnoepfe[i].setAttribute('aria-pressed', String(alle)); }); anwenden(); };
+Object.entries(DAT.status).forEach(([s, [name, f]]) => {
+  const n = technik.filter(k => DAT.teile[k].s === s).length; if (!n) return;
+  chip($('#chips'), name, f, n, true, b => { statusAn.has(s) ? statusAn.delete(s) : statusAn.add(s); b.setAttribute('aria-pressed', String(statusAn.has(s))); anwenden(); });
+});
+const BOXRAUM = new THREE.Box3(V(-130, -150, -50), V(130, 105, 185));
+const boxStart = () => einpassen(BOXRAUM, [0.55, 1, 0.62], .95);
+function zoomAuf(k) {
+  const t = T[k]; if (!t) return;
+  const b = t.bb.clone().translate(t.mesh.position); const s = b.getSize(V());
+  if (s.length() < 70) b.expandByScalar((70 - s.length()) / 2);
+  const weg = t.mitte.clone().sub(V(0, -10, 60)); weg.z = 0;
+  einpassen(b, weg.length() > 25 ? weg.normalize().add(V(0, 0, .75)).toArray() : [.45, 1, .9], 1.25);
+}
+function waehle(k, zoom) {
+  gewaehlt = k && DAT.teile[k] ? k : null; anwenden();
+  const info = $('#info'); info.replaceChildren();
+  if (!gewaehlt) { info.append(el('b', 'titel', 'Nichts gewählt'), el('span', 'hinweis', 'Klicke ein Teil im Modell oder in der Liste an. Ziehen = drehen, Rad oder zwei Finger = zoomen, rechte Maustaste = verschieben. Mit „auseinanderziehen“ unten siehst du verdeckte Teile.'), navi(sichtbareListe, null, waehle)); return; }
+  const d = DAT.teile[k];
+  info.append(navi(sichtbareListe, k, waehle), el('b', 'titel', d.n), el('span', 'k', 'Modell-Nr. ' + k + ' · ' + ((BEREICHE.find(b => b[0] === T[k]?.ber) || [, ''])[1])));
+  const c = el('span', 'st', DAT.status[d.s][0]); c.style.setProperty('--f', DAT.status[d.s][1]); info.append(c);
+  if (d.m) { const p = el('div', 'menge'); p.append(el('span', '', 'Menge: '), document.createTextNode(d.m)); info.append(p); }
+  const ls = el('div', 'links'); d.l.forEach(x => ls.append(linkKnopf(x)));
+  info.append(d.l.length ? ls : el('span', 'keinlink', 'Kein Artikel-Link (Leihgerät, Bestand oder Eigenlösung).'));
+  if (d.h) info.append(el('div', 'hinweis', d.h));
+  if (k === 'E04') { const b = el('button', 'gross-knopf', 'Platine in 3D ansehen: alle Bauteile, was da ist und was fehlt →'); b.onclick = () => pcbZeigen(true); info.append(b); }
+  d.b.forEach(n => { const b = DAT.befunde[n]; const box = el('div', 'befund'); box.append(el('b', '', '⚠ ' + b[0]), document.createTextNode(b[1])); info.append(box); });
+  if (zoom) zoomAuf(k);
+}
+Object.entries(DAT.befunde).forEach(([n, [titel, text, k]]) => {
+  const box = el('div', 'befund'); box.append(el('b', '', n + '. ' + titel), document.createTextNode(text));
+  if (k) { box.append(document.createElement('br')); const b = el('button', '', 'im Modell zeigen: ' + DAT.teile[k].n); b.onclick = () => { if (T[k]) { berAn.add(T[k].ber); statusAn.add(DAT.teile[k].s); } waehle(k, true); }; box.append(b); }
+  $('#befunde').append(box);
+});
+const liste = $('#liste');
+Object.entries(DAT.status).forEach(([s, [name, f]]) => {
+  const ks = Object.keys(DAT.teile).filter(k => DAT.teile[k].s === s).sort(natur); if (!ks.length) return;
+  const h = el('div', 'grp', name + ' (' + ks.length + ')'); h.style.setProperty('--f', f); h.dataset.s = s; liste.append(h);
+  ks.forEach(k => {
+    const d = DAT.teile[k], b = el('button', 'eintrag'); b.dataset.k = k; b.dataset.s = s;
+    b.dataset.text = (k + ' ' + d.n + ' ' + d.l.map(x => x.t).join(' ')).toLowerCase();
+    b.append(el('span', 'id', k), el('span', '', d.n), el('span', 'fl', d.b.length ? '⚠' : ''));
+    b.onclick = () => waehle(k, true); liste.append(b);
+  });
+});
+$('#suche').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  liste.querySelectorAll('.eintrag').forEach(b => b.hidden = !!q && !b.dataset.text.includes(q));
+  liste.querySelectorAll('.grp').forEach(h => h.hidden = ![...liste.querySelectorAll(`.eintrag[data-s="${h.dataset.s}"]`)].some(b => !b.hidden));
+};
+const boxMarke = el('div', 'marke gross weg'); marken.append(boxMarke);
+
+// ================================================================ Steuerplatine
+const PS = DAT.pstatus, PD = DAT.pcb;
+const pscene = szene(150, -250, 500);
+const proot = new THREE.Group(); proot.rotation.z = -Math.PI / 2; pscene.add(proot);   // wie auf dem Foto: ESP32 oben, USB links
+const PT = {}; let pcbFertig = false, pcbAn = false, pGew = null, pFarbe = 'status', pMarken = 'alle', heben = 0, rahmen = null;
+const pAn = new Set(Object.keys(PS));
+const ARTEN = [['R', 'Widerstände'], ['C', 'Kondensatoren'], ['D', 'Dioden'], ['Q', 'Transistoren'], ['J', 'Stecker & Leisten'], ['M', 'Module & Summer'], ['H', 'Schrauben']];
+const artVon = k => k === 'PCB' ? 'PCB' : /^(U|BZ|ESP)/.test(k) ? 'M' : k[0];
+const aAn = new Set(ARTEN.map(a => a[0]));
+const pKeys = Object.keys(PD).filter(k => k !== 'PCB').sort(natur);
+const pzeigt = k => k === 'PCB' || (pAn.has(PD[k].s) && aAn.has(artVon(k)));
+const lin = c => new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255).convertSRGBToLinear();
+async function pcbBauen() {
+  const buf = await holPgeo();
+  const P = new Int16Array(buf, 0, PM.pbytes / 2), I = new Uint32Array(buf, PM.pbytes);
+  PM.teile.forEach(t => {
+    const grp = new THREE.Group(), meshes = [];
+    t.g.forEach(g => {
+      const pos = new Float32Array(g.vn * 3); for (let i = 0; i < g.vn * 3; i++) pos[i] = P[g.vo * 3 + i] * PM.q;
+      let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setIndex(new THREE.BufferAttribute(I.slice(g.io, g.io + g.ino), 1));
+      try { geo = THREE.BufferGeometryUtils.toCreasedNormals(geo, Math.PI / 6); } catch (e) { geo = geo.toNonIndexed(); geo.computeVertexNormals(); }
+      const metall = g.c[0] > 150 && g.c[1] > 120 && g.c[2] < 170;
+      const mat = new THREE.MeshStandardMaterial({ color: lin(g.c), roughness: .5, metalness: metall ? .6 : .05, envMapIntensity: .6, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(geo, mat); m.userData = { k: t.k, c: g.c, echt: lin(g.c) }; grp.add(m); meshes.push(m);
+    });
+    proot.add(grp); PT[t.k] = { k: t.k, grp, meshes, d: PD[t.k] };
+  });
+  proot.updateMatrixWorld(true);
+  Object.values(PT).forEach(t => {
+    t.box0 = new THREE.Box3().setFromObject(t.grp);
+    if (t.k === 'PCB') return;
+    const m = el('div', 'marke', t.k); m.style.setProperty('--f', PS[t.d.s][1]);
+    m.onclick = () => pwaehle(t.k, false); marken.append(m); t.marke = m;
+  });
+  pcbFertig = true;
+}
+const pBox = k => { const t = PT[k]; return t.box0.clone().translate(V(0, 0, k === 'PCB' ? 0 : heben)); };
+const pSichtbar = () => [...document.querySelectorAll('#pliste .eintrag')].filter(b => !b.hidden && pzeigt(b.dataset.k)).map(b => b.dataset.k);
+function panwenden() {
+  Object.values(PT).forEach(t => {
+    const platine = t.k === 'PCB', sel = t.k === pGew;
+    t.grp.visible = pzeigt(t.k) || sel;
+    if (!platine) t.grp.position.z = heben;
+    t.meshes.forEach(m => {
+      const mat = m.material, c = m.userData.c;
+      if (pFarbe === 'echt') mat.color.copy(m.userData.echt);
+      else if (platine) { const v = Math.min(235, 60 + .75 * (.3 * c[0] + .59 * c[1] + .11 * c[2])); mat.color.copy(lin([v, v, v + 4])); }
+      else mat.color.set(PS[t.d.s][1]).convertSRGBToLinear();
+      const durch = !!pGew && !sel && !platine;
+      mat.transparent = durch; mat.opacity = durch ? .35 : 1; mat.depthWrite = !durch;
+      mat.emissive.set(0x888888); mat.emissiveIntensity = t.k === schwebt && !sel ? .25 : 0; mat.needsUpdate = true;
+    });
+  });
+  if (rahmen) { pscene.remove(rahmen); rahmen = null; }
+  if (pGew && PT[pGew] && pGew !== 'PCB') { rahmen = new THREE.Box3Helper(pBox(pGew).expandByScalar(.8), 0xffb000); pscene.add(rahmen); }
+  document.querySelectorAll('#pliste .eintrag').forEach(e => { e.classList.toggle('gew', e.dataset.k === pGew); e.style.opacity = pzeigt(e.dataset.k) ? 1 : .45; });
+}
+const PLATINE = new THREE.Box3(V(-48, -53, -2), V(48, 53, 16));
+const pcbStart = () => einpassen(PLATINE, [0, -0.55, 1], .9);
+function pzoom(k) { const b = pBox(k); const s = b.getSize(V()).length(); if (s < 28) b.expandByScalar((28 - s) / 2); einpassen(b, null, 1.3); }
+function pwaehle(k, zoom) {
+  pGew = k && PD[k] ? k : null; panwenden();
+  const info = $('#pinfo'); info.replaceChildren();
+  if (!pGew) { info.append(el('b', 'titel', 'Nichts gewählt'), el('span', 'hinweis', 'Klicke ein Bauteil oder seine Beschriftung an. Tipp: Bei „Status“ nur „fehlt“ lassen und mit ▶ ein Teil nach dem anderen durchgehen.'), navi(pSichtbar, null, pwaehle)); return; }
+  const d = PD[k];
+  if (k !== 'PCB') info.append(navi(pSichtbar, k, pwaehle));
+  info.append(el('b', 'titel', d.n), el('span', 'k', k === 'PCB' ? 'Leiterplatte' : 'Platz auf der Platine: ' + k));
+  const c = el('span', 'st', PS[d.s][0]); c.style.setProperty('--f', PS[d.s][1]); info.append(c);
+  info.append(el('div', 'menge', d.z));
+  if (d.w) { const w = el('div', 'menge'); w.append(el('span', '', 'Wofür: '), document.createTextNode(d.w)); info.append(w); }
+  if (d.h) info.append(el('div', 'hinweis', d.h));
+  if (d.l.length) { const ls = el('div', 'links'); d.l.forEach(x => ls.append(linkKnopf(x))); info.append(ls); }
+  if (zoom) pzoom(k);
+}
+Object.entries(PS).forEach(([s, [name, f]]) => chip($('#pchips'), name, f, pKeys.filter(k => PD[k].s === s).length, true,
+  b => { pAn.has(s) ? pAn.delete(s) : pAn.add(s); b.setAttribute('aria-pressed', String(pAn.has(s))); panwenden(); }));
+const aKnoepfe = ARTEN.map(([a, name]) => chip($('#achips'), name, null, pKeys.filter(k => artVon(k) === a).length, true,
+  b => { aAn.has(a) ? aAn.delete(a) : aAn.add(a); b.setAttribute('aria-pressed', String(aAn.has(a))); panwenden(); }));
+$('#a-alle').onclick = () => { const alle = aAn.size < ARTEN.length; ARTEN.forEach(([a], i) => { alle ? aAn.add(a) : aAn.delete(a); aKnoepfe[i].setAttribute('aria-pressed', String(alle)); }); panwenden(); };
+modusKnoepfe('pfarbe', v => { pFarbe = v; panwenden(); });
+modusKnoepfe('pmarken', v => { pMarken = v; });
+DAT.pbefunde.forEach(([titel, text, k]) => {
+  const box = el('div', 'befund'); box.append(el('b', '', titel), document.createTextNode(text));
+  if (k) { box.append(document.createElement('br')); const b = el('button', '', 'zeigen: ' + k + ' ' + PD[k].n); b.onclick = () => pwaehle(k, true); box.append(b); }
+  $('#pbefunde').append(box);
+});
+const pliste = $('#pliste');
+Object.entries(PS).forEach(([s, [name, f]]) => {
+  const ks = pKeys.filter(k => PD[k].s === s);
+  const h = el('div', 'grp', name + ' (' + ks.length + ')'); h.style.setProperty('--f', f); pliste.append(h);
+  if (!ks.length) pliste.append(el('div', 'klein', s === 'best' ? 'Noch nichts bestellt.' : '–'));
+  ks.forEach(k => {
+    const b = el('button', 'eintrag'); b.dataset.k = k; b.dataset.text = (k + ' ' + PD[k].n).toLowerCase();
+    b.append(el('span', 'id', k), el('span', '', PD[k].n), el('span', 'fl', PD[k].z.includes('flach') ? '⚠' : ''));
+    b.onclick = () => pwaehle(k, true); pliste.append(b);
+  });
+});
+$('#psuche').oninput = e => { const q = e.target.value.trim().toLowerCase(); pliste.querySelectorAll('.eintrag').forEach(b => b.hidden = !!q && !b.dataset.text.includes(q)); };
+
+// ================================================================ Umschalten, Kamera, Regler
+let kamBox = null, kamPcb = null;
+async function pcbZeigen(an) {
+  if (an === pcbAn) return;
+  if (an && !pcbFertig) { $('#umschalt').textContent = 'Platine lädt …'; try { await pcbBauen(); } catch (e) { $('#umschalt').textContent = 'Platine konnte nicht laden'; return; } }
+  const merk = { p: camera.position.clone(), t: controls.target.clone() };
+  if (an) kamBox = merk; else kamPcb = merk;
+  pcbAn = an; groesse();
+  const ziel = an ? kamPcb : kamBox;
+  if (ziel) { camera.position.copy(ziel.p); controls.target.copy(ziel.t); } else if (an) pcbStart();
+  tip.style.display = 'none'; schwebt = null;
+  $('#seite-box').style.display = an ? 'none' : 'contents'; $('#seite-pcb').style.display = an ? 'contents' : 'none';
+  $('#umschalt').textContent = an ? '← zurück zur ganzen Messbox' : 'Steuerplatine in 3D ansehen →';
+  $('#kopf-h').textContent = an ? 'Steuerplatine 100 × 90 mm · alle Bauteile' : 'Messbox 13.10.26 · Technikteile';
+  $('#kopf-p').textContent = an ? 'Grün = schon da · Blau = bestellt · Rot = fehlt · Bauteil oder Beschriftung anklicken' : 'Teil anklicken → Name, Status und Link · Stand ' + DAT.stand;
+  $('#explo-name').textContent = an ? 'Bauteile anheben' : 'auseinanderziehen';
+  $('#explo').value = an ? heben / 25 : explo;
+  Object.values(PT).forEach(t => t.marke && t.marke.classList.add('weg')); boxMarke.classList.add('weg');
+  if (an) pwaehle(pGew); else anwenden();
+  history.replaceState(null, '', an ? '#platine' : location.pathname + location.search);
+}
+$('#umschalt').onclick = () => pcbZeigen(!pcbAn);
+$('#explo').oninput = e => { const v = +e.target.value; if (pcbAn) { heben = v * 25; panwenden(); } else { explo = v; anwenden(); } };
+$('#v-start').onclick = () => pcbAn ? pcbStart() : boxStart();
+$('#v-oben').onclick = () => pcbAn ? einpassen(PLATINE, [0, -0.001, 1], .9) : einpassen(BOXRAUM, [0, 0.02, 1], .9);
+$('#v-vorne').onclick = () => einpassen(pcbAn ? PLATINE : BOXRAUM, pcbAn ? [0, -1, .45] : [0.3, 1, .35], .95);
+$('#v-hinten').onclick = () => einpassen(pcbAn ? PLATINE : BOXRAUM, pcbAn ? [0, 1, .45] : [-0.3, -1, .4], .95);
+
+// ---------- Klicken und Hover
+const ray = new THREE.Raycaster(), maus = new THREE.Vector2(); let down = null;
+function treffer(e) {
+  const r = canvas.getBoundingClientRect();
+  maus.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(maus, camera);
+  const ziele = pcbAn ? Object.values(PT).filter(t => t.grp.visible).flatMap(t => t.meshes) : technik.map(k => T[k].mesh).filter(m => m.visible);
+  const hs = ray.intersectObjects(ziele, false);
+  return hs.length ? hs[0].object.userData.k : null;
+}
+let tipT = 0;
+canvas.addEventListener('pointermove', e => {
+  if (e.buttons || performance.now() - tipT < 40) return; tipT = performance.now();
+  const k = treffer(e);
+  if (k !== schwebt) { schwebt = k; pcbAn ? panwenden() : anwenden(); }
+  if (!k) { tip.style.display = 'none'; return; }
+  const r = canvas.getBoundingClientRect();
+  tip.replaceChildren(el('i', '', k === 'PCB' ? 'Platine' : k), document.createTextNode(pcbAn ? PD[k].n : DAT.teile[k].n));
+  tip.style.display = 'block'; tip.style.left = Math.min(r.width - 160, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
+});
+canvas.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (schwebt) { schwebt = null; pcbAn ? panwenden() : anwenden(); } });
+canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const k = treffer(e); pcbAn ? pwaehle(k) : waehle(k); });
+canvas.addEventListener('dblclick', e => { const k = treffer(e); if (k) (pcbAn ? pzoom(k) : zoomAuf(k)); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  if (e.key === 'Escape') pcbAn ? pwaehle(null) : waehle(null);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const b = document.querySelectorAll((pcbAn ? '#pinfo' : '#info') + ' .navi button')[e.key === 'ArrowRight' ? 1 : 0]; if (b) b.click(); }
+});
+
+// ---------- Beschriftungen jedes Bild nachführen
+const proj = V();
+function setzeMarke(m, p, r) {
+  proj.copy(p).project(camera);
+  if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) { m.classList.add('weg'); return; }
+  m.classList.remove('weg'); m.style.left = ((proj.x + 1) / 2 * r.width) + 'px'; m.style.top = ((1 - proj.y) / 2 * r.height - 4) + 'px';
+}
+function markenNachfuehren() {
+  const r = canvas.getBoundingClientRect();
+  if (pcbAn) {
+    Object.values(PT).forEach(t => {
+      if (!t.marke) return;
+      const an = t.grp.visible && pMarken !== 'aus' && (pMarken === 'alle' || t.d.s === 'fehlt' || t.k === pGew);
+      if (!an) { t.marke.classList.add('weg'); return; }
+      const b = pBox(t.k), p = V((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z + 1);
+      setzeMarke(t.marke, p, r); t.marke.style.outline = t.k === pGew ? '2px solid #ffb000' : '';
+    });
+  } else {
+    const k = gewaehlt;
+    if (!k || !T[k] || !T[k].mesh.visible) { boxMarke.classList.add('weg'); return; }
+    const t = T[k], b = t.bb.clone().translate(t.mesh.position);
+    boxMarke.textContent = k + ' · ' + DAT.teile[k].n;
+    setzeMarke(boxMarke, V((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z + 3), r);
+  }
+}
+function schleife() { controls.update(); renderer.render(pcbAn ? pscene : scene, camera); markenNachfuehren(); requestAnimationFrame(schleife); }
+boxStart(); waehle(null); requestAnimationFrame(schleife);
+if (location.hash === '#platine') pcbZeigen(true);
+window.__waehle = waehle; window.__pwaehle = pwaehle; window.__pcb = pcbZeigen;
+})();
+</script>
+</body>
+</html>
