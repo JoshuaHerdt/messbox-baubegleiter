@@ -49,6 +49,7 @@
       Z.notizen = g.notizen; Z.bestueckt = g.bestueckt;
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
       navZahlen(); try { feiern(); } catch (e) { }
+      if (ansicht === 'heute') { heuteStand(); return; }
       const fokus = document.activeElement;
       if (fokus && (fokus.matches('input[data-mass], textarea#notiz, input#suche'))) { offenRender = true; return; }
       const y = window.scrollY; zeige(); window.scrollTo(0, y);
@@ -171,7 +172,6 @@
     return `
       <header class="seitenkopf"><p class="oberzeile">Testreihe · Stand ${esc(D.stand)}</p><h1>Messbox 13.10.26 bauen</h1>
         <p class="unter">Schritt für Schritt von den Einzelteilen bis zum Endtest. Offiziell bleibt die Messbox v4.1.</p></header>
-      <a class="karte freitag-banner oben" href="#freitag"><b>Heute: Freitag Arbeiten</b><span>Jeder hat seinen eigenen Plan – Joshi, Max und Helena. Ziel: Die Platine lebt. →</span></a>
       <section class="karte held">
         <div class="ring" role="img" aria-label="Gesamtfortschritt ${g.p} Prozent">
           <svg viewBox="0 0 150 150" width="140" height="140"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--flaeche-2)" stroke-width="11"/>
@@ -188,7 +188,7 @@
       <div class="kennzahlen">
         <a class="kennkarte" href="#masse"><b>${offen.length}</b><span>Maße offen</span><em>${offenBlk.length} blockieren einen Schritt</em></a>
         <a class="kennkarte" href="#bauen"><b>${gesperrt.length + neu.length}</b><span>Schritte warten</span><em>${gesperrt.length} auf Maße · ${neu.length} auf Neuberechnung</em></a>
-        <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
+        <a class="kennkarte" href="#teile"><b>${Object.keys(Z.vorhanden).filter(k => !k.startsWith('heute-')).length}<small> / ${D.teile.length}</small></b><span>Teile vorhanden</span><em>abgehakt in der Teileliste</em></a>
       </div>
       <div class="schnell-links"><a class="knopf zweit" href="${TECHNIK}">3D-Technik &amp; Platine</a><a class="knopf zweit" href="#druck">Druckdateien</a><a class="knopf zweit" href="#loeten">Lötanleitung</a><a class="knopf zweit" href="#kabel">Kabel anschließen</a><a class="knopf zweit" href="#schritt-${(D.schritte.find(x => x.abschnitt === 'betrieb') || {}).nr}">Probe / LED wechseln</a><a class="knopf zweit" href="#werkzeug">Werkzeug</a><a class="knopf zweit" href="#notizen">Notizen</a></div>
       <div class="zwei-spalten">
@@ -596,53 +596,77 @@
     document.body.append(el); setTimeout(() => el.classList.add('weg'), 3200); setTimeout(() => el.remove(), 3800);
   }
 
-  let ftWer = (() => { try { return localStorage.getItem('mb-bb-wer') || localStorage.getItem('mb-bb-ich') || 'Alle'; } catch (e) { return 'Alle'; } })();
-  if (!['Joshi', 'Max', 'Helena', 'Alle'].includes(ftWer)) ftWer = 'Alle';
-  V.freitag = () => {
-    const F = D.freitag, A = ftAufgaben();
-    const meine = a => ftWer === 'Alle' || a.wer.includes(ftWer);
-    const farbe = n => ({ Joshi: 'akz', Max: 'gut', Helena: 'warn' })[n] || '';
-    const pers = n => { const l = A.filter(a => a.wer.includes(n)); return { n: l.length, f: l.filter(ftFertig).length }; };
-    const erf = F.erfolge.map(e => ({ ...e, ok: (meilensteine().find(m => m.id === e.id) || {}).ok || ftErfolg(e.id) }));
-    const alleOk = erf.every(e => e.ok);
-    const sichtbar = A.filter(meine), fertigAnz = sichtbar.filter(ftFertig).length;
-    const naechste = sichtbar.find(a => !ftFertig(a));
-    return `
-      <header class="seitenkopf"><p class="oberzeile">Temporär · ${esc(F.datum)}</p><h1>Freitag Arbeiten</h1>
-        <p class="unter">Jeder wählt seinen Namen und sieht nur seinen Plan. Was ihr zusammen macht, ist mit „zusammen mit …“ markiert.</p>
-        <p class="team-status" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p></header>
-      <div class="wer-tabs" role="tablist">${['Joshi', 'Max', 'Helena', 'Alle'].map(n => { const p = n === 'Alle' ? { n: A.length, f: A.filter(ftFertig).length } : pers(n);
-        return `<button type="button" role="tab" data-wer="${n}" aria-selected="${ftWer === n}" class="${n !== 'Alle' ? 'p-' + farbe(n) : ''}"><b>${n}</b><span>${p.f}/${p.n}</span></button>`; }).join('')}</div>
-      <section class="karte erfolge${alleOk ? ' geschafft' : ''}"><h2>${alleOk ? '🎉 Geschafft – alle Ziele für heute!' : 'Unsere Ziele heute'}</h2>
-        ${meilensteinLeiste(erf.map(e => ({ ...e, link: '#freitag' })))}
-        ${alleOk ? '<p>Die Platine lebt, die Maße sind bei Claude, der Drucker läuft. Stark! Jetzt Fotos machen und Fortschritt exportieren.</p>' : `<p class="detail">${erf.filter(e => e.ok).length} von ${erf.length} geschafft – jedes Ziel leuchtet auf, sobald die passende Aufgabe abgehakt ist.</p>`}</section>
-      ${ftWer !== 'Alle' ? (() => { const p = F.personen.find(x => x.name === ftWer); return `<section class="karte ich"><div><span class="pille ${p.farbe}">${esc(p.name)}</span> <b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div>
-        <div class="ich-fortschritt"><b class="kennzahl">${fertigAnz}/${sichtbar.length}</b>${balken(Math.round(100 * fertigAnz / Math.max(1, sichtbar.length)))}</div>
-        ${naechste ? `<p class="ich-naechste"><span class="klein-titel">Jetzt dran · ${esc(naechste.block.titel)}</span><b>${esc(naechste.text)}</b>${naechste.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(naechste.fertig)}</span>` : ''}${naechste.link ? ` <a href="${esc(naechste.link)}">Anleitung öffnen →</a>` : ''}</p>` : '<p class="ich-naechste">✓ Alles erledigt – hilf den anderen!</p>'}</section>`; })() : `
-        <section class="karte"><h2>Wer macht was</h2>${F.personen.map(p => `<div class="person"><span class="pille ${p.farbe}">${esc(p.name)}</span><div><b>${esc(p.rolle)}</b><p class="detail">${esc(p.staerken)}</p></div></div>`).join('')}
-          <p class="klein-titel">Heute nicht</p><ul class="liste-einfach">${F.nicht.map(z => `<li class="detail">${esc(z)}</li>`).join('')}</ul></section>`}
-      <ol class="zeitstrahl">${F.bloecke.map((b, bi) => { const l = A.filter(a => a.bi === bi && meine(a)); if (!l.length && !b.pause) return '';
-        const ok = l.length && l.every(ftFertig);
-        return `<li class="z-block${b.pause ? ' pause' : ''}${b.erfolg ? ' erfolg' : ''}${ok ? ' ok' : ''}"><div class="z-zeit mono">${ok ? '✓' : bi + 1}</div>
-          <div class="z-inhalt"><h3>${b.erfolg ? '⭐ ' : b.pause ? '☕ ' : ''}${esc(b.titel)}</h3>
-          ${l.length ? `<ul class="aufgaben">${l.map(a => { const mit = a.wer.filter(n => n !== ftWer);
-            const kf = a.karten ? a.karten.filter(id => Z.loet[id]).length : 0, kk = a.karten ? D.loeten.karten.filter(k => a.karten.includes(k.id)) : [];
-            const kFehlt = kk.filter(fehltTeil), kOffen = kk.filter(k => !Z.loet[k.id]);
-            return `<li class="${ftFertig(a) ? 'erledigt' : ''}">${a.karten ? `<span class="haken auto" title="ergibt sich aus den Lötkarten" aria-label="${ftFertig(a) ? 'erledigt' : 'offen'} – aus den Lötkarten">${ftFertig(a) ? '✓' : kf + '/' + a.karten.length}</span>` : `<label class="haken"><input type="checkbox" data-ft="${a.id}" ${Z.ft[a.id] ? 'checked' : ''} aria-label="Aufgabe erledigt"></label>`}
-              <div class="aufgabe-text">${ftWer === 'Alle' ? a.wer.map(n => `<span class="pille ${farbe(n)}">${n}</span>`).join(' ') + ' ' : mit.length ? `<span class="pille">zusammen mit ${mit.join(' und ')}</span> ` : ''}${a.erfolg ? '<span class="pille gut">Ziel</span> ' : ''}
-              <span class="a-text">${esc(a.text)}</span>${a.fertig ? `<span class="a-fertig">Fertig, wenn: ${esc(a.fertig)}</span>` : ''}${a.link ? ` <a class="a-link" href="${esc(a.link)}">Anleitung öffnen →</a>` : ''} ${a.karten ? '' : vonWem('ft', a.id)}
-              ${a.karten ? `<span class="a-karten">Ergibt sich aus den Lötkarten: ${kf} von ${a.karten.length} abgehakt${kOffen.length ? ' – offen: ' + kOffen.map(k => `<a href="#loeten-${k.id}">${esc(k.refs.join(', ') || 'Sichtprüfung')}</a>`).join(', ') : ''}.</span>` : ''}
-              ${kFehlt.length ? `<span class="a-karten"><span class="pille stopp">fehlt – bestellt?</span> ${kFehlt.map(k => esc(k.refs.join(', '))).join(', ')}</span>` : ''}
-              ${a.karten && Z.ft[a.id] && !ftFertig(a) ? `<span class="a-karten detail">Früher hier von Hand abgehakt${META['ft|' + a.id] ? ' (' + esc(META['ft|' + a.id].wer) + ')' : ''} – zählt nicht mehr, es zählen die Lötkarten.</span>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="detail">Kurz durchatmen, etwas trinken.</p>'}</div></li>`; }).join('')}</ol>
-      <section class="karte rand-akz" id="freitag-druck"><h2>Plan: alle ${F.druck.gesamt} Druckteile</h2>
-        <ol class="plan-stufen">
-          <li><b>Heute: Druckplatten 1–7 (17 Teile)</b> – Max, ohne neue Maße.<div class="chips" style="margin-top:6px">${F.druck.jetzt.map(p => `<a class="pille gut" href="#platte-${p.nr}">Platte ${p.nr} · ${p.gramm} g</a>`).join('')}</div></li>
-          <li><b>Heute: Maße an Claude</b> – Helena (A1–A10, B1–B4, Außendurchmesser der Kapillare).</li>
-          <li><b>Erledigt 04.12. abends: Claude hat die Teile neu berechnet</b> – ${D.druck.platten04.length} neue Platten für X1C und A1 mini. <a href="#druck-04">Zu den Druckdateien →</a></li>
-          <li><b>Wochenende: drucken</b> – zuerst Lichtkopf und Lufttest (Blasen in beiden Küvetten), dann Deckel, Klappe, Halter.</li>
-          <li><b>Später:</b> Pumpenhalter ${F.druck.pumpe.map(esc).join(', ')}, wenn die Pumpe da ist.</li></ol></section>
-      <p class="quelle">Quelle: ${esc(F.quelle)}</p>`;
+  // ---------------------------------------------------------------- Heute: alle Teile einmal abhaken
+  const H = D.heute, HT = H.bereiche.flatMap(b => b.teile.map(t => ({ ...t, b: b.id }))), HTEIL = Object.fromEntries(HT.map(t => [t.id, t]));
+  const hKey = id => 'heute-' + id, hDa = t => !!Z.vorhanden[hKey(t.id)];
+  let hOffen = null, hNurOffene = false;
+  const hHaken = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>';
+  const hKnopf = t => `<button type="button" class="h-knopf" data-heute="${t.id}" aria-pressed="${hDa(t)}" aria-label="${esc(t.n)}: ${hDa(t) ? 'ist da' : 'hab ich'}">${hDa(t) ? hHaken + 'Da' : 'Hab ich'}</button>`;
+  const hPille = t => t.s && !hDa(t) ? `<span class="h-status ${H.status[t.s][1]}">${esc(H.status[t.s][0])}</span>` : '';
+  const hKarte = t => `<li class="h-teil${hDa(t) ? ' da' : ''}" data-h="${t.id}">
+      <button type="button" class="h-bild" data-drei="${t.id}" aria-label="${esc(t.n)} in 3D ansehen"><img src="heute/${t.id}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy" decoding="async"><span class="h-3d" aria-hidden="true">3D</span></button>
+      <div class="h-text"><b>${t.m > 1 ? `<span class="h-menge">${t.m} ×</span> ` : ''}${esc(t.n)}</b><span>${esc(t.w)}</span><span class="h-st">${hPille(t)}</span></div>
+      <div class="h-fuss">${hKnopf(t)}</div></li>`;
+  V.heute = () => {
+    if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hDa(t))); hOffen = e ? e.id : ''; }
+    return `<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
+        <p class="unter">Tippe auf <b>Hab ich</b>, wenn das Teil vor dir liegt. Tippe auf das Bild, um es in 3D zu drehen.</p></header>
+      <div class="h-stand"><div class="h-stand-zeile"><b><span id="h-zahl"></span></b><label class="haken"><input type="checkbox" id="h-offene" ${hNurOffene ? 'checked' : ''}><span>nur offene zeigen</span></label></div>
+        <div class="balken"><i id="h-balken"></i></div></div>
+      <div id="h-fertig" class="h-fertig" hidden><b>Alles abgehakt!</b><span>Schreib Claude „Alles abgehakt“. Dann kommt hier die Bauanleitung.</span></div>
+      <div class="h-bereiche${hNurOffene ? ' nur-offen' : ''}">${H.bereiche.map(b => `<section class="h-bereich" id="h-${b.id}"><h2><button type="button" class="h-auf" data-auf="${b.id}" aria-expanded="${hOffen === b.id}" aria-controls="hl-${b.id}">
+          <span class="h-titel">${esc(b.titel)}</span><span class="h-zaehler" data-hz="${b.id}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
+          <ul class="h-liste" id="hl-${b.id}" ${hOffen === b.id ? '' : 'hidden'}>${b.teile.map(hKarte).join('')}</ul></section>`).join('')}</div>
+      <p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
   };
+  // Haken und Zähler auffrischen, ohne die Seite neu zu zeichnen (sonst springen die Bilder)
+  function heuteStand() {
+    if (!$('#h-zahl')) return;
+    const f = HT.filter(hDa).length;
+    $('#h-zahl').textContent = `${f} von ${HT.length} Teilen da`; $('#h-balken').style.width = (100 * f / HT.length) + '%'; $('#h-fertig').hidden = f < HT.length;
+    H.bereiche.forEach(b => { const n = b.teile.filter(hDa).length, z = $(`[data-hz="${b.id}"]`); z.innerHTML = n === b.teile.length ? hHaken + 'fertig' : `${n} von ${b.teile.length}`; z.classList.toggle('fertig', n === b.teile.length); $('#h-' + b.id).classList.toggle('alles-da', n === b.teile.length); });
+    $$('.h-teil').forEach(el => { const t = HTEIL[el.dataset.h]; if (el.classList.contains('da') === hDa(t)) return; el.classList.toggle('da', hDa(t)); el.querySelector('.h-fuss').innerHTML = hKnopf(t); el.querySelector('.h-st').innerHTML = hPille(t); });
+    const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
+  }
+  let hWartet = null;
+  function heuteSetzen(id) {
+    if (teamAktiv() && !ICH()) { hWartet = id; const d = $('#drei'); if (d && d.open) d.close(); anmeldung(true); return; }
+    const t = HTEIL[id], neu = !hDa(t), b = H.bereiche.find(x => x.id === t.b), vorher = b.teile.every(hDa);
+    if (neu) Z.vorhanden[hKey(id)] = true; else delete Z.vorhanden[hKey(id)];
+    team('vorhanden', hKey(id), neu); speichern();
+    const imFokus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.heute === id, inDrei = document.activeElement && document.activeElement.closest && document.activeElement.closest('#drei');
+    heuteStand();
+    if (imFokus) { const k = $(`${inDrei ? '#drei' : '.h-teil[data-h="' + id + '"]'} [data-heute]`); if (k) k.focus({ preventScroll: true }); }
+    if (neu && !vorher && b.teile.every(hDa)) toast(HT.every(hDa) ? 'Alle Teile sind da!' : b.titel + ': alles da');
+  }
+  function heuteAuf(id) {
+    hOffen = hOffen === id ? '' : id;
+    H.bereiche.forEach(b => { const an = hOffen === b.id; $(`[data-auf="${b.id}"]`).setAttribute('aria-expanded', an); $('#hl-' + b.id).hidden = !an; });
+    if (hOffen) $('#h-' + id).scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+  // 3D-Ansicht (model-viewer lädt erst beim ersten Öffnen)
+  let dreiId = null, mvLaden = null;
+  const modelViewer = () => mvLaden = mvLaden || import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js').catch(e => { mvLaden = null; throw e; });
+  function dreiZeigen(id) {
+    const t = HTEIL[id]; let d = $('#drei');
+    if (!d) { d = document.createElement('dialog'); d.id = 'drei'; d.className = 'drei'; d.setAttribute('aria-labelledby', 'drei-name'); document.body.append(d); d.addEventListener('close', () => { const z = dreiId; dreiId = null; d.innerHTML = ''; const k = $(`[data-drei="${z}"]`); if (k) k.focus({ preventScroll: true }); }); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+    dreiId = id; const bild = `heute/${id}.webp?v=${H.v}`;
+    d.innerHTML = `<div class="drei-kopf"><h2 id="drei-name">${t.m > 1 ? t.m + ' × ' : ''}${esc(t.n)}</h2><button type="button" class="drei-zu" data-drei-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="drei-buehne"><img src="${bild}" alt="${esc(t.n)}"><span class="drei-hinweis">3D lädt …</span></div>
+      <div class="drei-fuss"><button type="button" class="knopf zweit" data-drei-weiter="-1" aria-label="Vorheriges Teil">‹</button><div class="h-fuss">${hKnopf(t)}</div><button type="button" class="knopf zweit" data-drei-weiter="1" aria-label="Nächstes Teil">›</button></div>`;
+    if (!d.open) d.showModal();
+    modelViewer().then(() => {
+      if (dreiId !== id) return;
+      const m = document.createElement('model-viewer'); m.src = `heute/${id}.glb?v=${H.v}`; m.alt = t.n + ' als drehbares 3D-Modell';
+      for (const [k, v] of Object.entries({ 'camera-controls': '', 'touch-action': 'none', 'shadow-intensity': '0.9', 'shadow-softness': '0.8', exposure: '1.05', 'tone-mapping': 'neutral', 'camera-orbit': t.orbit || '-32deg 60deg auto', 'interaction-prompt': 'none', 'min-camera-orbit': 'auto 0deg auto', 'max-camera-orbit': 'auto 180deg auto' })) m.setAttribute(k, v);
+      if (BEWEGT) { m.setAttribute('auto-rotate', ''); m.setAttribute('auto-rotate-delay', '1200'); m.setAttribute('rotation-per-second', '24deg'); }
+      const b = d.querySelector('.drei-buehne'); b.append(m);
+      m.addEventListener('load', () => { b.classList.add('bereit'); b.querySelector('.drei-hinweis').textContent = 'ziehen = drehen · zwei Finger = zoomen'; });
+      m.addEventListener('error', () => { m.remove(); const x = b.querySelector('.drei-hinweis'); if (x) x.textContent = 'Die 3D-Ansicht konnte nicht laden. Hier siehst du das Bild.'; });
+    }).catch(() => { const x = $('#drei .drei-hinweis'); if (x) x.textContent = 'Die 3D-Ansicht braucht Internet. Hier siehst du das Bild.'; });
+  }
+  function dreiWeiter(n) { const i = HT.findIndex(t => t.id === dreiId); dreiZeigen(HT[(i + n + HT.length) % HT.length].id); }
+  document.addEventListener('keydown', e => { if (dreiId && !e.target.closest('model-viewer') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) dreiWeiter(e.key === 'ArrowRight' ? 1 : -1); });
 
   V.kabel = () => `<header class="seitenkopf"><h1>Kabel anschließen</h1>
       <p class="unter">Für jedes Kabel: welche Farbe an welchen Pin. Pin 1 ist am Platinenstecker mit einem kleinen Dreieck bzw. dem eckigen Lötpad markiert (im Bild rot). Die Belegung stammt direkt aus der KiCad-Platine.</p></header>
@@ -691,34 +715,39 @@
   window.__mbMasseText = masseText;
 
   // ---------------------------------------------------------------- Router
+  let ansicht = '';
+  function mehrZeigen(an) { document.body.classList.toggle('alles', an); const k = $('#mehr'); k.setAttribute('aria-expanded', an); k.textContent = an ? 'Weitere Seiten ausblenden' : 'Weitere Seiten'; }
   function zeige() {
     let h = location.hash.slice(1);
     try { h = decodeURIComponent(h); } catch (e) { }
-    h = h || 'uebersicht';
+    h = h || 'heute';
     let ziel = h, html;
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
-    else if (h === 'freitag-druck') { ziel = 'freitag'; html = V.freitag(); }
+    else if (h.startsWith('freitag')) { ziel = 'heute'; html = V.heute(); }
     else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
-    else if (['uebersicht', 'freitag', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
-    else { ziel = 'uebersicht'; html = V.uebersicht(); }
+    else if (['heute', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = html;
+    main.innerHTML = (ziel === 'heute' ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    if (ansicht !== ziel && (ziel === 'heute' || window.innerWidth < 900)) mehrZeigen(false);
+    document.body.dataset.ziel = ziel; ansicht = ziel;
     $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (ziel === 'heute') heuteStand();
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
-    const anker = (h.startsWith('mass-') || ['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
+    const anker = (h.startsWith('mass-') || ['druck', 'loeten', 'kabel'].includes(ziel) && h !== ziel) ? document.getElementById(h) : h.startsWith('teil-') ? document.getElementById('t-' + h.slice(5)) : null;
     if (anker) {
-      anker.scrollIntoView({ block: ['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) ? 'start' : 'center' }); if (!['druck', 'loeten', 'freitag', 'kabel'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
+      anker.scrollIntoView({ block: ['druck', 'loeten', 'kabel'].includes(ziel) ? 'start' : 'center' }); if (!['druck', 'loeten', 'kabel'].includes(ziel) || h.startsWith('platte-') || h.startsWith('loeten-l')) anker.classList.add('hervor');
       if (h.startsWith('mass-')) { const i = $('input', anker); if (i) setTimeout(() => i.focus({ preventScroll: true }), 60); }
     } else window.scrollTo(0, 0);
     if (ziel === 'bauen' && $('#d3') && window.MBX) MBX.zeigen3D($('#d3'), D.schritte[parseInt(h.slice(8), 10) - 1], getComputedStyle(document.documentElement).getPropertyValue('--akzent').trim() || '#2c5d8f');
     const t1 = $('h1', main);
-    document.title = (ziel === 'uebersicht' || !t1 ? '' : t1.textContent + ' · ') + 'Messbox Baubegleiter';
+    document.title = (ziel === 'heute' || !t1 ? '' : t1.textContent + ' · ') + 'Messbox Baubegleiter';
   }
   window.addEventListener('hashchange', zeige);
 
@@ -749,7 +778,7 @@
     const t = e.target;
     if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; team('vorhanden', t.dataset.teil, t.checked); speichern(); if (teilFilter.fehlt) teileListe(); }
     if (t.id === 'nur-fehlt') { teilFilter.fehlt = t.checked; teileListe(); }
-    if (t.dataset.ft) { if (t.checked) Z.ft[t.dataset.ft] = true; else delete Z.ft[t.dataset.ft]; team('ft', t.dataset.ft, t.checked); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
+    if (t.id === 'h-offene') { hNurOffene = t.checked; $('.h-bereiche').classList.toggle('nur-offen', t.checked); }
     if (t.dataset.hg) { if (t.checked) Z.hg[t.dataset.hg] = true; else delete Z.hg[t.dataset.hg]; team('hg', t.dataset.hg, t.checked); t.closest('li').classList.toggle('erledigt', t.checked); speichern(); }
     if (t.id === 'bestueckt') { Z.bestueckt = t.checked; team('opt', 'bestueckt', t.checked); speichern(); zeige(); }
     if (t.id === 'import-datei' && t.files[0]) {
@@ -771,8 +800,9 @@
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.ich !== undefined) {
       try { if (t.dataset.ich) localStorage.setItem('mb-bb-ich', t.dataset.ich); else localStorage.setItem('mb-bb-ich', 'gast'); } catch (err) { }
-      if (t.dataset.ich) { ftWer = t.dataset.ich; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } }
-      const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip(); zeige(); return;
+      const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip();
+      if (ansicht === 'heute') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(w); } hWartet = null; return; }
+      zeige(); return;
     }
     if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
     if (t.dataset.wahl) {
@@ -786,7 +816,12 @@
       if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
       return;
     }
-    if (t.dataset.wer) { ftWer = t.dataset.wer; try { localStorage.setItem('mb-bb-wer', ftWer); } catch (err) { } zeige(); }
+    if (t.dataset.heute) { heuteSetzen(t.dataset.heute); return; }
+    if (t.dataset.auf) { heuteAuf(t.dataset.auf); return; }
+    if (t.dataset.drei) { dreiZeigen(t.dataset.drei); return; }
+    if (t.dataset.dreiWeiter) { dreiWeiter(+t.dataset.dreiWeiter); return; }
+    if (t.dataset.dreiZu !== undefined) { $('#drei').close(); return; }
+    if (t.id === 'mehr') { mehrZeigen(!document.body.classList.contains('alles')); return; }
     if (t.dataset.medium) {
       $$('[data-medium]').forEach(b => b.setAttribute('aria-selected', b === t));
       $('#d3').hidden = t.dataset.medium !== '3d'; const f = $('#foto'); if (f) f.hidden = t.dataset.medium !== 'foto';
@@ -831,7 +866,6 @@
 
   navZahlen();
   try { vorherOk = meilensteine().filter(m => m.ok).map(m => m.id); } catch (e) { }
-  { const ich0 = ICH(); if (ich0) { ftWer = ftWer === 'Alle' ? 'Alle' : ich0; } }
   zeige();
   setTimeout(() => { ichChip(); let gast = false; try { gast = localStorage.getItem('mb-bb-ich') === 'gast'; } catch (e) { } if (window.MBTEAM && !ICH() && !gast) anmeldung(); }, 300);
 })();
