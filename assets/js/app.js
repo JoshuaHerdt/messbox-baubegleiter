@@ -598,22 +598,25 @@
 
   // ---------------------------------------------------------------- Heute: alle Teile einmal abhaken
   const H = D.heute, HT = H.bereiche.flatMap(b => b.teile.map(t => ({ ...t, b: b.id }))), HTEIL = Object.fromEntries(HT.map(t => [t.id, t]));
-  const hKey = id => 'heute-' + id, hDa = t => !!Z.vorhanden[hKey(t.id)];
+  // Z.vorhanden['heute-<id>']: true = da, 'fehlt' = hab ich nicht, kein Eintrag = noch nicht geschaut
+  const hKey = id => 'heute-' + id, hStand = t => { const w = Z.vorhanden[hKey(t.id)]; return w === 'fehlt' ? 'fehlt' : w ? 'da' : ''; };
+  const hDa = t => hStand(t) === 'da', hFehlt = t => hStand(t) === 'fehlt', hOk = t => hStand(t) !== '';
   let hOffen = null, hNurOffene = false;
   const hHaken = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>';
-  const hKnopf = t => `<button type="button" class="h-knopf" data-heute="${t.id}" aria-pressed="${hDa(t)}" aria-label="${esc(t.n)}: ${hDa(t) ? 'ist da' : 'hab ich'}">${hDa(t) ? hHaken + 'Da' : 'Hab ich'}</button>`;
+  const hKreuz = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const hKnopf = t => `<button type="button" class="h-knopf" data-heute="${t.id}" data-w="da" aria-pressed="${hDa(t)}" aria-label="${esc(t.n)}: Hab ich">${hDa(t) ? hHaken : ''}Hab ich</button><button type="button" class="h-knopf nein" data-heute="${t.id}" data-w="fehlt" aria-pressed="${hFehlt(t)}" aria-label="${esc(t.n)}: Hab ich nicht">${hFehlt(t) ? hKreuz : ''}Hab ich nicht</button>`;
   const hPille = t => t.s && !hDa(t) ? `<span class="h-status ${H.status[t.s][1]}">${esc(H.status[t.s][0])}</span>` : '';
-  const hKarte = t => `<li class="h-teil${hDa(t) ? ' da' : ''}" data-h="${t.id}">
+  const hKarte = t => `<li class="h-teil ${hStand(t)}" data-st="${hStand(t)}" data-h="${t.id}">
       <button type="button" class="h-bild" data-drei="${t.id}" aria-label="${esc(t.n)} in 3D ansehen"><img src="heute/${t.id}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy" decoding="async"><span class="h-3d" aria-hidden="true">3D</span></button>
       <div class="h-text"><b>${t.m > 1 ? `<span class="h-menge">${t.m} ×</span> ` : ''}${esc(t.n)}</b><span>${esc(t.w)}</span><span class="h-st">${hPille(t)}</span></div>
       <div class="h-fuss">${hKnopf(t)}</div></li>`;
   V.heute = () => {
-    if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hDa(t))); hOffen = e ? e.id : ''; }
+    if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hOk(t))); hOffen = e ? e.id : ''; }
     return `<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
-        <p class="unter">Tippe auf <b>Hab ich</b>, wenn das Teil vor dir liegt. Tippe auf das Bild, um es in 3D zu drehen.</p></header>
+        <p class="unter">Liegt das Teil vor dir? Tippe auf <b>Hab ich</b> oder <b>Hab ich nicht</b>. Tippe auf das Bild, um es in 3D zu drehen.</p></header>
       <div class="h-stand"><div class="h-stand-zeile"><b><span id="h-zahl"></span></b><label class="haken"><input type="checkbox" id="h-offene" ${hNurOffene ? 'checked' : ''}><span>nur offene zeigen</span></label></div>
-        <div class="balken"><i id="h-balken"></i></div></div>
-      <div id="h-fertig" class="h-fertig" hidden><b>Alles abgehakt!</b><span>Schreib Claude „Alles abgehakt“. Dann kommt hier die Bauanleitung.</span></div>
+        <div class="balken h-balken"><i id="h-balken"></i><i id="h-balken-f"></i></div></div>
+      <div id="h-fertig" class="h-fertig" hidden><b>Alles abgehakt!</b><span>Schreib Claude „Alles abgehakt“. Dann kommt hier die Bauanleitung.</span><span id="h-fehlliste"></span></div>
       <div class="h-bereiche${hNurOffene ? ' nur-offen' : ''}">${H.bereiche.map(b => `<section class="h-bereich" id="h-${b.id}"><h2><button type="button" class="h-auf" data-auf="${b.id}" aria-expanded="${hOffen === b.id}" aria-controls="hl-${b.id}">
           <span class="h-titel">${esc(b.titel)}</span><span class="h-zaehler" data-hz="${b.id}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
           <ul class="h-liste" id="hl-${b.id}" ${hOffen === b.id ? '' : 'hidden'}>${b.teile.map(hKarte).join('')}</ul></section>`).join('')}</div>
@@ -622,22 +625,28 @@
   // Haken und Zähler auffrischen, ohne die Seite neu zu zeichnen (sonst springen die Bilder)
   function heuteStand() {
     if (!$('#h-zahl')) return;
-    const f = HT.filter(hDa).length;
-    $('#h-zahl').textContent = `${f} von ${HT.length} Teilen da`; $('#h-balken').style.width = (100 * f / HT.length) + '%'; $('#h-fertig').hidden = f < HT.length;
-    H.bereiche.forEach(b => { const n = b.teile.filter(hDa).length, z = $(`[data-hz="${b.id}"]`); z.innerHTML = n === b.teile.length ? hHaken + 'fertig' : `${n} von ${b.teile.length}`; z.classList.toggle('fertig', n === b.teile.length); $('#h-' + b.id).classList.toggle('alles-da', n === b.teile.length); });
-    $$('.h-teil').forEach(el => { const t = HTEIL[el.dataset.h]; if (el.classList.contains('da') === hDa(t)) return; el.classList.toggle('da', hDa(t)); el.querySelector('.h-fuss').innerHTML = hKnopf(t); el.querySelector('.h-st').innerHTML = hPille(t); });
+    const da = HT.filter(hDa).length, fl = HT.filter(hFehlt), ok = da + fl.length;
+    $('#h-zahl').innerHTML = `${da} da${fl.length ? ` · <span class="h-rot">${fl.length} ${fl.length === 1 ? 'fehlt' : 'fehlen'}</span>` : ''} · ${HT.length - ok} offen`;
+    $('#h-balken').style.width = (100 * da / HT.length) + '%'; $('#h-balken-f').style.width = (100 * fl.length / HT.length) + '%';
+    $('#h-fertig').hidden = ok < HT.length; $('#h-fehlliste').textContent = fl.length ? 'Das fehlt noch: ' + fl.map(t => t.n).join(', ') + '.' : '';
+    H.bereiche.forEach(b => {
+      const n = b.teile.filter(hOk).length, f = b.teile.filter(hFehlt).length, alle = n === b.teile.length, z = $(`[data-hz="${b.id}"]`);
+      z.innerHTML = (alle ? (f ? '' : hHaken + 'alles da') : `${n} von ${b.teile.length}`) + (f ? `${alle ? '' : ' · '}<span class="h-rot">${f} ${f === 1 ? 'fehlt' : 'fehlen'}</span>` : '');
+      z.classList.toggle('fertig', alle && !f); $('#h-' + b.id).classList.toggle('alles-da', alle);
+    });
+    $$('.h-teil').forEach(el => { const t = HTEIL[el.dataset.h], st = hStand(t); if (el.dataset.st === st) return; el.dataset.st = st; el.classList.toggle('da', st === 'da'); el.classList.toggle('fehlt', st === 'fehlt'); el.querySelector('.h-fuss').innerHTML = hKnopf(t); el.querySelector('.h-st').innerHTML = hPille(t); });
     const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
   }
   let hWartet = null;
-  function heuteSetzen(id) {
-    if (teamAktiv() && !ICH()) { hWartet = id; const d = $('#drei'); if (d && d.open) d.close(); anmeldung(true); return; }
-    const t = HTEIL[id], neu = !hDa(t), b = H.bereiche.find(x => x.id === t.b), vorher = b.teile.every(hDa);
-    if (neu) Z.vorhanden[hKey(id)] = true; else delete Z.vorhanden[hKey(id)];
+  function heuteSetzen(id, w) {   // w = 'da' oder 'fehlt'; nochmal tippen nimmt es zurück
+    if (teamAktiv() && !ICH()) { hWartet = [id, w]; const d = $('#drei'); if (d && d.open) d.close(); anmeldung(true); return; }
+    const t = HTEIL[id], neu = hStand(t) === w ? false : w === 'fehlt' ? 'fehlt' : true, b = H.bereiche.find(x => x.id === t.b), vorher = b.teile.every(hDa);
+    if (neu) Z.vorhanden[hKey(id)] = neu; else delete Z.vorhanden[hKey(id)];
     team('vorhanden', hKey(id), neu); speichern();
     const imFokus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.heute === id, inDrei = document.activeElement && document.activeElement.closest && document.activeElement.closest('#drei');
     heuteStand();
-    if (imFokus) { const k = $(`${inDrei ? '#drei' : '.h-teil[data-h="' + id + '"]'} [data-heute]`); if (k) k.focus({ preventScroll: true }); }
-    if (neu && !vorher && b.teile.every(hDa)) toast(HT.every(hDa) ? 'Alle Teile sind da!' : b.titel + ': alles da');
+    if (imFokus) { const k = $(`${inDrei ? '#drei' : '.h-teil[data-h="' + id + '"]'} [data-w="${w}"]`); if (k) k.focus({ preventScroll: true }); }
+    if (neu === true && !vorher && b.teile.every(hDa)) toast(HT.every(hDa) ? 'Alle Teile sind da!' : b.titel + ': alles da');
   }
   function heuteAuf(id) {
     hOffen = hOffen === id ? '' : id;
@@ -801,7 +810,7 @@
     if (t.dataset.ich !== undefined) {
       try { if (t.dataset.ich) localStorage.setItem('mb-bb-ich', t.dataset.ich); else localStorage.setItem('mb-bb-ich', 'gast'); } catch (err) { }
       const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip();
-      if (ansicht === 'heute') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(w); } hWartet = null; return; }
+      if (ansicht === 'heute') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(...w); } hWartet = null; return; }
       zeige(); return;
     }
     if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
@@ -816,7 +825,7 @@
       if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
       return;
     }
-    if (t.dataset.heute) { heuteSetzen(t.dataset.heute); return; }
+    if (t.dataset.heute) { heuteSetzen(t.dataset.heute, t.dataset.w); return; }
     if (t.dataset.auf) { heuteAuf(t.dataset.auf); return; }
     if (t.dataset.drei) { dreiZeigen(t.dataset.drei); return; }
     if (t.dataset.dreiWeiter) { dreiWeiter(+t.dataset.dreiWeiter); return; }

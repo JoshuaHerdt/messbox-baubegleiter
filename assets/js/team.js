@@ -24,6 +24,7 @@
       if (ARTEN.includes(z.art)) {
         if (z.art === 'masse') { if (typeof w === 'string' && w !== '' && w.length < 30) g.masse[key] = w; }
         else if (w === true) g[z.art][key] = true;
+        else if (w === 'fehlt' && z.art === 'vorhanden' && key.startsWith('heute-')) g.vorhanden[key] = 'fehlt';   // „Hab ich nicht“
       } else if (z.art === 'notiz' && typeof w === 'string') g.notizen = w;
       else if (z.art === 'opt' && key === 'bestueckt') g.bestueckt = w === true;
     }
