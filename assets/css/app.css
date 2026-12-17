@@ -607,6 +607,8 @@ body.alles .nav-mehr { display: flex; flex-direction: column; gap: 2px; }
 .h-status.warn { background: var(--warn-hell); color: var(--warn); }
 .h-fuss { display: grid; gap: 8px; padding: 10px 14px 14px; }
 .h-quelle { margin: 0; padding: 0 14px 12px; color: var(--text-2); font-size: .8rem; line-height: 1.35; }
+.h-notiz { margin: 0 14px 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--warn); color: var(--text); font-size: .84rem; line-height: 1.4; }
+.drei .h-notiz { margin: 0 16px 10px; }
 .h-quelle.offen { color: var(--warn); font-weight: 600; }
 .drei .h-quelle { padding: 0 16px 14px; text-align: center; }
 .h-rot { color: var(--stopp); font-weight: 600; }

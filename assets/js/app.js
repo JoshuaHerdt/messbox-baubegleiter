@@ -606,7 +606,7 @@
   const hKreuz = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const hKnopf = t => `<button type="button" class="h-knopf" data-heute="${t.id}" data-w="da" aria-pressed="${hDa(t)}" aria-label="${esc(t.n)}: Hab ich">${hDa(t) ? hHaken : ''}Hab ich</button><button type="button" class="h-knopf nein" data-heute="${t.id}" data-w="fehlt" aria-pressed="${hFehlt(t)}" aria-label="${esc(t.n)}: Hab ich nicht">${hFehlt(t) ? hKreuz : ''}Hab ich nicht</button>`;
   const hPille = t => ['druck', 'haus'].includes(t.s) && !hDa(t) ? `<span class="h-status ${H.status[t.s][1]}">${esc(H.status[t.s][0])}</span>` : '';
-  const hQuelle = t => `<p class="h-quelle${t.s === 'offen' ? ' offen' : ''}">${esc(t.q)}</p>`;
+  const hQuelle = t => `${t.notiz ? `<p class="h-notiz"><b>Merken:</b> ${esc(t.notiz)}</p>` : ''}<p class="h-quelle${t.s === 'offen' ? ' offen' : ''}">${esc(t.q)}</p>`;
   const hKarte = t => `<li class="h-teil ${hStand(t)}" data-st="${hStand(t)}" data-h="${t.id}">
       <button type="button" class="h-bild" data-drei="${t.id}" aria-label="${esc(t.n)} in 3D ansehen"><img src="heute/${t.id}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy" decoding="async"><span class="h-3d" aria-hidden="true">3D</span></button>
       <div class="h-text"><b>${t.m > 1 ? `<span class="h-menge">${t.m} ×</span> ` : ''}${esc(t.n)}</b><span>${esc(t.w)}</span><span class="h-st">${hPille(t)}</span></div>
