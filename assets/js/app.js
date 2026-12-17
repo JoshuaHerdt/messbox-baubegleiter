@@ -605,11 +605,12 @@
   const hHaken = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>';
   const hKreuz = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const hKnopf = t => `<button type="button" class="h-knopf" data-heute="${t.id}" data-w="da" aria-pressed="${hDa(t)}" aria-label="${esc(t.n)}: Hab ich">${hDa(t) ? hHaken : ''}Hab ich</button><button type="button" class="h-knopf nein" data-heute="${t.id}" data-w="fehlt" aria-pressed="${hFehlt(t)}" aria-label="${esc(t.n)}: Hab ich nicht">${hFehlt(t) ? hKreuz : ''}Hab ich nicht</button>`;
-  const hPille = t => t.s && !hDa(t) ? `<span class="h-status ${H.status[t.s][1]}">${esc(H.status[t.s][0])}</span>` : '';
+  const hPille = t => ['druck', 'haus'].includes(t.s) && !hDa(t) ? `<span class="h-status ${H.status[t.s][1]}">${esc(H.status[t.s][0])}</span>` : '';
+  const hQuelle = t => `<p class="h-quelle${t.s === 'offen' ? ' offen' : ''}">${esc(t.q)}</p>`;
   const hKarte = t => `<li class="h-teil ${hStand(t)}" data-st="${hStand(t)}" data-h="${t.id}">
       <button type="button" class="h-bild" data-drei="${t.id}" aria-label="${esc(t.n)} in 3D ansehen"><img src="heute/${t.id}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy" decoding="async"><span class="h-3d" aria-hidden="true">3D</span></button>
       <div class="h-text"><b>${t.m > 1 ? `<span class="h-menge">${t.m} ×</span> ` : ''}${esc(t.n)}</b><span>${esc(t.w)}</span><span class="h-st">${hPille(t)}</span></div>
-      <div class="h-fuss">${hKnopf(t)}</div></li>`;
+      <div class="h-fuss">${hKnopf(t)}</div>${hQuelle(t)}</li>`;
   V.heute = () => {
     if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hOk(t))); hOffen = e ? e.id : ''; }
     return `<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
@@ -662,7 +663,7 @@
     dreiId = id; const bild = `heute/${id}.webp?v=${H.v}`;
     d.innerHTML = `<div class="drei-kopf"><h2 id="drei-name">${t.m > 1 ? t.m + ' × ' : ''}${esc(t.n)}</h2><button type="button" class="drei-zu" data-drei-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="drei-buehne"><img src="${bild}" alt="${esc(t.n)}"><span class="drei-hinweis">3D lädt …</span></div>
-      <div class="drei-fuss"><button type="button" class="knopf zweit" data-drei-weiter="-1" aria-label="Vorheriges Teil">‹</button><div class="h-fuss">${hKnopf(t)}</div><button type="button" class="knopf zweit" data-drei-weiter="1" aria-label="Nächstes Teil">›</button></div>`;
+      <div class="drei-fuss"><button type="button" class="knopf zweit" data-drei-weiter="-1" aria-label="Vorheriges Teil">‹</button><div class="h-fuss">${hKnopf(t)}</div><button type="button" class="knopf zweit" data-drei-weiter="1" aria-label="Nächstes Teil">›</button></div>${hQuelle(t)}`;
     if (!d.open) d.showModal();
     modelViewer().then(() => {
       if (dreiId !== id) return;

@@ -606,6 +606,9 @@ body.alles .nav-mehr { display: flex; flex-direction: column; gap: 2px; }
 .h-status.akz { background: var(--akzent-hell); color: var(--akzent); }
 .h-status.warn { background: var(--warn-hell); color: var(--warn); }
 .h-fuss { display: grid; gap: 8px; padding: 10px 14px 14px; }
+.h-quelle { margin: 0; padding: 0 14px 12px; color: var(--text-2); font-size: .8rem; line-height: 1.35; }
+.h-quelle.offen { color: var(--warn); font-weight: 600; }
+.drei .h-quelle { padding: 0 16px 14px; text-align: center; }
 .h-rot { color: var(--stopp); font-weight: 600; }
 .h-balken { display: flex; }
 .h-stand .h-balken > i { border-radius: 0; }
@@ -653,6 +656,7 @@ body.alles .nav-mehr { display: flex; flex-direction: column; gap: 2px; }
   .h-text { padding: 10px 10px 2px; font-size: .95rem; }
   .h-text > span { font-size: .85rem; }
   .h-fuss { padding: 8px 10px 10px; }
+  .h-teil .h-quelle { padding: 0 10px 10px; font-size: .78rem; }
   .h-knopf { padding: 0 4px; gap: 5px; white-space: nowrap; }
   .h-knopf svg { width: 18px; height: 18px; }
   .h-auf { padding: 0 14px; }
