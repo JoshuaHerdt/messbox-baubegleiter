@@ -50,6 +50,7 @@
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
       navZahlen(); try { feiern(); } catch (e) { }
       if (ansicht === 'heute') { heuteStand(); return; }
+      if (ansicht === 'anleitung') { bauStand(); return; }
       const fokus = document.activeElement;
       if (fokus && (fokus.matches('input[data-mass], textarea#notiz, input#suche'))) { offenRender = true; return; }
       const y = window.scrollY; zeige(); window.scrollTo(0, y);
@@ -613,11 +614,11 @@
       <div class="h-fuss">${hKnopf(t)}</div>${hQuelle(t)}</li>`;
   V.heute = () => {
     if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hOk(t))); hOffen = e ? e.id : ''; }
-    return `<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
+    return `${bWeiche('heute')}<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
         <p class="unter">Liegt das Teil vor dir? Tippe auf <b>Hab ich</b> oder <b>Hab ich nicht</b>. Tippe auf das Bild, um es in 3D zu drehen.</p></header>
       <div class="h-stand"><div class="h-stand-zeile"><b><span id="h-zahl"></span></b><label class="haken"><input type="checkbox" id="h-offene" ${hNurOffene ? 'checked' : ''}><span>nur offene zeigen</span></label></div>
         <div class="balken h-balken"><i id="h-balken"></i><i id="h-balken-f"></i></div></div>
-      <div id="h-fertig" class="h-fertig" hidden><b>Alles abgehakt!</b><span>Schreib Claude „Alles abgehakt“. Dann kommt hier die Bauanleitung.</span><span id="h-fehlliste"></span></div>
+      <div id="h-fertig" class="h-fertig" hidden><b>Alles abgehakt!</b><span id="h-fehlliste"></span><a class="knopf gross" href="#anleitung">Zur Anleitung</a></div>
       <div class="h-bereiche${hNurOffene ? ' nur-offen' : ''}">${H.bereiche.map(b => `<section class="h-bereich" id="h-${b.id}"><h2><button type="button" class="h-auf" data-auf="${b.id}" aria-expanded="${hOffen === b.id}" aria-controls="hl-${b.id}">
           <span class="h-titel">${esc(b.titel)}</span><span class="h-zaehler" data-hz="${b.id}"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
           <ul class="h-liste" id="hl-${b.id}" ${hOffen === b.id ? '' : 'hidden'}>${b.teile.map(hKarte).join('')}</ul></section>`).join('')}</div>
@@ -636,6 +637,7 @@
       z.classList.toggle('fertig', alle && !f); $('#h-' + b.id).classList.toggle('alles-da', alle);
     });
     $$('.h-teil').forEach(el => { const t = HTEIL[el.dataset.h], st = hStand(t); if (el.dataset.st === st) return; el.dataset.st = st; el.classList.toggle('da', st === 'da'); el.classList.toggle('fehlt', st === 'fehlt'); el.querySelector('.h-fuss').innerHTML = hKnopf(t); el.querySelector('.h-st').innerHTML = hPille(t); });
+    bZahl();
     const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
   }
   let hWartet = null;
@@ -645,7 +647,7 @@
     if (neu) Z.vorhanden[hKey(id)] = neu; else delete Z.vorhanden[hKey(id)];
     team('vorhanden', hKey(id), neu); speichern();
     const imFokus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.heute === id, inDrei = document.activeElement && document.activeElement.closest && document.activeElement.closest('#drei');
-    heuteStand();
+    if (ansicht === 'anleitung') bauStand(); else heuteStand();
     if (imFokus) { const k = $(`${inDrei ? '#drei' : '.h-teil[data-h="' + id + '"]'} [data-w="${w}"]`); if (k) k.focus({ preventScroll: true }); }
     if (neu === true && !vorher && b.teile.every(hDa)) toast(HT.every(hDa) ? 'Alle Teile sind da!' : b.titel + ': alles da');
   }
@@ -677,6 +679,102 @@
   }
   function dreiWeiter(n) { const i = HT.findIndex(t => t.id === dreiId); dreiZeigen(HT[(i + n + HT.length) % HT.length].id); }
   document.addEventListener('keydown', e => { if (dreiId && !e.target.closest('model-viewer') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) dreiWeiter(e.key === 'ArrowRight' ? 1 : -1); });
+
+  // ---------------------------------------------------------------- Anleitung: Karten sortieren sich nach den Haken von „Heute“
+  // Fertig = Z.ft['bau-<id>']; Teile = Z.vorhanden['heute-<id>']
+  const B = D.anleitung, BK = B.karten, BID = Object.fromEntries(BK.map(k => [k.id, k]));
+  const bKey = id => 'bau-' + id, bDa = k => !!Z.ft[bKey(k.id)], hName = id => HTEIL[id].n;
+  const bFehlt = k => k.br.filter(i => hFehlt(HTEIL[i])), bOffen = k => k.br.filter(i => !hOk(HTEIL[i])), bVor = k => k.nach.filter(i => !bDa(BID[i]));
+  const bDruckOffen = () => HT.filter(t => t.b === 'druck' && !hOk(t)).length;
+  const bLage = k => bDa(k) ? 'fertig' : bFehlt(k).length ? 'fehlt' : bVor(k).length ? 'wartet' : bOffen(k).length || k.dr && bDruckOffen() ? 'offen' : 'geht';
+  const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
+  const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
+  let bPlatz = null, bKarte = null;
+  const bGruppen = [['geht', 'Jetzt machen', 'Alle Teile dafür sind da.'], ['offen', 'Teile noch abhaken', 'Schau nach, ob alles da ist. Dann kannst du anfangen.'], ['wartet', 'Kommt danach', 'Diese Karten warten auf eine andere.'], ['morgen', 'Frühestens morgen', 'Der Kleber muss erst 12 Stunden trocknen.'], ['fehlt', 'Geht noch nicht', 'Hier fehlt ein Teil.'], ['fertig', 'Fertig', '']];
+  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a></div>`;
+  function bZahl() {
+    const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
+    const ok = HT.filter(hOk).length, f = BK.filter(bDa).length, g = BK.filter(k => bLage(k) === 'geht' && !k.m).length;
+    a.textContent = ok === HT.length ? 'alle abgehakt' : `${ok} von ${HT.length} abgehakt`; b.textContent = `${f} von ${BK.length} fertig` + (g ? `, ${g} ${g === 1 ? 'geht' : 'gehen'} jetzt` : '');
+  }
+  function bZeile(k) {
+    const l = bLage(k), fe = bFehlt(k), v = bVor(k), o = bOffen(k);
+    const grund = l === 'fehlt' ? 'Fehlt: ' + bListe(fe.map(hName)) : l === 'wartet' ? 'Erst: ' + bListe(v.map(i => BID[i].t)) : l === 'offen' ? (k.dr ? `Noch abhaken: ${bDruckOffen()} 3D-Druck-Teile` : `Noch abhaken: ${bListe(o.map(hName))}`) : '';
+    return `<li class="b-zeile ${l}"><a href="#bau-${k.id}"><img src="anleitung/${k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="b-zt"><b>${l === 'fertig' ? hHaken : ''}${esc(k.t)}</b><span>etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</span>${grund ? `<span class="b-grund">${esc(grund)}</span>` : ''}</span></a></li>`;
+  }
+  function bListeHtml() {
+    const L = BK.filter(k => k.p === bPlatz), rest = L.filter(k => !bDa(k) && !k.m).reduce((s, k) => s + k.z, 0);
+    return `<p class="b-rest">${L.filter(bDa).length} von ${L.length} Karten fertig.${rest ? ` Für heute noch etwa ${bDauer(rest)} Arbeit.` : ''}</p>` + bGruppen.map(([g, titel, text]) => {
+      const X = L.filter(k => { const l = bLage(k); return (k.m && l !== 'fertig' && l !== 'fehlt' ? 'morgen' : l) === g; });
+      return X.length ? `<section class="b-gruppe b-${g}"><h2>${titel}</h2>${text ? `<p>${text}</p>` : ''}<ol>${X.map(bZeile).join('')}</ol></section>` : '';
+    }).join('');
+  }
+  const bTabs = () => B.plaetze.map(p => { const L = BK.filter(k => k.p === p.id); return `<button type="button" role="tab" data-bplatz="${p.id}" aria-selected="${p.id === bPlatz}"><b>${esc(p.t)}</b><small>${L.filter(bDa).length} von ${L.length} fertig</small></button>`; }).join('');
+  V.anleitung = () => {
+    bKarte = null; if (bPlatz === null) bPlatz = ICH() === 'Max' ? 1 : ICH() === 'Joshi' ? 2 : 1;
+    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Anleitung für heute</h1><p class="unter">Einer macht Platine und 3D-Druck, einer die Box. Die Karten sortieren sich nach euren Haken. Fang immer oben an.</p></header>
+      <div class="b-tabs" role="tablist" aria-label="Arbeitsplatz">${bTabs()}</div><div id="b-liste">${bListeHtml()}</div>${bTeam()}`;
+  };
+  const bTeam = () => `<p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
+  function bTeileHtml(k) {
+    const z = (i, gut) => { const t = HTEIL[i], s = hStand(t); return `<li class="${s || 'frei'}"><button type="button" data-drei="${i}"><img src="heute/${i}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy"><span>${esc(t.n)}<small>${s === 'da' ? 'da' : s === 'fehlt' ? 'fehlt' : 'noch nicht abgehakt'}${gut ? ', geht auch ohne' : ''}</small></span></button></li>`; };
+    const o = bOffen(k), fe = bFehlt(k);
+    return (k.br.length || k.gut.length ? `<h2>Hinlegen</h2><ul class="b-teile">${k.br.map(i => z(i)).join('')}${k.gut.map(i => z(i, true)).join('')}</ul>` : '')
+      + (o.length ? `<button type="button" class="knopf zweit b-alle" data-balle="${k.id}">${o.length === 1 ? 'Das offene Teil liegt da' : `Alle ${o.length} offenen Teile liegen da`}</button>` : '')
+      + (fe.length ? `<div class="sperre"><b>Es fehlt: ${esc(fe.map(hName).join(', '))}</b>Mach solange eine andere Karte.</div>` : '')
+      + (bVor(k).length ? `<div class="warnung"><b>Vorher fertig machen</b>${bVor(k).map(i => `<a href="#bau-${i}">${esc(BID[i].t)}</a>`).join('<br>')}</div>` : '');
+  }
+  function bDruckHtml() {
+    const offen = bDruckOffen(), X = B.druck.map(d => ({ ...d, f: d.t.filter(i => hFehlt(HTEIL[i])) })).filter(d => d.f.length);
+    return `<h2>Das müsst ihr drucken</h2>` + (offen ? `<p class="b-grund">${offen} 3D-Druck-Teile sind noch nicht abgehakt. <a href="#heute">Jetzt abhaken</a></p>` : '')
+      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && d.f.length < d.t.length ? ' Die anderen Teile auf der Platte vorher löschen, dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
+  }
+  const bFuss = k => { const L = BK.filter(x => x.p === k.p), i = L.indexOf(k), frei = x => !bDa(x) && !x.m && !bFehlt(x).length && bVor(x).every(v => v === k.id), n = L.slice(i + 1).find(frei) || L.slice(0, i).find(frei);
+    return `<button type="button" class="knopf gross b-fertig${bDa(k) ? ' an' : ''}" data-bfertig="${k.id}" aria-pressed="${bDa(k)}">${bDa(k) ? hHaken + 'Fertig' : 'Karte ist fertig'}</button>${n ? `<a class="b-naechste" href="#bau-${n.id}"><small>Danach</small><b>${esc(n.t)}</b></a>` : ''}`; };
+  V.baukarte = id => {
+    const k = BID[id]; bKarte = id; bPlatz = k.p;
+    return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf"><h1>${esc(k.t)}</h1><p class="unter">${esc(B.plaetze.find(p => p.id === k.p).t)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
+      <div class="b-karte"><div class="b-sicht"><div class="b-buehne" id="b-buehne"><img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900"></div>
+        ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
+        ${k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
+      <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2><ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+        ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei vom Deckel laden</a></p>` : ''}
+        ${k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : ''}${k.tab ? `<div class="b-tab">${k.tab}</div>` : ''}${k.dr ? `<div id="b-druck">${bDruckHtml()}</div>` : ''}
+        <div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>
+        <div class="b-fuss" id="b-fuss">${bFuss(k)}</div>${k.s ? `<p class="detail"><a href="#${k.s}">Ausführliche Anleitung mit mehr Details</a></p>` : ''}</div></div>${bTeam()}`;
+  };
+  // nur Teile auffrischen, die sich ändern: das 3D-Modell läuft weiter
+  function bauStand() {
+    const setze = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
+    if (bKarte) { const k = BID[bKarte]; setze($('#b-teile'), bTeileHtml(k)); setze($('#b-fuss'), bFuss(k)); if (k.dr) setze($('#b-druck'), bDruckHtml()); }
+    else { setze($('#b-liste'), bListeHtml()); setze($('.b-tabs'), bTabs()); bZahl(); }
+    const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
+  }
+  function bauFertig(id) {
+    if (teamAktiv() && !ICH()) { anmeldung(true); return; }
+    const an = !bDa(BID[id]); if (an) Z.ft[bKey(id)] = true; else delete Z.ft[bKey(id)];
+    team('ft', bKey(id), an); speichern(); bauStand(); const b = $('[data-bfertig]'); if (b) b.focus({ preventScroll: true });
+    if (an) toast('Karte fertig: ' + BID[id].t);
+  }
+  function bauAlleDa(id) {
+    if (teamAktiv() && !ICH()) { anmeldung(true); return; }
+    bOffen(BID[id]).forEach(i => { Z.vorhanden[hKey(i)] = true; team('vorhanden', hKey(i), true); }); speichern(); bauStand();
+  }
+  function bauDrei(btn) {
+    const u = $('#b-buehne'), k = BID[bKarte], alt = u.querySelector('model-viewer'), text = k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen';
+    if (alt) { alt.remove(); u.classList.remove('bereit'); btn.textContent = text; btn.setAttribute('aria-pressed', 'false'); return; }
+    btn.textContent = '3D lädt …'; btn.disabled = true;
+    const weg = () => { btn.disabled = false; btn.textContent = '3D konnte nicht laden. Nochmal versuchen'; };
+    modelViewer().then(() => {
+      if (!btn.isConnected) return;
+      const m = document.createElement('model-viewer'); m.src = `anleitung/${k.id}.glb?v=${B.v}`; m.alt = k.t + ' als drehbares 3D-Modell';
+      for (const [a, v] of Object.entries({ 'camera-controls': '', 'touch-action': 'pan-y', 'shadow-intensity': '0.6', 'tone-mapping': 'neutral', 'camera-orbit': k.o, 'interaction-prompt': 'none' })) m.setAttribute(a, v);
+      if (BEWEGT) m.setAttribute('autoplay', '');
+      u.append(m);
+      m.addEventListener('load', () => { u.classList.add('bereit'); btn.disabled = false; btn.textContent = 'Wieder das Bild zeigen'; btn.setAttribute('aria-pressed', 'true'); });
+      m.addEventListener('error', () => { m.remove(); weg(); });
+    }).catch(weg);
+  }
 
   V.kabel = () => `<header class="seitenkopf"><h1>Kabel anschließen</h1>
       <p class="unter">Für jedes Kabel: welche Farbe an welchen Pin. Pin 1 ist am Platinenstecker mit einem kleinen Dreieck bzw. dem eckigen Lötpad markiert (im Bild rot). Die Belegung stammt direkt aus der KiCad-Platine.</p></header>
@@ -737,16 +835,19 @@
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
+    else if (h === 'anleitung') html = V.anleitung();
+    else if (h.startsWith('bau-') && BID[h.slice(4)]) { ziel = 'anleitung'; html = V.baukarte(h.slice(4)); }
     else if (h.startsWith('freitag')) { ziel = 'heute'; html = V.heute(); }
     else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
     else if (['heute', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = (ziel === 'heute' ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
-    if (ansicht !== ziel && (ziel === 'heute' || window.innerWidth < 900)) mehrZeigen(false);
+    main.innerHTML = (ziel === 'heute' || ziel === 'anleitung' ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    if (ansicht !== ziel && (ziel === 'heute' || ziel === 'anleitung' || window.innerWidth < 900)) mehrZeigen(false);
     document.body.dataset.ziel = ziel; ansicht = ziel;
     $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (ziel === 'heute') heuteStand();
+    if (ziel === 'anleitung') bauStand();
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
     if (ziel === 'sichern') $('#masse-text').value = masseText();
@@ -826,6 +927,10 @@
       if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
       return;
     }
+    if (t.dataset.bplatz) { bPlatz = +t.dataset.bplatz; bauStand(); const n = $(`[data-bplatz="${bPlatz}"]`); if (n) n.focus({ preventScroll: true }); return; }
+    if (t.dataset.bfertig) { bauFertig(t.dataset.bfertig); return; }
+    if (t.dataset.balle) { bauAlleDa(t.dataset.balle); return; }
+    if (t.id === 'b-drei') { bauDrei(t); return; }
     if (t.dataset.heute) { heuteSetzen(t.dataset.heute, t.dataset.w); return; }
     if (t.dataset.auf) { heuteAuf(t.dataset.auf); return; }
     if (t.dataset.drei) { dreiZeigen(t.dataset.drei); return; }
