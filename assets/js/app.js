@@ -433,7 +433,6 @@
           <p class="detail">ca. ${p.gramm} g · höchstes Teil ${p.hoehe} mm</p>
           ${p.pruefteil ? `<p><span class="pille ${p7ok ? 'gut' : 'warn'}">${p7ok ? '✓ P7 passt' : 'zuerst drucken – Prüfteil'}</span></p>` : ''}
           ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'gesperrt bis P7 passt'}</span></p>` : ''}
-          ${p.nach_kk ? `<p><span class="pille stopp">erst nach den Messkarten <a href="#mass-KK1">KK1–KK8</a></span></p>` : ''}
           ${p.ersetzt ? `<p><span class="pille warn">ersetzt – neue Datei: <a href="#druck-05">${esc(p.ersetzt)}</a></span></p>` : ''}
           <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
@@ -479,7 +478,7 @@
       <div class="warnung"><b>Deckel erst nach der P7-Prüfung</b>Zuerst die Adapterplatte P7 auf den Schacht legen (<a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a>). Erst wenn sie passt, den Deckel drucken. Er ist eine Probe: Danach kommt die Schachtprobe${deckelAb ? ` (<a href="#schritt-${deckelAb.nr + 1}">Schritt ${deckelAb.nr + 1}</a>)` : ''}. Passt die Öffnung nicht genau über den Schacht, werden Deckel und Klappe angepasst und neu gedruckt.</div>
       <div class="knopfreihe" style="margin:10px 0">${dl(P.zip05, 'Beide Dateien als ZIP', P.zip05_kb, true)}</div>
       <div class="platten">${P.kammer05.map(kammer05).join('')}</div>
-      <p class="detail">Noch nicht drucken: Modulfach P2 + Fachdeckel P2b (später, X1C allein), Küvettenheber P23 (kommt später), Farbmarken (optional), Sensorclip (erst nach den Messkarten KK1–KK8), Pumpenhalter (erst wenn die Pumpe da ist).</p>
+      <p class="detail">Noch nicht drucken: Modulfach P2 + Fachdeckel P2b (später, X1C allein), Küvettenheber P23 (kommt später), Farbmarken (optional), Pumpenhalter (erst wenn die Pumpe da ist).</p>
       <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">05.12.</span>Nach Helenas Maßen (vom 04.12.) – in dieser Reihenfolge</h2>
       <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken. Deckel A06 (Probe) und Klappe P25 gibt es jetzt in den Kammerteilen 06.12. (oben).`}</div>
       <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, `Alle ${P.platten04.length} Platten als ZIP`, P.zip04_kb, true)}</div>
