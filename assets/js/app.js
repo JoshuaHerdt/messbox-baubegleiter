@@ -712,7 +712,7 @@
         <ol>${H1.map((k, i) => bZeile(k, i + 1, k === jetzt)).join('')}</ol><h3>Wenn noch Zeit ist</h3><ol>${H2.map((k, i) => bZeile(k, H1.length + i + 1, k === jetzt)).join('')}</ol></section>`;
     };
     const gesperrt = k => !bDa(k) && (bFehlt(k).length > 0 && !k.h || bVor(k).some(i => gesperrt(BID[i]))), R = BK.filter(k => !k.h), da = R.filter(bDa), frei = R.filter(k => !bDa(k) && !gesperrt(k)), zu = R.filter(k => !bDa(k) && gesperrt(k));
-    const dr = B.dplan.map(([d, t]) => [d, t.filter(x => !hDa(HTEIL[x[0]]))]).filter(x => x[1].length);
+    const dr = B.dplan.map(([d, t]) => [d, t.filter(x => x[0].startsWith('karte:') ? !bDa(x[0].slice(6)) : !hDa(HTEIL[x[0]]))]).filter(x => x[1].length);
     const block = (titel, text, X) => X.length ? `<section class="b-gruppe"><h2>${titel}</h2>${text ? `<p>${text}</p>` : ''}<ol class="b-zwei">${X.map(k => bZeile(k)).join('')}</ol></section>` : '';
     return `<div class="b-plan">${B.plaetze.filter(p => p.id < 4).sort((a, b) => a.id - b.id).map(spalte).join('')}</div>`
       + (dr.length ? `<section class="b-gruppe b-drucker"><h2>Die zwei Drucker</h2><p>Darum kümmert sich Max. Alle Dateien: <a href="#bau-d2">Fehlende Druckteile drucken</a></p>${dr.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : '')
@@ -748,7 +748,7 @@
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
         ${k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
       <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2><ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-        ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei vom Deckel laden</a></p>` : ''}
+        ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei laden</a></p>` : ''}
         ${k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : ''}${k.tab ? `<div class="b-tab">${k.tab}</div>` : ''}${k.dr ? `<div id="b-druck">${bDruckHtml()}</div>` : ''}
         <div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>
         <div class="b-fuss" id="b-fuss">${bFuss(k)}</div>${k.s ? `<p class="detail"><a href="#${k.s}">Ausführliche Anleitung mit mehr Details</a></p>` : ''}</div></div>${bTeam()}`;
