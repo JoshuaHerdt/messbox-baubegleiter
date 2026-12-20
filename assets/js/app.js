@@ -690,30 +690,40 @@
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
   let bPlatz = null, bKarte = null;
-  const bGruppen = [['geht', 'Jetzt machen', 'Alle Teile dafür sind da.'], ['offen', 'Teile noch abhaken', 'Schau nach, ob alles da ist. Dann kannst du anfangen.'], ['wartet', 'Kommt danach', 'Diese Karten warten auf eine andere.'], ['morgen', 'Frühestens morgen', 'Der Kleber muss erst 12 Stunden trocknen.'], ['fehlt', 'Geht noch nicht', 'Hier fehlt ein Teil.'], ['fertig', 'Fertig', '']];
   const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a></div>`;
   function bZahl() {
     const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
     const ok = HT.filter(hOk).length, f = BK.filter(bDa).length, g = BK.filter(k => bLage(k) === 'geht' && !k.m).length;
     a.textContent = ok === HT.length ? 'alle abgehakt' : `${ok} von ${HT.length} abgehakt`; b.textContent = `${f} von ${BK.length} fertig` + (g ? `, ${g} ${g === 1 ? 'geht' : 'gehen'} jetzt` : '');
   }
-  function bZeile(k) {
-    const l = bLage(k), fe = bFehlt(k), v = bVor(k), o = bOffen(k);
-    const grund = l === 'fehlt' ? 'Fehlt: ' + bListe(fe.map(hName)) : l === 'wartet' ? 'Erst: ' + bListe(v.map(i => BID[i].t)) : l === 'offen' ? (k.dr ? `Noch abhaken: ${bDruckOffen()} 3D-Druck-Teile` : `Noch abhaken: ${bListe(o.map(hName))}`) : '';
-    return `<li class="b-zeile ${l}"><a href="#bau-${k.id}"><img src="anleitung/${k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="b-zt"><b>${l === 'fertig' ? hHaken : ''}${esc(k.t)}</b><span>etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</span>${grund ? `<span class="b-grund">${esc(grund)}</span>` : ''}</span></a></li>`;
+  // grund nur zeigen, wenn man selbst nichts dafür tun kann: Teil fehlt oder die andere Person ist noch dran
+  const bGrund = k => { const l = bLage(k), fe = bFehlt(k), v = bVor(k), o = bOffen(k);
+    if (l === 'fehlt') return fe.every(i => HTEIL[i].b === 'druck') ? 'Wartet auf den Drucker: ' + bListe(fe.map(hName)) : 'Fehlt: ' + bListe(fe.map(hName));
+    if (l === 'wartet') { const x = k.h ? v.filter(i => BID[i].p !== k.p) : v; return x.length ? 'Erst: ' + bListe(x.map(i => BID[i].t)) : ''; }
+    return l === 'offen' ? (k.dr ? `Noch abhaken: ${bDruckOffen()} 3D-Druck-Teile` : `Noch abhaken: ${bListe(o.map(hName))}`) : ''; };
+  function bZeile(k, nr, jetzt) {
+    const l = bLage(k), grund = bGrund(k);
+    return `<li class="b-zeile ${l}${jetzt ? ' jetzt' : ''}"><a href="#bau-${k.id}"><img src="anleitung/${k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="b-zt"><b>${l === 'fertig' ? hHaken : nr ? nr + '. ' : ''}${esc(k.t)}</b><span>${jetzt ? '<em>Jetzt</em> ' : ''}etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</span>${grund ? `<span class="b-grund">${esc(grund)}</span>` : ''}</span></a></li>`;
   }
   function bListeHtml() {
-    const L = BK.filter(k => k.p === bPlatz), rest = L.filter(k => !bDa(k) && !k.m).reduce((s, k) => s + k.z, 0);
-    return `<p class="b-rest">${L.filter(bDa).length} von ${L.length} Karten fertig.${rest ? ` Für heute noch etwa ${bDauer(rest)} Arbeit.` : ''}</p>` + bGruppen.map(([g, titel, text]) => {
-      const X = L.filter(k => { const l = bLage(k); return (k.m && l !== 'fertig' && l !== 'fehlt' ? 'morgen' : l) === g; });
-      return X.length ? `<section class="b-gruppe b-${g}"><h2>${titel}</h2>${text ? `<p>${text}</p>` : ''}<ol>${X.map(bZeile).join('')}</ol></section>` : '';
-    }).join('');
+    const spalte = p => {
+      const H1 = BK.filter(k => k.p === p.id && k.h === 1), H2 = BK.filter(k => k.p === p.id && k.h === 2), f = H1.filter(bDa).length, rest = H1.filter(k => !bDa(k)).reduce((s, k) => s + k.z, 0), jetzt = [...H1, ...H2].find(k => bLage(k) === 'geht');
+      return `<section class="b-spalte" data-platz="${p.id}" ${p.id === bPlatz ? 'data-an' : ''}><h2>${esc(p.n)}<small>${esc(p.t)}</small></h2><p class="b-rest">${f === H1.length ? 'Alles für heute geschafft!' : `${f} von ${H1.length} fertig, noch etwa ${bDauer(rest)}`}</p>
+        <ol>${H1.map((k, i) => bZeile(k, i + 1, k === jetzt)).join('')}</ol><h3>Wenn noch Zeit ist</h3><ol>${H2.map((k, i) => bZeile(k, H1.length + i + 1, k === jetzt)).join('')}</ol></section>`;
+    };
+    const gesperrt = k => !bDa(k) && (bFehlt(k).length > 0 && !k.h || bVor(k).some(i => gesperrt(BID[i]))), R = BK.filter(k => !k.h), da = R.filter(bDa), frei = R.filter(k => !bDa(k) && !gesperrt(k)), zu = R.filter(k => !bDa(k) && gesperrt(k));
+    const dr = B.dplan.map(([d, t]) => [d, t.filter(x => !hDa(HTEIL[x[0]]))]).filter(x => x[1].length);
+    const block = (titel, text, X) => X.length ? `<section class="b-gruppe"><h2>${titel}</h2>${text ? `<p>${text}</p>` : ''}<ol class="b-zwei">${X.map(k => bZeile(k)).join('')}</ol></section>` : '';
+    return `<div class="b-plan">${B.plaetze.filter(p => p.id < 4).sort((a, b) => a.id - b.id).map(spalte).join('')}</div>`
+      + (dr.length ? `<section class="b-gruppe b-drucker"><h2>Die zwei Drucker</h2><p>Darum kümmert sich Max. Alle Dateien: <a href="#bau-d2">Fehlende Druckteile drucken</a></p>${dr.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : '')
+      + block('Danach zusammen', 'Das macht ihr, wenn die Karten davor fertig sind.', frei)
+      + block('Geht noch nicht', 'Hier fehlt noch ein Teil oder eine Karte davor. Ist das Teil da, drück bei „Teile abhaken“ auf Da. Dann geht die Karte auf.', zu) + block('Auch schon fertig', '', da);
   }
-  const bTabs = () => B.plaetze.map(p => { const L = BK.filter(k => k.p === p.id); return `<button type="button" role="tab" data-bplatz="${p.id}" aria-selected="${p.id === bPlatz}"><b>${esc(p.t)}</b><small>${L.filter(bDa).length} von ${L.length} fertig</small></button>`; }).join('');
+  const bTabs = () => B.plaetze.filter(p => p.id < 4).map(p => { const L = BK.filter(k => k.p === p.id && k.h === 1); return `<button type="button" role="tab" data-bplatz="${p.id}" aria-selected="${p.id === bPlatz}"><b>${esc(p.n)}</b><small>${L.filter(bDa).length} von ${L.length} fertig</small></button>`; }).join('');
   V.anleitung = () => {
-    bKarte = null; if (bPlatz === null) bPlatz = ICH() === 'Max' ? 1 : ICH() === 'Joshi' ? 2 : 1;
-    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Anleitung für heute</h1><p class="unter">Einer macht Platine und 3D-Druck, einer die Box. Die Karten sortieren sich nach euren Haken. Fang immer oben an.</p></header>
-      <div class="b-tabs" role="tablist" aria-label="Arbeitsplatz">${bTabs()}</div><div id="b-liste">${bListeHtml()}</div>${bTeam()}`;
+    bKarte = null; if (bPlatz !== 1 && bPlatz !== 2) bPlatz = ICH() === 'Joshi' ? 2 : 1;
+    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Plan für heute</h1><p class="unter">Jeder arbeitet seine Liste von oben nach unten ab. Tippe auf eine Karte, dann siehst du Bild, 3D und jeden Schritt.</p></header>
+      <div class="b-tabs" role="tablist" aria-label="Wer baut?">${bTabs()}</div><div id="b-liste">${bListeHtml()}</div>${bTeam()}`;
   };
   const bTeam = () => `<p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
   function bTeileHtml(k) {
@@ -721,19 +731,19 @@
     const o = bOffen(k), fe = bFehlt(k);
     return (k.br.length || k.gut.length ? `<h2>Hinlegen</h2><ul class="b-teile">${k.br.map(i => z(i)).join('')}${k.gut.map(i => z(i, true)).join('')}</ul>` : '')
       + (o.length ? `<button type="button" class="knopf zweit b-alle" data-balle="${k.id}">${o.length === 1 ? 'Das offene Teil liegt da' : `Alle ${o.length} offenen Teile liegen da`}</button>` : '')
-      + (fe.length ? `<div class="sperre"><b>Es fehlt: ${esc(fe.map(hName).join(', '))}</b>Mach solange eine andere Karte.</div>` : '')
+      + (fe.length ? `<div class="sperre"><b>Es fehlt: ${esc(fe.map(hName).join(', '))}</b>Mach solange eine andere Karte. Ist es da, tippe oben auf das Teil und drück Da.</div>` : '')
       + (bVor(k).length ? `<div class="warnung"><b>Vorher fertig machen</b>${bVor(k).map(i => `<a href="#bau-${i}">${esc(BID[i].t)}</a>`).join('<br>')}</div>` : '');
   }
   function bDruckHtml() {
     const offen = bDruckOffen(), X = B.druck.map(d => ({ ...d, f: d.t.filter(i => hFehlt(HTEIL[i])) })).filter(d => d.f.length);
     return `<h2>Das müsst ihr drucken</h2>` + (offen ? `<p class="b-grund">${offen} 3D-Druck-Teile sind noch nicht abgehakt. <a href="#heute">Jetzt abhaken</a></p>` : '')
-      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && d.f.length < d.t.length ? ' Die anderen Teile auf der Platte vorher löschen, dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
+      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && d.f.length < d.t.length ? ' Was schon da ist, vorher auf der Platte löschen. Dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
   }
   const bFuss = k => { const L = BK.filter(x => x.p === k.p), i = L.indexOf(k), frei = x => !bDa(x) && !x.m && !bFehlt(x).length && bVor(x).every(v => v === k.id), n = L.slice(i + 1).find(frei) || L.slice(0, i).find(frei);
     return `<button type="button" class="knopf gross b-fertig${bDa(k) ? ' an' : ''}" data-bfertig="${k.id}" aria-pressed="${bDa(k)}">${bDa(k) ? hHaken + 'Fertig' : 'Karte ist fertig'}</button>${n ? `<a class="b-naechste" href="#bau-${n.id}"><small>Danach</small><b>${esc(n.t)}</b></a>` : ''}`; };
   V.baukarte = id => {
     const k = BID[id]; bKarte = id; bPlatz = k.p;
-    return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf"><h1>${esc(k.t)}</h1><p class="unter">${esc(B.plaetze.find(p => p.id === k.p).t)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
+    return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf"><h1>${esc(k.t)}</h1><p class="unter">${esc(B.plaetze.find(p => p.id === k.p).n)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
       <div class="b-karte"><div class="b-sicht"><div class="b-buehne" id="b-buehne"><img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900"></div>
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
         ${k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
