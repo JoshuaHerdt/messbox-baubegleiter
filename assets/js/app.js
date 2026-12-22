@@ -721,7 +721,7 @@
   const bTabs = () => B.plaetze.filter(p => p.id < 4).map(p => { const L = BK.filter(k => k.p === p.id && k.h === 1); return `<button type="button" role="tab" data-bplatz="${p.id}" aria-selected="${p.id === bPlatz}"><b>${esc(p.n)}</b><small>${L.filter(bDa).length} von ${L.length} fertig</small></button>`; }).join('');
   V.anleitung = () => {
     bKarte = null; if (bPlatz !== 1 && bPlatz !== 2) bPlatz = ICH() === 'Joshi' ? 2 : 1;
-    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Plan für heute</h1><p class="unter">Jeder arbeitet seine Liste von oben nach unten ab. Tippe auf eine Karte, dann siehst du Bild, 3D und jeden Schritt.</p></header>
+    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Plan für heute</h1><p class="unter">Jeder arbeitet seine Liste von oben nach unten ab. Tippe auf eine Karte, dann siehst du Bild, 3D und jeden Schritt.</p><p><a class="knopf zweit" href="bau3d.html">Bauanleitung in 3D</a></p></header>
       <div class="b-tabs" role="tablist" aria-label="Wer baut?">${bTabs()}</div><div id="b-liste">${bListeHtml()}</div>${bTeam()}`;
   };
   const bTeam = () => `<p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
@@ -743,9 +743,9 @@
   V.baukarte = id => {
     const k = BID[id]; bKarte = id; bPlatz = k.p;
     return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf"><h1>${esc(k.t)}</h1><p class="unter">${esc(B.plaetze.find(p => p.id === k.p).n)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
-      <div class="b-karte"><div class="b-sicht"><div class="b-buehne" id="b-buehne"><img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900"></div>
+      <div class="b-karte"><div class="b-sicht">${k.d3 ? `<a class="b-buehne b-weg3" href="bau3d.html#${id}-1" aria-label="Schritt für Schritt in 3D ansehen">` : '<div class="b-buehne" id="b-buehne">'}<img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900">${k.d3 ? '<span>In 3D ansehen</span></a>' : '</div>'}
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
-        ${k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
+        ${k.d3 ? `<a class="knopf gross b-start3" href="bau3d.html#${id}-1">Schritt für Schritt in 3D</a>` : k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
       <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2><ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei laden</a></p>` : ''}
         ${k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : ''}${k.tab ? `<div class="b-tab">${k.tab}</div>` : ''}${k.dr ? `<div id="b-druck">${bDruckHtml()}</div>` : ''}

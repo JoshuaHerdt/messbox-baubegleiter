@@ -1,0 +1,47 @@
+/* 3D-Bauanleitung (bau3d.html), Farben und Knöpfe aus app.css */
+[hidden] { display: none !important; }
+.b3-spieler { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100vh; height: 100dvh; }
+.b3-buehne { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 38%, #ffffff, #d9d6cd 95%); }
+.b3-buehne canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.b3-buehne canvas:active { cursor: grabbing; }
+.b3-marken { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.b3-marken span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 2px 8px; border-radius: 6px; background: #22262d; color: #fff; font: 650 14px/1.35 var(--sans); box-shadow: 0 1px 4px #0004; will-change: transform; }
+.b3-marken .name { background: #fffdf8; color: #22262d; border: 1px solid #b9b2a2; }
+.b3-zurueck { position: absolute; left: 14px; top: 14px; min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; background: #fffdf8; color: #22262d; border: 1px solid #cfc8b8; font-weight: 600; text-decoration: none; }
+.b3-werkzeug { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.b3-werkzeug button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #cfc8b8; background: #fffdf8; color: #22262d; font: 600 15px var(--sans); cursor: pointer; }
+.b3-werkzeug button[aria-pressed="true"] { background: #22262d; color: #fff; }
+.b3-laden { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: #3b414c; font-weight: 600; pointer-events: none; }
+.b3-text { display: flex; flex-direction: column; gap: 16px; padding: 24px; overflow-y: auto; background: var(--flaeche); border-left: 1px solid var(--linie); }
+.b3-inhalt { flex: 1 0 auto; }
+.b3-inhalt small { display: block; color: var(--text-2); font-size: .95rem; }
+.b3-inhalt h1 { font-size: 1.55rem; margin: 6px 0 10px; }
+.b3-inhalt p { margin: 0 0 12px; font-size: 1.08rem; line-height: 1.55; }
+.b3-inhalt .karte-name { font-weight: 600; color: var(--text); }
+.b3-farben { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 14px 0 0; padding: 0; color: var(--text-2); font-size: .92rem; }
+.b3-farben i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; border: 1px solid #0003; }
+.b3-nav { display: flex; justify-content: space-between; gap: 10px; }
+.b3-nav .gross { flex: 1; }
+.b3-nav button[disabled] { visibility: hidden; }
+.b3-punkte { display: flex; flex-wrap: wrap; gap: 7px; }
+.b3-punkte a { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--linie); color: var(--text); text-decoration: none; font-size: .92rem; }
+.b3-punkte a[aria-current] { background: var(--akzent); color: var(--akzent-text); border-color: transparent; font-weight: 700; }
+.b3-tipp { margin: 0; color: var(--text-2); font-size: .88rem; }
+.b3 a:focus-visible, .b3 button:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.b3-wahl { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+.b3-wahl .heim { display: inline-flex; min-height: 44px; align-items: center; }
+.b3-wahl ul { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.b3-wahl li a { display: block; height: 100%; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); color: var(--text); text-decoration: none; overflow: hidden; }
+.b3-wahl li a:hover { border-color: var(--akzent); }
+.b3-wahl img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: radial-gradient(circle at 50% 38%, #ffffff, #e0ddd4 92%); }
+.b3-wahl b { display: block; padding: 10px 12px 0; line-height: 1.3; }
+.b3-wahl li small { display: block; padding: 2px 12px 12px; color: var(--text-2); }
+@media (max-width: 860px) {
+  .b3-spieler { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54vh auto; grid-template-rows: 54dvh auto; height: auto; }
+  .b3-buehne { position: sticky; top: 0; z-index: 2; height: 54vh; height: 54dvh; }
+  .b3-text { border-left: 0; border-top: 1px solid var(--linie); padding: 16px 16px 28px; overflow: visible; }
+  .b3-nav { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--flaeche); border-top: 1px solid var(--linie); }
+  .b3-inhalt { min-height: 0; } .b3-inhalt h1 { font-size: 1.32rem; margin: 4px 0 6px; } .b3-inhalt p { font-size: 1rem; }
+  .b3-marken span { font-size: 12px; padding: 1px 6px; }
+  .b3-werkzeug { bottom: 8px; left: 8px; right: 8px; gap: 6px; } .b3-werkzeug button { padding: 0 11px; font-size: 14px; } .b3-zurueck { left: 8px; top: 8px; }
+}

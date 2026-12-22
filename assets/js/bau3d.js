@@ -1,0 +1,259 @@
+/* 3D-Bauanleitung. Maßeinheit mm. Modell: x, y (vorne +), z (oben). three.js: X = x, Y = z, Z = −y (reine Drehung, nichts gespiegelt).
+   Jedes flache Stück ist EIN Körper mit eigenen Achsen a (rechts), b (oben), c (Rückseite/Kartonseite). Tisch und Box zeigen denselben Körper,
+   nur gedreht. So kann keine Zeichnung seitenverkehrt werden. */
+(() => {
+  'use strict';
+  const D = window.BAU3D, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const RUHE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const F = { karton: 0xe07b1f, weich: 0x2f6fc4, rueck: 0xa9c4e6, alu: 0xc6ccd4, pf: 0xd9dee4, rot: 0xe5383b, gruen: 0x3a9a5c, gold: 0xf2b705, schwarz: 0x202226, messing: 0xb08a2e };
+  let renderer, kamera, orbit, buehne, uhr = 0, letzte = 0, halt = false, szene = null, karte = null, nr = 0, flug = null, laeuft = false, lauf = 0;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), M = (x, y, z) => new THREE.Vector3(x, z, -y);
+  const weich = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, r = (t, a, b) => weich((t - a) / (b - a)), lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
+  // ---------------------------------------------------------------- Grundbausteine
+  const stoff = (f, o = {}) => new THREE.MeshStandardMaterial({ color: f, roughness: .72, metalness: 0, ...o });
+  const kreis = (x, y, d, n = 48) => Array.from({ length: n }, (_, i) => [x + d / 2 * Math.cos(i / n * 2 * Math.PI), y + d / 2 * Math.sin(i / n * 2 * Math.PI)]);
+  const eck = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  /** flaches Stück: Umriss + Löcher in (a, b), Schichten von c = 0 (weiche Seite) nach oben (Rückseite) */
+  function platte(um, loch, schichten) {
+    const g = new THREE.Group(); let c = 0;
+    const weg = P => { const p = new THREE.Path(); P.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+    const s = new THREE.Shape(); um.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); loch.forEach(l => s.holes.push(weg(l)));
+    for (const [d, f, o] of schichten) {
+      const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 1 }), m = new THREE.Mesh(geo, stoff(f, o)); m.position.z = c; m.castShadow = m.receiveShadow = true;
+      const k = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: f === F.schwarz ? 0x666b75 : 0x1c2430, transparent: true, opacity: .55 })); k.position.z = c; g.add(m, k); c += d;
+    }
+    g.userData.dicke = c; return g;
+  }
+  function lage(o, A, B, C, O) { o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(A, B, C)); o.position.copy(O); return o; }
+  const tisch = (o, tiefe, x = 0, z = 0) => lage(o, V(1, 0, 0), V(0, 0, -1), V(0, 1, 0), V(x, 0, tiefe / 2 + z));      // Rückseite nach oben, untere Kante zu dir
+  function klar(o, w) { o.visible = w > .01; o.traverse(m => { if (!m.material) return; const q = m.isLine ? .55 * w : w * (m.userData.o ?? 1); m.material.transparent = q < .995 || m.isLine; m.material.opacity = q; m.material.depthWrite = q > .6; }); }
+  const quader = (b, h, t, f, o) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), stoff(f, o)); m.castShadow = m.receiveShadow = true; return m; };
+  function stab(p, q, d, f) { const m = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, 1, 12), stoff(f)); m.userData.pq = [p, q]; strecke(m, 1); return m; }
+  function strecke(m, w) { const [p, q] = m.userData.pq, l = p.distanceTo(q) * w; m.visible = l > .05; if (!m.visible) return; m.scale.y = l; m.quaternion.setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()); m.position.copy(p).add(q.clone().sub(p).multiplyScalar(w / 2)); }
+
+  /** Werkzeug, Spitze im Ursprung */
+  function werkzeug(art, richtung = V(.45, 1, .55)) {
+    const g = new THREE.Group(), i = new THREE.Group(), st = art === 'stift';
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(st ? 3 : 3.4, st ? 10 : 16, st ? 12 : 4), stoff(st ? 0xf3e3c3 : 0xdfe4ea, st ? {} : { metalness: .6, roughness: .3 })); sp.rotation.x = Math.PI; sp.position.y = st ? 5 : 8;
+    const k = st ? new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 62, 6), stoff(F.gruen)) : quader(9, 66, 6, F.gold); k.position.y = st ? 41 : 48; i.add(sp, k); i.quaternion.setFromUnitVectors(V(0, 1, 0), richtung.clone().normalize());
+    i.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.add(i); return g;
+  }
+  /** Linie, die ein Werkzeug von a bis b (Sekunden) entlangfährt */
+  function schnitt(g, P, zu, a, b, art = 'messer', f = F.rot, dick = 1.3) {
+    const Q = zu ? [...P, P[0]] : P, L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Q[i].distanceTo(Q[i - 1]));
+    const ges = L[L.length - 1], S = Q.slice(1).map((q, i) => { const m = stab(Q[i], q, dick, f); m.castShadow = false; g.add(m); return m; }), w = werkzeug(art, art === 'stift' && Math.abs(P[0].y - P[1].y) + Math.abs(P[1].y - P[2].y) > 1 ? V(.35, .3, 1) : undefined); g.add(w);
+    return t => { const s = lin(t, a, b) * ges; S.forEach((m, i) => strecke(m, Math.min(1, Math.max(0, (s - L[i]) / (L[i + 1] - L[i]))))); w.visible = t >= a && t < b + .15;
+      let i = 1; while (i < Q.length - 1 && L[i] < s) i++; w.position.copy(Q[i - 1]).lerp(Q[i], Math.min(1, (s - L[i - 1]) / (L[i] - L[i - 1]))); };
+  }
+  /** Ausschnitt hebt sich nach dem Schnitt heraus */
+  const raus = (o, ab, dx = 0, dz = 0, hoch = 45) => { const p = o.position.clone(); return t => { const w = r(t, ab, ab + 1); o.position.set(p.x + dx * w, p.y + hoch * w, p.z + dz * w); klar(o, 1 - r(t, ab + .7, ab + 1.4)); }; };
+
+  function neu(T, sicht) { return { g: new THREE.Group(), T, sicht, L: [], u: [], waende: [], upd(t) { this.u.forEach(f => f(t)); } }; }
+  const marke = (s, p, text, art = '', von = 0, bis = 1e9) => s.L.push({ p, text, art, von, bis });
+  function mass(s, p, q, text, dreh) { const e = dreh || (Math.abs(p.x - q.x) > Math.abs(p.z - q.z) ? V(0, 0, 4) : V(4, 0, 0)); s.g.add(stab(p, q, .9, 0x22262d)); for (const x of [p, q]) s.g.add(stab(x.clone().sub(e), x.clone().add(e), .9, 0x22262d)); marke(s, p.clone().add(q).multiplyScalar(.5), text); }
+  function matte(s, b = 400, t = 300) { const m = quader(b, 3, t, 0x3d6e62, { roughness: .95 }); m.position.y = -1.7; m.castShadow = false; s.g.add(m); const p = []; for (let x = -b / 2 + 10; x < b / 2; x += 10) p.push(x, 0, -t / 2, x, 0, t / 2); for (let z = -t / 2 + 10; z < t / 2; z += 10) p.push(-b / 2, 0, z, b / 2, 0, z);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .12 })); l.position.y = -.12; s.g.add(l); }
+
+  // ---------------------------------------------------------------- Auskleiden (Karte k3): Stücke und Box
+  const K3 = () => D.karten.find(k => k.id === 'k3').m;
+  const farben = sw => sw ? { k: F.schwarz, w: F.schwarz, r: F.schwarz } : { k: F.karton, w: F.weich, r: F.rueck };
+  const sandwich = f => [[.6, f.w], [.8, f.k]];                                  // weiche Seite unten, Karton oben
+  /** Wandstück, a von der Mitte, b von der Unterkante; loch: ob Fenster schon offen */
+  function wandUmriss(w) { const k = K3(), b = (w === 'vorne' || w === 'hinten') ? k.W[0] : k.W[1]; return eck(-b / 2, 0, b / 2, k.W[2]); }
+  function wandLoch(w) { const k = K3(); if (w === 'vorne') { const [f, u, b, h] = k.FE, a = f - k.W[0] / 2; return [eck(a, u, a + b, u + h)]; } return w === 'hinten' ? k.LOCH.map(([x, z, , g]) => kreis(x, z - .5, g)) : []; }
+  const wand = (w, sw, zu) => platte(wandUmriss(w), zu ? [] : wandLoch(w), sandwich(farben(sw)));
+  const bp = P => P.map(([u, v]) => [u - K3().BO[0] / 2, K3().BO[1] / 2 - v]);  // Bodenzeichnung (Rückseite, vorne unten) → a, b um die Mitte
+  const velour = f => [[.5, f.w], [.3, f.r]];
+  const boden = (um, L, sw) => platte(bp(um), L.map(bp), velour(farben(sw)));
+  const T = 1.4, NORM = { hinten: [0, -1, 0], vorne: [0, 1, 0], links: [1, 0, 0], rechts: [-1, 0, 0] };   // von vorne gesehen liegt x+ links
+  function inBox(o, w) {
+    const z = .9;
+    if (w === 'boden') return lage(o, M(1, 0, 0), M(0, -1, 0), M(0, 0, -1), M(0, 0, .85));
+    if (w === 'hinten') return lage(o, M(1, 0, 0), M(0, 0, 1), M(0, -1, 0), M(0, -82.45 + T, z));
+    if (w === 'vorne') return lage(o, M(-1, 0, 0), M(0, 0, 1), M(0, 1, 0), M(0, 82.45 - T, z));
+    if (w === 'links') return lage(o, M(0, 1, 0), M(0, 0, 1), M(1, 0, 0), M(109.95 - T, 0, z));
+    return lage(o, M(0, -1, 0), M(0, 0, 1), M(-1, 0, 0), M(-109.95 + T, 0, z));
+  }
+  function streifenEck(sx, sy, sw) {
+    const k = K3(), g = new THREE.Group(), f = sw ? F.schwarz : F.weich, h = k.STREIF[1], b = k.STREIF[0] / 2;
+    const p = quader(.6, h, b, f), q = quader(b, h, .6, f); p.position.copy(M(sx * 99.7, sy * (72.2 + b / 2), h / 2 + .9)); q.position.copy(M(sx * (99.4 + b / 2), sy * 72.2, h / 2 + .9)); g.add(p, q); return g;
+  }
+  /** Alu-Box; Wände auf der Kamera-Seite werden durchsichtig */
+  function kiste(s, nie = []) {
+    const k = K3(), al = (um, l) => platte(um, l, [[3, F.alu, { metalness: .35, roughness: .5 }]]);
+    const b = quader(226, 3, 171, F.alu, { metalness: .35, roughness: .5 }); b.position.y = -1.5; s.g.add(b);
+    const W = { hinten: lage(al(eck(-113, 0, 113, 139), [...k.LOCH.map(([x, z, d]) => kreis(x, z, d)), ...k.KLEIN.map(([x, z]) => kreis(x, z, 3.2, 16))]), M(1, 0, 0), M(0, 0, 1), M(0, -1, 0), M(0, -82.5, 0)),
+      vorne: lage(al(eck(-113, 0, 113, 139), []), M(-1, 0, 0), M(0, 0, 1), M(0, 1, 0), M(0, 82.5, 0)), links: lage(al(eck(-82.5, 0, 82.5, 139), []), M(0, 1, 0), M(0, 0, 1), M(1, 0, 0), M(110, 0, 0)), rechts: lage(al(eck(-82.5, 0, 82.5, 139), []), M(0, -1, 0), M(0, 0, 1), M(-1, 0, 0), M(-110, 0, 0)) };
+    for (const [n, o] of Object.entries(W)) { s.g.add(o); if (!nie.includes(n)) s.waende.push({ o, n, min: .13 }); }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const p = quader(10, 140, 10, F.pf, { metalness: .3, roughness: .5 }); p.position.copy(M(sx * 105, sy * 77.5, 70)); s.g.add(p); const l = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, .4, 16), stoff(0x33373d)); l.position.copy(M(sx * 105, sy * 77.5, 140.1)); s.g.add(l); }
+    for (const [x, y] of [[-50, -49], [50, -49], [-77.1, 0], [77.1, 0], [-60, 49], [60, 49]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 5, 6), stoff(F.messing, { metalness: .6, roughness: .35 })); m.position.copy(M(x, y, 2.5)); m.castShadow = true; s.g.add(m); }
+  }
+  const BOXSICHT = { az: 66, el: 40, c: M(0, 0, 62), r: 172 }, HINTEN = { az: -72, el: 16, c: M(8, -60, 68), r: 140 }, TISCH = (r = 165, el = 60, c = V(0, 0, 0)) => ({ az: -90, el, c, r });
+  /** Box mit fertigen Teilen und Teilen, die nacheinander hineinkommen */
+  function einbau(T_, fest, neue, o = {}) {
+    const s = neu(T_, o.sicht || BOXSICHT), k = K3(); kiste(s, o.nie);
+    const mach = n => n === 'boden' ? inBox(boden(k.AUSSEN, [k.INNEN, ...k.FELD.map(f => eck(...f))], o.sw), n) : n[0] === 'p' ? streifenEck(+n.slice(1).split(',')[0], +n.split(',')[1], o.sw) : inBox(wand(n, o.sw, n === 'hinten' && o.zu), n);
+    for (const n of fest) { const x = mach(n); s.g.add(x); if (NORM[n] && !(o.nie || []).includes(n)) s.waende.push({ o: x, n, min: .16 }); }
+    for (const [n, a] of neue) {
+      const x = mach(n), p = x.position.clone(), no = NORM[n], i = no ? M(...no).multiplyScalar(-26) : n[0] === 'p' ? M(-Math.sign(+n.slice(1).split(',')[0]) * 22, -Math.sign(+n.split(',')[1]) * 22, 0) : V(0, 0, 0); s.g.add(x);
+      let da = 0; s.u.push(t => { const ab = 1 - r(t, a + .3, a + 2.1), an = 1 - r(t, a + 2.2, a + 2.9); x.position.set(p.x + i.x * an, p.y + 165 * ab, p.z + i.z * an); da = r(t, a, a + .3); klar(x, da); });
+      if (no) s.waende.push({ o: x, n, min: .45, da: () => da });
+    }
+    return s;
+  }
+  const alle = ['boden', 'hinten', 'vorne', 'links', 'rechts'], PF = ['p-1,-1', 'p1,-1', 'p-1,1', 'p1,1'];
+
+  const AUS = [
+    () => { const s = neu(7, { ...BOXSICHT, el: 46 }); kiste(s); [[M(-100, -77, 142), M(100, -77, 142), '200 mm'], [M(-105, 72.5, 142), M(-105, -72.5, 142), '145 mm'], [M(-20, -80.5, 0), M(-20, -80.5, 139), '139 mm']].forEach(([p, q, t], i) => { const m = stab(p, q, 2.4, F.rot); s.g.add(m); s.u.push(x => strecke(m, r(x, .4 + 1.6 * i, 1.7 + 1.6 * i))); marke(s, p.clone().add(q).multiplyScalar(.5), t, '', 1.2 + 1.6 * i); }); return s; },
+    () => { const s = neu(12, TISCH(285, 62, V(5, 0, 0))), k = K3(), [L, S, H] = k.W; matte(s, 500, 340); let n = 0;
+      [[-120, L, ['vorne', 'hinten']], [120, S, ['links', 'rechts']]].forEach(([x, b, N]) => { const re = platte([[-105, 0], [105, 0], [105, 297], [-105, 297]], [eck(-105 + .01, 297 - 2 * H, -105 + b, 297 - .01)], [[.8, F.karton]]); tisch(re, 297, x); s.g.add(re); const re0 = n;
+        N.forEach((t, i) => { const z = 297 - (i + 1) * H, p = tisch(platte(eck(-b / 2, 0, b / 2, H), [], [[.8, F.karton]]), 297, x - 105 + b / 2, -z); s.g.add(p); const y0 = p.position.clone(), a = .5 + 2.2 * n, P = eck(-105, z, -105 + b, z + H).map(([u, v]) => V(x + u, 1.3, 148.5 - v)); s.u.push(schnitt(s.g, P, true, a, a + 2)); const m = n;
+          s.u.push(q => { const w = r(q, 9.4, 10.4); p.position.set(y0.x + (x < 0 ? -9 : 9) * w, y0.y + 14 * w, y0.z + (i ? 8 : -8) * w); }); marke(s, V(x - 105 + b / 2, 4, 148.5 - z - H / 2), t, 'name'); n++; });
+        s.u.push(q => klar(re, 1 - .75 * r(q, 9.4, 10.4))); mass(s, V(x - 105, 3, -160), V(x - 105 + b, 3, -160), b + ' mm'); });
+      mass(s, V(-236, 3, -148.5), V(-236, 3, -148.5 + H), H + ' mm'); mass(s, V(-236, 3, -148.5 + H), V(-236, 3, -148.5 + 2 * H), H + ' mm'); return s; },
+    () => { const s = neu(12, TISCH(165, 52, V(0, 10, 0))), k = K3(), [L, , H] = k.W; matte(s); const f = farben(), R = eck(-L / 2, 0, L / 2, H);
+      const ra = tisch(platte(eck(-130, -27, 130, 165), [R], velour(f)), H); s.g.add(ra); const g = new THREE.Group(), v = platte(R, [], velour(f)), c = platte(R, [], [[.8, f.k]]); g.add(v, c); const dreh = new THREE.Group(); tisch(g, H); dreh.add(g); s.g.add(dreh);
+      s.u.push(t => { c.position.z = .8 + 75 * (1 - r(t, .4, 1.9)); }); s.u.push(schnitt(s.g, R.map(([a, b]) => V(a, 2.2, H / 2 - b)), true, 2.4, 6.4)); s.u.push(raus(ra, 6.6, 0, 0, 30));
+      s.u.push(t => { const w = r(t, 8.2, 10); dreh.rotation.x = Math.PI * w; dreh.position.y = 85 * Math.sin(Math.PI * w) + 2 * w; }); marke(s, V(0, 6, 0), 'Kartonseite', 'name', 2, 8.1); marke(s, V(0, 8, 0), 'andere Seite: weiches Velour', 'name', 10); marke(s, V(0, 4, 88), 'Velour, glatte Rückseite oben', 'name', 0, 6.5); return s; },
+    () => { const s = neu(8, TISCH(135)), k = K3(), [L, , H] = k.W, [f, u, b, h] = k.FE, W = wandLoch('vorne')[0]; matte(s); s.g.add(tisch(wand('vorne'), H)); const x = tisch(platte(W, [], sandwich(farben())), H); s.g.add(x);
+      s.u.push(schnitt(s.g, W.map(([a, c]) => V(a, 1.9, H / 2 - c)), true, .8, 4.2)); s.u.push(raus(x, 4.4)); const z = H / 2 - u, y = 3.2, q = z + 33; mass(s, V(-L / 2, y, q), V(-L / 2 + f, y, q), f + ' mm'); mass(s, V(-L / 2 + f, y, q), V(-L / 2 + f + b, y, q), b + ' mm'); mass(s, V(-L / 2 + f + b, y, q), V(L / 2, y, q), f + ' mm');
+      mass(s, V(86, y, H / 2), V(86, y, z), u + ' mm'); mass(s, V(86, y, z), V(86, y, z - h), h + ' mm'); marke(s, V(0, 3, -H / 2 + 8), 'oben', 'name'); return s; },
+    () => { const s = einbau(8, [], [], { sicht: HINTEN, nie: ['hinten'] }), k = K3(); const w = inBox(wand('hinten', false, true), 'hinten'); w.position.y += .1; s.g.add(w); const u = quader(199, .8, 8, F.weich); u.position.copy(M(0, -78, .4)); s.g.add(u);
+      k.LOCH.forEach(([x, z, d], i) => s.u.push(schnitt(s.g, kreis(x, z, d - 1.6).map(([a, b]) => M(a, -83.4, b)), true, .8 + 3 * i, 3.4 + 3 * i, 'stift', 0xffffff, .9))); marke(s, M(60, -86, 98), 'großes Loch', 'name'); marke(s, M(50, -86, 14), 'kleineres Loch', 'name'); marke(s, M(-60, -86, 40), 'Rückwand von hinten außen', 'name'); return s; },
+    () => { const s = neu(9, TISCH(158, 60, V(14, 0, 0))), k = K3(), [L, , H] = k.W; matte(s); s.g.add(tisch(wand('hinten'), H)); const y = 3.2;
+      k.LOCH.forEach(([x, z, d, g], i) => { const C = kreis(x, z - .5, g), a = .6 + 3.8 * i, o = tisch(platte(C, [], sandwich(farben())), H); s.g.add(o); s.u.push(schnitt(s.g, C.map(([p, q]) => V(p, 1.9, H / 2 - q)), true, a, a + 2.8)); s.u.push(raus(o, a + 3)); kreis(x, z - .5, d, 36).forEach((p, j, A) => { if (j % 2) return; const q = A[(j + 1) % 36], m = stab(V(p[0], 1.8, H / 2 - p[1]), V(q[0], 1.8, H / 2 - q[1]), .7, 0xffffff); s.g.add(m); s.u.push(t => { m.visible = t < a + 3; }); });
+        marke(s, V(x - g / 2 - 26, 3, H / 2 - z), 'Ø ' + g + ' mm', 'name'); mass(s, V(L / 2 + 10 + 24 * i, y, H / 2), V(L / 2 + 10 + 24 * i, y, H / 2 - z + .5), '≈ ' + Math.round(z) + ' mm'); });
+      mass(s, V(60, y, -H / 2 - 10), V(L / 2, y, -H / 2 - 10), '≈ 40 mm'); mass(s, V(50, y, H / 2 + 10), V(L / 2, y, H / 2 + 10), '≈ 50 mm'); marke(s, V(-60, 3, 0), 'Kartonseite oben', 'name'); return s; },
+    () => bodenSchritt(1), () => bodenSchritt(2), () => bodenSchritt(3),
+    () => { const s = neu(11, TISCH(158, 48, V(5, 0, 0))), [b, h] = K3().STREIF; matte(s, 380, 240);
+      for (let i = 0; i < 4; i++) { const x = -90 + i * 30, a = .4 + 1.3 * i, g = new THREE.Group(), l = new THREE.Group(), q = new THREE.Group(); const T2 = platte(eck(-b / 2, 0, 0, h), [], velour(farben())), T3 = platte(eck(0, 0, b / 2, h), [], velour(farben())); tisch(T2, h); tisch(T3, h); l.add(T2); q.add(T3); g.add(l, q); g.position.x = x; s.g.add(g);
+        s.u.push(schnitt(s.g, eck(x - b / 2, 0, x + b / 2, h).map(([p, v]) => V(p, 1.4, h / 2 - v)), true, a, a + 1.2)); if (i === 3) { s.u.push(t => { const w = r(t, 6, 7.2), z = r(t, 7.4, 9.2); g.position.set(x + 85 * w, 22 * w, 0); q.rotation.z = Math.PI / 2 * z; }); } }
+      mass(s, V(-99, 3, -h / 2 - 9), V(-81, 3, -h / 2 - 9), b + ' mm'); mass(s, V(-110, 3, -h / 2), V(-110, 3, h / 2), h + ' mm'); marke(s, V(85, 48, 0), 'in der Mitte falten', 'name', 7.3); marke(s, V(85, 10, 40), 'weiche Seite nach außen', 'name', 9.2); return s; },
+    () => { const s = neu(8, TISCH(185, 34, V(0, 55, 0))), H = K3().W[2]; const z = quader(330, 1, 240, 0xe9e6dc, { roughness: 1 }); z.position.y = -.8; s.g.add(z); for (let i = 0; i < 9; i++) { const l = quader(60, .2, 2, 0xb9b5a8); l.position.set(-130 + (i % 2) * 260 * .98, 0, -105 + i * 26); s.g.add(l); } s.g.add(tisch(wand('vorne'), H));
+      const d = new THREE.Group(), k = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 80, 28), stoff(F.gold, { metalness: .3, roughness: .4 })), h = new THREE.Mesh(new THREE.CylinderGeometry(9, 12, 14, 20), stoff(F.rot)), n = new THREE.Mesh(new THREE.ConeGeometry(30, 118, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fb6cf, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false })); k.position.y = 40; h.position.y = 87; const kn = new THREE.Group(); kn.add(k, h); kn.rotation.x = -.5; kn.position.set(0, 80, 60); n.position.set(0, 60, 0); d.add(kn, n); s.g.add(d);
+      const pkt = []; for (let i = 0; i < 90; i++) { const x = -96 + (i * 37 % 193), zz = -64 + (i * 53 % 129), b = zz < -20 ? 0 : zz < 22 ? 1 : 2; if (Math.abs(x) < 16 && zz > -10 && zz < 26) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .3, 8), stoff(0xffffff)); m.position.set(x, 1.6, zz); s.g.add(m); pkt.push([m, .5 + b * 2 + ((b % 2 ? 96 - x : x + 96) / 192) * 1.9]); }
+      s.u.push(t => { pkt.forEach(([m, a]) => { m.visible = t > a; }); const b = Math.min(2, Math.floor((t - .5) / 2)), w = lin(t, .5 + Math.max(0, b) * 2, 2.4 + Math.max(0, b) * 2), x = b % 2 ? 96 - 192 * w : -96 + 192 * w; d.position.set(x, 0, [-42, 0, 42][Math.max(0, b)]); n.visible = t > .4 && t < 6.5; }); marke(s, V(-60, 4, 88), 'Kartonseite nach oben', 'name'); mass(s, V(150, 2, 0), V(150, 118, 0), 'etwa 20 cm', V(5, 0, 0)); return s; },
+    () => einbau(6, [], [['boden', .3]]),
+    () => einbau(6, ['boden'], [['hinten', .3]]),
+    () => einbau(6, ['boden', 'hinten'], [['vorne', .3]], { sicht: { ...BOXSICHT, az: -58, el: 42 } }),
+    () => einbau(9.5, ['boden', 'hinten', 'vorne'], [['links', .3], ['rechts', 3.6]], { sicht: { ...BOXSICHT, az: 78, el: 50 } }),
+    () => einbau(11, alle, PF.map((p, i) => [p, .3 + 1.8 * i]), { sicht: { ...BOXSICHT, el: 52 } }),
+    () => { const s = einbau(10, [...alle, ...PF], [], { sicht: HINTEN, nie: ['hinten'] }), w = werkzeug('stift', M(.35, -1, .35)); s.g.add(w); const R = K3().KLEIN.map(([x, z], i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(4.2, .8, 10, 32), stoff(F.rot)); m.position.copy(M(x, -85.8, z)); s.g.add(m); s.u.push(t => { m.visible = t > 1 + 1.15 * i; }); return M(x, -85.5, z); });
+      s.u.push(t => { const i = Math.min(6, Math.max(0, Math.floor((t - .5) / 1.15))), q = t - .5 - 1.15 * i; w.visible = t > .4 && t < 8.7; const e = Math.max(-1, 1 - 3.2 * weich(q / .5)) * (q < .65 ? 1 : 1) + r(q, .65, 1.05) * 2; w.position.copy(R[i]).add(M(0, -14 * Math.max(-.35, e), 0)); }); marke(s, M(40, -86, 118), '7 kleine Löcher von außen', 'name'); return s; },
+    () => { const s = einbau(11, [...alle, ...PF], [], { sw: true, sicht: { ...BOXSICHT, el: 48 } }), v = new THREE.Group(), k = quader(146.9, 40, 90.7, 0xe6e6e1); k.position.y = 20; v.add(k); s.g.add(v); s.u.push(t => { v.position.y = .3 + 190 * (1 - r(t, 5, 7.6)); klar(v, r(t, 4.6, 5)); });
+      marke(s, M(0, 0, 3), 'Feld fürs SpectroVis: blank', 'name', .3, 4.6); marke(s, M(92, 20, 3), '3 Felder blank', 'name', .3, 4.6); marke(s, M(33, 60, 3), 'Schlitz für P12', 'name', .3, 4.6); marke(s, M(60, -80, 96), '2 Löcher frei', 'name', .3, 4.6); marke(s, M(0, 0, 44), 'SpectroVis passt ohne Kraft', 'name', 7.7); return s; },
+  ];
+  function bodenSchritt(n) {
+    const k = K3(), [B, H] = k.BO, s = neu([9, 13, 10][n - 1], TISCH(160)), f = farben(), y = 2.6, X = (u, v, h = 1.2) => V(u - B / 2, h, v - H / 2), kante = P => P.map(([u, v]) => X(u, v)), aus = P => { const o = platte(bp(P), [], velour(f)); tisch(o, 0); s.g.add(o); return o; }, leg = (P, L) => { const o = boden(P, L); tisch(o, 0); s.g.add(o); return o; };
+    matte(s); marke(s, V(0, 3, -H / 2 - 16), 'hinten', 'name'); marke(s, V(0, 3, H / 2 + (n === 1 ? 34 : 16)), 'vorne', 'name');
+    const m = (u1, v1, u2, v2, t) => mass(s, X(u1, v1, y), X(u2, v2, y), t + ' mm');
+    if (n === 1) {
+      leg(k.AUSSEN, []); const R = eck(0, 0, B, H), ra = leg([[-20, -16], [B + 20, -16], [B + 20, H + 16], [-20, H + 16]], [R]), e = k.ECK; s.u.push(schnitt(s.g, kante(R), true, .4, 4)); s.u.push(raus(ra, 4.1, 0, 0, 28));
+      [[0, 0], [B - e, 0], [B - e, H - e], [0, H - e]].forEach(([u, v], i) => { const o = aus(eck(u, v, u + e, v + e)), a = 4.6 + .9 * i, iu = u ? u : e, iv = v ? v : e; s.u.push(schnitt(s.g, kante([[iu, v ? H : 0], [iu, iv], [u ? B : 0, iv]]), false, a, a + .7)); s.u.push(raus(o, a + .75, (u ? 1 : -1) * 14, (v ? 1 : -1) * 14, 24)); });
+      m(0, H + 26, B, H + 26, B); m(-28, 0, -28, H, H); marke(s, X(30, 22, 3), 'Ecken 10 × 10 mm', 'name', 4.6); marke(s, X(B / 2, H / 2, 3), 'Velour, glatte Rückseite oben', 'name');
+    } else if (n === 2) {
+      const [a, b, c, d] = k.SV, R = eck(a, b, c, d), INNEN = k.INNEN.filter(([u, v]) => !(v > 127 && (u === k.P12[0] || u === k.P12[2]))); leg(k.AUSSEN, [INNEN]); const mi = aus(R); s.u.push(schnitt(s.g, kante(R), true, .5, 4)); s.u.push(raus(mi, 4.2, 0, 0, 60));
+      k.KERB.forEach(([u1, v1, u2, v2], i) => { const o = aus(eck(u1, v1, u2, v2)), t = 5.4 + 1.05 * i, P = v2 <= b ? [[u1, v2], [u1, v1], [u2, v1], [u2, v2]] : v1 >= d ? [[u1, v1], [u1, v2], [u2, v2], [u2, v1]] : u2 <= a ? [[u2, v1], [u1, v1], [u1, v2], [u2, v2]] : [[u1, v1], [u2, v1], [u2, v2], [u1, v2]]; s.u.push(schnitt(s.g, kante(P), false, t, t + .8)); s.u.push(raus(o, t + .85, 0, 0, 26)); });
+      m(a, 66, c, 66, c - a); m(125, b, 125, d, d - b); m(0, 66, a, 66, a); m(c, 66, B, 66, B - c); m(84, 0, 84, b, b); m(84, d, 84, H, H - d); m(0, 14, k.KERB[0][0], 14, k.KERB[0][0]); m(0, H - 14, k.KERB[2][0], H - 14, k.KERB[2][0]); m(k.KERB[1][2], 14, B, 14, B - k.KERB[1][2]); m(k.KERB[3][2], H - 14, B, H - 14, B - k.KERB[3][2]); marke(s, X(80, 100, 3), 'Kerben: 8 breit, 7 tief', 'name', 5.4);
+    } else {
+      leg(k.AUSSEN, [k.INNEN, ...k.FELD.map(q => eck(...q))]); const [a, b, c, d] = k.P12, o = aus(eck(a, b, c, d)); s.u.push(schnitt(s.g, kante([[a, b], [a, d], [c, d], [c, b]]), false, .6, 2.2)); s.u.push(raus(o, 2.3));
+      k.FELD.forEach((q, i) => { const e = aus(eck(...q)), t = 2.9 + 1.9 * i; s.u.push(schnitt(s.g, kante(eck(...q)), true, t, t + 1.6)); s.u.push(raus(e, t + 1.65)); }); let v = 0; const x = B + 12, W = [0, ...k.FELD.flatMap(q => [q[1], q[3]]), H]; for (let i = 1; i < W.length; i++) m(x + (i % 2 ? 0 : 0), W[i - 1], x, W[i], W[i] - W[i - 1]);
+      m(c, H - 9, B, H - 9, B - c); m(a, H - 9, c, H - 9, c - a); m(a - 9, b, a - 9, d, d - b); m(k.FELD[0][0], 22, k.FELD[0][2], 22, 22); marke(s, X(B / 2, H / 2, 3), 'Feld fürs SpectroVis', 'name'); marke(s, X(a - 45, d - 6, 3), 'Schlitz für Halter P12', 'name');
+    }
+    return s;
+  }
+
+  // ---------------------------------------------------------------- Karten mit fertigem 3D-Modell
+  const lager = {}; let lader;
+  function modell(url) {
+    if (!lader) { const d = new THREE.DRACOLoader(); d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/draco/gltf/'); lader = new THREE.GLTFLoader(); lader.setDRACOLoader(d); }
+    return lager[url] = lager[url] || new Promise((ja, nein) => lader.load(url + '?v=' + D.v, g => ja(g.scene), undefined, nein)).catch(e => { delete lager[url]; throw e; });
+  }
+  /** getrennte Stücke eines Teils (Abstand > 4 mm im Grundriss oder in der Höhe) als Kästen */
+  function haufen(o) {
+    o.updateMatrixWorld(true); const Z = new Map(), g = 4, v = V(0, 0, 0);
+    o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position, ix = m.geometry.index, P = [0, 1, 2].map(() => V(0, 0, 0)), n = ix ? ix.count : p.count;
+      const rein = q => { const k = [q.x, q.y, q.z].map(x => Math.floor(x / g)).join(); let z = Z.get(k); if (!z) Z.set(k, z = new THREE.Box3()); z.expandByPoint(q); };
+      for (let i = 0; i < n; i += 3) { P.forEach((q, j) => q.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(m.matrixWorld)); for (let e = 0; e < 3; e++) { const A = P[e], B = P[(e + 1) % 3], k = Math.max(1, Math.ceil(A.distanceTo(B) / g)); for (let j = 0; j <= k; j++) rein(v.copy(A).lerp(B, j / k)); } } });
+    const aus = [], offen = new Set(Z.keys());
+    for (const k of Z.keys()) { if (!offen.delete(k)) continue; const b = new THREE.Box3(), S = [k]; while (S.length) { const q = S.pop(), [x, y, z] = q.split(',').map(Number); b.union(Z.get(q)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) { const w = [x + i, y + j, z + l].join(); if (offen.delete(w)) S.push(w); } } aus.push(b); }
+    return aus;
+  }
+  async function ausModell(k, n) {
+    const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o);
+    o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
+    for (const c of [...o.children]) { const na = c.userData.name || c.name; if (k.fb && na in k.fb) G[na] = { c, v: c.position.clone() }; }
+    if (k.fb) for (const na of Object.keys(k.fb)) if (!G[na]) throw Error('Teil fehlt: ' + na);
+    const kasten = new THREE.Box3(), grau = new THREE.Color(0xaab0b8), dran = [];
+    for (const [na, { c, v }] of Object.entries(G)) {
+      const erst = k.s.findIndex(x => x.g.includes(na)), jetzt = st.g.includes(na), schwebt = st.g.includes('~' + na); c.position.set(0, 0, 0);
+      if (!jetzt && !schwebt && erst > n && !k.immer) { c.visible = false; continue; }
+      if (!jetzt && !schwebt) c.traverse(m => { if (m.isMesh) m.material.color.lerp(grau, .72); });
+      if (schwebt) c.position.copy(v); if (jetzt) dran.push({ c, v, weg: v.length() > 1e-6 });
+    }
+    s.g.updateMatrixWorld(true); o.traverse(m => { let p = m, da = true; while (p) { da = da && p.visible; p = p.parent; } if (m.isMesh && da) kasten.expandByObject(m); });
+    for (const d of dran) if (d.weg) { const b = new THREE.Box3().setFromObject(d.c); b.translate(d.v.clone().multiplyScalar(650)); kasten.union(b); }
+    const c = kasten.getCenter(V(0, 0, 0)), [az, el] = st.b || k.b; s.sicht = { az, el, c, r: kasten.getSize(V(0, 0, 0)).length() / 2 };
+    dran.forEach((d, i) => { const a = .4 + i * .3; s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
+    dran.forEach(d => {
+      const na = Object.keys(G).find(x => G[x].c === d.c), an = d.weg ? 2.7 : .2, H = haufen(d.c), b = new THREE.Box3(); H.forEach(h => b.union(h)); const p = b.getCenter(V(0, 0, 0));
+      if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, na, 'name', an); return; }
+      p.y = b.max.y + s.sicht.r * .22; marke(s, p, na, 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
+      const L = H.map(h => { const z = h.getCenter(V(0, 0, 0)); z.y = h.max.y; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); return l; }); s.u.push(t => L.forEach(l => { l.visible = t >= an; }));
+    });
+    if (!dran.length) s.T = 60; return s;
+  }
+
+  // ---------------------------------------------------------------- Bühne
+  function start() {
+    THREE.ColorManagement.legacyMode = false; const c = $('#c'); renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .66; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    buehne = new THREE.Scene(); buehne.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), .04).texture; kamera = new THREE.PerspectiveCamera(32, 1, 5, 6000);
+    const l = new THREE.DirectionalLight(0xffffff, .9); l.name = 'licht'; l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.0006; l.shadow.normalBias = .6; buehne.add(l, l.target);
+    orbit = new THREE.OrbitControls(kamera, c); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('start', () => { flug = null; }); new ResizeObserver(gross).observe($('.b3-buehne')); gross(); laeuft = true; requestAnimationFrame(bild);
+  }
+  function gross() { const b = $('.b3-buehne'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); if (szene) fahre(szene.sicht, true); }
+  const ort = s => { const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, d = V(Math.cos(e) * Math.cos(a), Math.sin(e), -Math.cos(e) * Math.sin(a)), h = Math.tan(kamera.fov * Math.PI / 360), k = Math.min(h, h * kamera.aspect * 1.12); return s.c.clone().add(d.multiplyScalar(s.r / k * .98)); };
+  function fahre(s, sofort) { orbit.minDistance = s.r * .25; orbit.maxDistance = s.r * 12; const p = ort(s); if (sofort || RUHE) { kamera.position.copy(p); orbit.target.copy(s.c); orbit.update(); flug = null; } else flug = { a: performance.now(), p0: kamera.position.clone(), z0: orbit.target.clone(), p, z: s.c.clone() }; }
+  function weg(o) { o.traverse(m => { if (m.isLine || m.isMesh) { if (karte.eigen) m.geometry.dispose(); [].concat(m.material).forEach(x => x.dispose()); } }); }
+  function bild(jetzt) {
+    requestAnimationFrame(bild); const dt = Math.min(.1, (jetzt - letzte) / 1000); letzte = jetzt; if (!szene || document.hidden) return; male(dt);
+  }
+  function male(dt) {
+    if (!halt) { uhr += dt; if (uhr > szene.T + 1.6) uhr = 0; } szene.upd(Math.min(uhr, szene.T));
+    if (flug) { const w = weich((performance.now() - flug.a) / 900); kamera.position.lerpVectors(flug.p0, flug.p, w); orbit.target.lerpVectors(flug.z0, flug.z, w); if (w >= 1) flug = null; } orbit.update();
+    for (const w of szene.waende) { const n = M(...NORM[w.n]), c = M(...NORM[w.n].map((x, i) => x * [111, 84, 0][i])); const da = w.da ? w.da() : 1, vor = kamera.position.clone().sub(c).dot(n) > 0; w.h = w.h ?? (vor ? w.min : 1); w.h += ((vor ? w.min : 1) - w.h) * Math.min(1, dt * 8 || 1); klar(w.o, w.h * da); }
+    renderer.render(buehne, kamera); const B = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis; l.el.style.display = an ? '' : 'none'; if (an) l.el.style.transform = `translate(${((p.x + 1) / 2 * B).toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+  }
+  function zeige(s) {
+    if (szene) { buehne.remove(szene.g); weg(szene.g); } szene = s; buehne.add(s.g); $('#marken').innerHTML = ''; for (const l of s.L) { l.el = document.createElement('span'); l.el.className = l.art; l.el.textContent = l.text; $('#marken').append(l.el); }
+    uhr = RUHE ? s.T : 0; halt = RUHE; $('#pause').setAttribute('aria-pressed', halt); $('#pause').textContent = halt ? 'Abspielen' : 'Pause';
+    const L = buehne.getObjectByName('licht'), q = s.sicht.r; L.position.copy(s.sicht.c).add(V(q * .9, q * 2.4, q * 1.1)); L.target.position.copy(s.sicht.c); Object.assign(L.shadow.camera, { left: -q * 1.5, right: q * 1.5, top: q * 1.5, bottom: -q * 1.5, near: 1, far: q * 6 }); L.shadow.camera.updateProjectionMatrix(); L.shadow.needsUpdate = true; s.upd(uhr);
+  }
+
+  // ---------------------------------------------------------------- Seite
+  const FARBE = [['karton', 'Fotokarton'], ['weich', 'Velour, weiche Seite'], ['rueck', 'Velour, glatte Rückseite']];
+  async function geh() {
+    const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { szene = null; return wahl(); }
+    const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
+    document.title = `${st.t} · ${k.t}`; $('#zurueck').href = 'index.html#bau-' + k.id;
+    $('#inhalt').innerHTML = `<small class="karte-name">${esc(k.t)}</small><small>${st.l ? esc(st.l) + ', ' : ''}Schritt ${nr + 1} von ${k.s.length}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>` : '')
+      + (k.eigen ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
+    $('#vor').disabled = nr === 0; $('#weiter').textContent = letzter ? 'Zurück zur Karte' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${i + 1}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${i + 1}</a>`).join('');
+    const la = $('#laden'); if (!window.THREE || !THREE.GLTFLoader) { la.textContent = 'Die 3D-Ansicht konnte nicht laden. Prüfe das Internet und lade die Seite neu.'; return; }
+    try { if (!laeuft) start(); if (!k.eigen && !lager[k.glb]) { la.textContent = '3D lädt …'; la.hidden = false; } const s = k.eigen ? AUS[nr]() : await ausModell(k, nr); if (m !== lauf) return; la.hidden = true; const alt = szene; if (alt) { buehne.remove(alt.g); weg(alt.g); szene = null; } karte = k; zeige(s); fahre(s.sicht, wechsel || !alt); }
+    catch (e) { console.error(e); if (m === lauf) { la.hidden = false; la.textContent = 'Das 3D-Modell konnte nicht laden. Lade die Seite neu.'; } }
+  }
+  function wahl() {
+    document.title = 'Bauanleitung in 3D · Messbox Baubegleiter';
+    $('#wahl').innerHTML = `<a class="heim" href="index.html#anleitung">← Zur Anleitung</a><h1>Bauanleitung in 3D</h1><p>Tippe auf eine Karte. Du siehst dann jeden Schritt als 3D-Bewegung und kannst dich dabei umschauen.</p>` + D.plaetze.map(p => { const L = D.karten.filter(k => k.p === p.id); return L.length ? `<h2>${esc(p.n)}</h2><ul>${L.map(k => `<li><a href="#${k.id}-1"><img src="anleitung/${k.id}.webp?v=${D.v}" alt="" width="1200" height="900" loading="lazy"><b>${esc(k.t)}</b><small>${k.s.length === 1 ? '1 Schritt' : k.s.length + ' Schritte'}</small></a></li>`).join('')}</ul>` : ''; }).join('');
+  }
+  const schritt = d => { if (!karte) return; const n = nr + 1 + d; if (n > karte.s.length) location.href = 'index.html#bau-' + karte.id; else if (n >= 1) location.hash = `${karte.id}-${n}`; };
+  $('#vor').onclick = () => schritt(-1); $('#weiter').onclick = () => schritt(1); $('#blick').onclick = () => szene && fahre(szene.sicht);
+  const pause = an => { halt = an; $('#pause').setAttribute('aria-pressed', an); $('#pause').textContent = an ? 'Abspielen' : 'Pause'; };
+  $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });
+  let geht = geh(); addEventListener('hashchange', () => { geht = geh(); });
+  window.B3 = { zeit(t) { pause(true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
+})();

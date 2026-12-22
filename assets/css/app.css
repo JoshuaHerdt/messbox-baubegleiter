@@ -705,6 +705,11 @@ body.alles .nav-mehr { display: flex; flex-direction: column; gap: 2px; }
 .b-leg i { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border-radius: 4px; vertical-align: -2px; }
 .b-leg .blau { background: #2670c4; } .b-leg .orange { background: #e87e1c; } .b-leg .gruen { background: #349654; } .b-leg .violett { background: #8a54b4; } .b-leg .gelb { background: #e0b400; }
 #b-drei { margin-top: 4px; min-height: 48px; }
+a.b-buehne { display: block; border: 1px solid var(--linie); }
+a.b-buehne:hover { border-color: var(--akzent); }
+a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13px; border-radius: 9px; background: #22262d; color: #fff; font-weight: 600; font-size: .95rem; }
+.b-start3 { margin-top: 4px; width: 100%; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.ak-alt { margin: 14px 0; } .ak-alt > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .b-text h2 { margin: 24px 0 8px; font-size: 1.15rem; }
 .b-text > :first-child h2:first-child { margin-top: 0; }
 .b-teile { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
