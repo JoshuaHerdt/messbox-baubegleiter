@@ -144,6 +144,7 @@
     () => { const s = einbau(11, [...alle, ...PF], [], { sw: true, sicht: { ...BOXSICHT, el: 48 } }), v = new THREE.Group(), k = quader(146.9, 40, 90.7, 0xe6e6e1); k.position.y = 20; v.add(k); s.g.add(v); s.u.push(t => { v.position.y = .3 + 190 * (1 - r(t, 5, 7.6)); klar(v, r(t, 4.6, 5)); });
       marke(s, M(0, 0, 3), 'Feld fürs SpectroVis: blank', 'name', .3, 4.6); marke(s, M(92, 20, 3), '3 Felder blank', 'name', .3, 4.6); marke(s, M(33, 60, 3), 'Schlitz für P12', 'name', .3, 4.6); marke(s, M(60, -80, 96), '2 Löcher frei', 'name', .3, 4.6); marke(s, M(0, 0, 44), 'SpectroVis passt ohne Kraft', 'name', 7.7); return s; },
   ];
+  let zusatz; const SZENEN = id => id === 'k3' ? AUS : (zusatz = zusatz || window.B3SZENEN({ V, r, lin, klar, stoff, quader, neu, matte, marke, mass, TISCH, schnitt, werkzeug, kreis, platte, lage, stab, strecke, modell, F }))[id];
   function bodenSchritt(n) {
     const k = K3(), [B, H] = k.BO, s = neu([9, 13, 10][n - 1], TISCH(160)), f = farben(), y = 2.6, X = (u, v, h = 1.2) => V(u - B / 2, h, v - H / 2), kante = P => P.map(([u, v]) => X(u, v)), aus = P => { const o = platte(bp(P), [], velour(f)); tisch(o, 0); s.g.add(o); return o; }, leg = (P, L) => { const o = boden(P, L); tisch(o, 0); s.g.add(o); return o; };
     matte(s); marke(s, V(0, 3, -H / 2 - 16), 'hinten', 'name'); marke(s, V(0, 3, H / 2 + (n === 1 ? 34 : 16)), 'vorne', 'name');
@@ -224,7 +225,7 @@
     if (flug) { const w = weich((performance.now() - flug.a) / 900); kamera.position.lerpVectors(flug.p0, flug.p, w); orbit.target.lerpVectors(flug.z0, flug.z, w); if (w >= 1) flug = null; } orbit.update();
     for (const w of szene.waende) { const n = M(...NORM[w.n]), c = M(...NORM[w.n].map((x, i) => x * [111, 84, 0][i])); const da = w.da ? w.da() : 1, vor = kamera.position.clone().sub(c).dot(n) > 0; w.h = w.h ?? (vor ? w.min : 1); w.h += ((vor ? w.min : 1) - w.h) * Math.min(1, dt * 8 || 1); klar(w.o, w.h * da); }
     renderer.render(buehne, kamera); const B = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
-    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis; l.el.style.display = an ? '' : 'none'; if (an) l.el.style.transform = `translate(${((p.x + 1) / 2 * B).toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(l.weit && B < 600); l.el.style.display = an ? '' : 'none'; if (!an) continue; let x = (p.x + 1) / 2 * B; const w = (l.w = l.w || l.el.offsetWidth) / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.el.style.transform = `translate(${x.toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
   }
   function zeige(s) {
     if (szene) { buehne.remove(szene.g); weg(szene.g); } szene = s; buehne.add(s.g); $('#marken').innerHTML = ''; for (const l of s.L) { l.el = document.createElement('span'); l.el.className = l.art; l.el.textContent = l.text; $('#marken').append(l.el); }
@@ -239,10 +240,10 @@
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
     document.title = `${st.t} · ${k.t}`; $('#zurueck').href = 'index.html#bau-' + k.id;
     $('#inhalt').innerHTML = `<small class="karte-name">${esc(k.t)}</small><small>${st.l ? esc(st.l) + ', ' : ''}Schritt ${nr + 1} von ${k.s.length}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>` : '')
-      + (k.eigen ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
+      + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
     $('#vor').disabled = nr === 0; $('#weiter').textContent = letzter ? 'Zurück zur Karte' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${i + 1}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${i + 1}</a>`).join('');
     const la = $('#laden'); if (!window.THREE || !THREE.GLTFLoader) { la.textContent = 'Die 3D-Ansicht konnte nicht laden. Prüfe das Internet und lade die Seite neu.'; return; }
-    try { if (!laeuft) start(); if (!k.eigen && !lager[k.glb]) { la.textContent = '3D lädt …'; la.hidden = false; } const s = k.eigen ? AUS[nr]() : await ausModell(k, nr); if (m !== lauf) return; la.hidden = true; const alt = szene; if (alt) { buehne.remove(alt.g); weg(alt.g); szene = null; } karte = k; zeige(s); fahre(s.sicht, wechsel || !alt); }
+    try { if (!laeuft) start(); if (!k.eigen && !lager[k.glb]) { la.textContent = '3D lädt …'; la.hidden = false; } const s = k.eigen ? await SZENEN(k.id)[nr]() : await ausModell(k, nr); if (m !== lauf) return; la.hidden = true; const alt = szene; if (alt) { buehne.remove(alt.g); weg(alt.g); szene = null; } karte = k; zeige(s); fahre(s.sicht, wechsel || !alt); }
     catch (e) { console.error(e); if (m === lauf) { la.hidden = false; la.textContent = 'Das 3D-Modell konnte nicht laden. Lade die Seite neu.'; } }
   }
   function wahl() {
@@ -255,5 +256,5 @@
   $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });
   let geht = geh(); addEventListener('hashchange', () => { geht = geh(); });
-  window.B3 = { zeit(t) { pause(true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
+  window.B3 = { zeit(t) { pause(true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, zahl: id => SZENEN(id).length, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
 })();
