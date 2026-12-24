@@ -17,10 +17,19 @@
 .b3-inhalt small { display: block; color: var(--text-2); font-size: .95rem; }
 .b3-inhalt h1 { font-size: 1.55rem; margin: 6px 0 10px; }
 .b3-inhalt p { margin: 0 0 12px; font-size: 1.08rem; line-height: 1.55; }
+.b3-inhalt .b3-zahl { color: var(--text); font-weight: 700; font-size: 1.05rem; }
+.b3-inhalt progress { display: block; width: 100%; height: 8px; margin: 6px 0 14px; accent-color: var(--akzent); }
+.b3-inhalt h2 { font-size: 1.05rem; margin: 20px 0 8px; }
+.b3-was { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.b3-was li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
+.b3-was img { width: 76px; height: 57px; object-fit: contain; border-radius: 8px; background: radial-gradient(circle at 50% 38%, #ffffff, #e0ddd4 92%); }
+.b3-was span { font-size: .96rem; line-height: 1.4; } .b3-was b { display: block; }
+.b3-los { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+.b3-wahl h2 { margin: 34px 0 12px; } .b3-wahl h2 small { display: block; color: var(--text-2); font-size: .95rem; font-weight: 400; }
 .b3-inhalt .karte-name { font-weight: 600; color: var(--text); }
 .b3-farben { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 14px 0 0; padding: 0; color: var(--text-2); font-size: .92rem; }
 .b3-farben i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; border: 1px solid #0003; }
-.b3-nav { display: flex; justify-content: space-between; gap: 10px; }
+.b3-nav { position: sticky; bottom: -24px; z-index: 2; display: flex; justify-content: space-between; gap: 10px; margin: 0 -24px; padding: 12px 24px; background: var(--flaeche); border-top: 1px solid var(--linie); }
 .b3-nav .gross { flex: 1; }
 .b3-nav button[disabled] { visibility: hidden; }
 .b3-punkte { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -30,7 +39,7 @@
 .b3 a:focus-visible, .b3 button:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
 .b3-wahl { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
 .b3-wahl .heim { display: inline-flex; min-height: 44px; align-items: center; }
-.b3-wahl ul { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.b3-wahl ol { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .b3-wahl li a { display: block; height: 100%; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); color: var(--text); text-decoration: none; overflow: hidden; }
 .b3-wahl li a:hover { border-color: var(--akzent); }
 .b3-wahl img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: radial-gradient(circle at 50% 38%, #ffffff, #e0ddd4 92%); }

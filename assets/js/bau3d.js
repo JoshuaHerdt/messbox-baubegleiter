@@ -181,6 +181,7 @@
     for (const k of Z.keys()) { if (!offen.delete(k)) continue; const b = new THREE.Box3(), S = [k]; while (S.length) { const q = S.pop(), [x, y, z] = q.split(',').map(Number); b.union(Z.get(q)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) { const w = [x + i, y + j, z + l].join(); if (offen.delete(w)) S.push(w); } } aus.push(b); }
     return aus;
   }
+  const nam = x => D.namen[x] || x;
   async function ausModell(k, n) {
     const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o);
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
@@ -200,11 +201,11 @@
     dran.forEach((d, i) => { const a = .4 + (st.zus ? 0 : i * .3); s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
     dran.forEach(d => {
       const na = Object.keys(G).find(x => G[x].c === d.c), an = d.weg ? 2.7 : .2, H = haufen(d.c), b = new THREE.Box3(); H.forEach(h => b.union(h)); const p = b.getCenter(V(0, 0, 0));
-      if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, na, 'name', an); return; }
-      p.y = b.max.y + s.sicht.r * .22; marke(s, p, na, 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
+      if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, nam(na), 'name', an); return; }
+      p.y = b.max.y + s.sicht.r * .22; marke(s, p, nam(na), 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
       const L = H.map(h => { const z = h.getCenter(V(0, 0, 0)); z.y = h.max.y; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); return l; }); s.u.push(t => L.forEach(l => { l.visible = t >= an; }));
     });
-    if (st.nah) for (const [na, { c }] of Object.entries(G)) if (st.g.includes('~' + na) && k.s.findIndex(x => x.g.includes('~' + na)) === n) { const b = new THREE.Box3().setFromObject(c), p = b.getCenter(V(0, 0, 0)); p.y = b.max.y + 2; marke(s, p, na, 'name', .2); }
+    if (st.nah) for (const [na, { c }] of Object.entries(G)) if (st.g.includes('~' + na) && k.s.findIndex(x => x.g.includes('~' + na)) === n) { const b = new THREE.Box3().setFromObject(c), p = b.getCenter(V(0, 0, 0)); p.y = b.max.y + 2; marke(s, p, nam(na), 'name', .2); }
     if (!dran.length) s.T = 60; return s;
   }
 
@@ -239,22 +240,27 @@
 
   // ---------------------------------------------------------------- Seite
   const FARBE = [['karton', 'Fotokarton'], ['weich', 'Velour, weiche Seite'], ['rueck', 'Velour, glatte Rückseite']];
+  const GES = D.karten.reduce((a, k) => a + k.s.length, 0), merke = x => { try { localStorage.setItem('mb-b3-schritt', x); } catch (e) { } };
   async function geh() {
     const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { if (szene) { buehne.remove(szene.g); weg(szene.g); szene = null; } lauf++; return wahl(); }   // 24.12.: sonst blieb das alte Modell liegen
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
-    document.title = `${st.t} · ${k.t}`; $('#zurueck').href = 'index.html#bau-' + k.id;
-    $('#inhalt').innerHTML = `<small class="karte-name">${esc(k.t)}</small><small>${st.l ? esc(st.l) + ', ' : ''}Schritt ${nr + 1} von ${k.s.length}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>` : '')
+    document.title = `${st.t} · ${k.t}`; const alle = GES, zahl = k.ab + nr, ende = zahl === alle; merke(k.id + '-' + (nr + 1));
+    $('#inhalt').innerHTML = `<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
+      + (st.m.length ? `<h2>Das ist gemeint</h2><ul class="b3-was">${st.m.map(([b, n, x]) => `<li><img src="heute/${b}.webp?v=${D.hv}" alt="" width="800" height="600" loading="lazy"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + `<p class="detail"><a href="index.html#bau-${k.id}">Alle Teile und Tabellen zu diesem Abschnitt</a></p>`
       + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
-    $('#vor').disabled = nr === 0; $('#weiter').textContent = letzter ? 'Zurück zur Karte' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${i + 1}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${i + 1}</a>`).join('');
+    $('#vor').disabled = zahl === 1; $('#weiter').textContent = ende ? 'Box ist fertig' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${k.ab + i}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${k.ab + i}</a>`).join('');
     const la = $('#laden'); if (!window.THREE || !THREE.GLTFLoader) { la.textContent = 'Die 3D-Ansicht konnte nicht laden. Prüfe das Internet und lade die Seite neu.'; return; }
     try { if (!laeuft) start(); if (!k.eigen && !lager[k.glb]) { la.textContent = '3D lädt …'; la.hidden = false; } const s = k.eigen ? await SZENEN(k.id)[nr]() : await ausModell(k, nr); if (m !== lauf) return; la.hidden = true; const alt = szene; if (alt) { buehne.remove(alt.g); weg(alt.g); szene = null; } karte = k; zeige(s); fahre(s.sicht, wechsel || !alt); }
     catch (e) { console.error(e); if (m === lauf) { la.hidden = false; la.textContent = 'Das 3D-Modell konnte nicht laden. Lade die Seite neu.'; } }
   }
   function wahl() {
     document.title = 'Bauanleitung in 3D · Messbox Baubegleiter';
-    $('#wahl').innerHTML = `<a class="heim" href="index.html#anleitung">← Zur Anleitung</a><h1>Bauanleitung in 3D</h1><p>Tippe auf eine Karte. Du siehst dann jeden Schritt als 3D-Bewegung und kannst dich dabei umschauen.</p>` + D.plaetze.map(p => { const L = D.karten.filter(k => k.p === p.id); return L.length ? `<h2>${esc(p.n)}</h2><ul>${L.map(k => `<li><a href="#${k.id}-1"><img src="anleitung/${k.id}.webp?v=${D.v}" alt="" width="1200" height="900" loading="lazy"><b>${esc(k.t)}</b><small>${k.s.length === 1 ? '1 Schritt' : k.s.length + ' Schritte'}</small></a></li>`).join('')}</ul>` : ''; }).join('');
+    let alt = ''; try { alt = localStorage.getItem('mb-b3-schritt') || ''; } catch (e) { }
+    const [ai, an] = alt.split('-'), ak = D.karten.find(k => k.id === ai), az = ak && +an >= 1 && +an <= ak.s.length ? ak.ab + +an - 1 : 0, bis = k => k.ab + k.s.length - 1;
+    $('#wahl').innerHTML = `<a class="heim" href="index.html#anleitung">← Zum Plan</a><h1>Bauanleitung in 3D</h1><p>${GES} Schritte vom ersten Druckteil bis zur fertigen Box. Du kannst dich in jedem Schritt umschauen.</p><p class="b3-los">${az > 1 ? `<a class="knopf gross" href="#${alt}">Weiter bei Schritt ${az}</a>` : ''}<a class="knopf ${az > 1 ? 'zweit' : 'gross'}" href="#${D.karten[0].id}-1">Bei Schritt 1 anfangen</a></p>`
+      + D.phasen.map((p, i) => { const L = D.karten.filter(k => k.ph === i); return `<h2>${i + 1}. ${esc(p)}<small>Schritt ${L[0].ab} bis ${bis(L[L.length - 1])}</small></h2><ol>${L.map(k => `<li><a href="#${k.id}-1"><img src="anleitung/${k.id}.webp?v=${D.v}" alt="" width="1200" height="900" loading="lazy"><b>${esc(k.t)}</b><small>Schritt ${k.ab}${k.s.length > 1 ? ' bis ' + bis(k) : ''}</small></a></li>`).join('')}</ol>`; }).join('');
   }
-  const schritt = d => { if (!karte) return; const n = nr + 1 + d; if (n > karte.s.length) location.href = 'index.html#bau-' + karte.id; else if (n >= 1) location.hash = `${karte.id}-${n}`; };
+  const schritt = d => { if (!karte) return; const z = karte.ab + nr + d, k = D.karten.find(q => z >= q.ab && z < q.ab + q.s.length); if (k) location.hash = `${k.id}-${z - k.ab + 1}`; else if (z > GES) location.hash = 'alle'; };
   $('#vor').onclick = () => schritt(-1); $('#weiter').onclick = () => schritt(1); $('#blick').onclick = () => szene && fahre(szene.sicht);
   const pause = an => { halt = an; $('#pause').setAttribute('aria-pressed', an); $('#pause').textContent = an ? 'Abspielen' : 'Pause'; };
   $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
