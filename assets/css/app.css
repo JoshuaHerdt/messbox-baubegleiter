@@ -670,12 +670,7 @@ body.alles .nav-mehr { display: flex; flex-direction: column; gap: 2px; }
 .b-weiche a[aria-current] { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
 .b-weiche a[aria-current] b { color: var(--akzent); }
 .b-weiche b, .b-weiche small { display: block; }
-.b-weiche small, .b-tabs small { color: var(--text-2); font-size: .84rem; }
-.b-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--flaeche-2); position: sticky; top: 0; z-index: 10; }
-.b-tabs button { min-height: 56px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; text-align: left; line-height: 1.25; }
-.b-tabs button[aria-selected="true"] { background: var(--flaeche); box-shadow: var(--schatten); }
-.b-tabs button[aria-selected="true"] b { color: var(--akzent); }
-.b-tabs b, .b-tabs small { display: block; }
+.b-weiche small { color: var(--text-2); font-size: .84rem; }
 .b-rest { margin: 14px 0 0; color: var(--text-2); }
 .b-gruppe { margin-top: 22px; }
 .b-gruppe h2 { margin: 0; font-size: 1.2rem; }
@@ -750,15 +745,13 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 @media (max-width: 899px) {
   .b-karte { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .b-sicht { position: static; }
-  .b-tabs button { padding: 6px 8px; } .b-tabs b { font-size: .92rem; } .b-tabs small { font-size: .76rem; }
   .b-geht .b-zeile:first-child img { width: 116px; height: 87px; }
   .b-teile { grid-template-columns: 1fr; }
   .b-fertig { width: 100%; }
 }
 
-/* Plan für heute: zwei Spalten Max | Joshi (20.12.2026 abends) */
-.b-tabs { display: none; grid-template-columns: 1fr 1fr; }
-.b-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+/* Bauplan: ein Weg in Baureihenfolge (24.12.2026) */
+.b-weg { max-width: 760px; } .b-weg .b-spalte { margin-top: 30px; } .b-weg .b-weiter { text-align: left; height: auto; padding-top: 12px; padding-bottom: 12px; line-height: 1.35; }
 .b-spalte h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; } .b-spalte h2 small { margin-left: 10px; color: var(--text-2); font-size: .95rem; font-weight: 400; }
 .b-spalte h3 { margin: 24px 0 0; font-size: 1.08rem; } .b-spalte .b-rest { margin: 4px 0 0; }
 .b-spalte ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -769,6 +762,5 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .b-gruppe { margin-top: 34px; } .b-gruppe .b-zwei { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .b-drucker > div { margin-top: 10px; } .b-drucker .b-gruppe ol, .b-drucker ol { list-style: decimal; padding-left: 24px; margin: 2px 0 0; gap: 2px; }
 @media (max-width: 899px) {
-  .b-tabs { display: grid; } .b-plan { display: block; margin-top: 16px; } .b-spalte:not([data-an]) { display: none; } .b-spalte h2 { display: none; }
   .b-zeile img { width: 84px; height: 63px; }
 }
