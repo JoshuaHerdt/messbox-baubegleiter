@@ -702,13 +702,14 @@
     return l === 'offen' ? (k.dr ? `Noch abhaken: ${bDruckOffen()} 3D-Druck-Teile` : `Noch abhaken: ${bListe(o.map(hName))}`) : ''; };
   function bZeile(k, nr, jetzt) {
     const l = bLage(k), grund = bGrund(k);
-    return `<li class="b-zeile ${l}${jetzt ? ' jetzt' : ''}"><a href="#bau-${k.id}"><img src="anleitung/${k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="b-zt"><b>${l === 'fertig' ? hHaken : ''}${nr}. ${esc(k.t)}</b><span>${jetzt ? '<em>Jetzt</em> ' : l === 'geht' ? '<em>Geht auch schon</em> ' : ''}etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</span>${grund ? `<span class="b-grund">${esc(grund)}</span>` : ''}</span></a></li>`;
+    return `<li class="b-zeile ${l}${jetzt ? ' jetzt' : ''}${k.te ? ' test' : ''}"><a href="#bau-${k.id}"><img src="anleitung/${k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="b-zt">${k.te ? `<i class="b-test">${esc(k.te)}</i>` : ''}<b>${l === 'fertig' ? hHaken : ''}${nr}. ${esc(k.t)}</b><span>${jetzt ? '<em>Jetzt</em> ' : l === 'geht' ? '<em>Geht auch schon</em> ' : ''}etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</span>${grund ? `<span class="b-grund">${esc(grund)}</span>` : ''}</span></a></li>`;
   }
   // ein Weg in Baureihenfolge (karten.py WEG), auch mit dem, was schon fertig ist
   function bListeHtml() {
     const jetzt = BK.find(k => bLage(k) === 'geht'), f = BK.filter(bDa).length, rest = BK.filter(k => !bDa(k)).reduce((s, k) => s + k.z, 0);
     const dr = B.dplan.map(([d, t]) => [d, t.filter(x => x[0].startsWith('karte:') ? !bDa(x[0].slice(6)) : !hDa(HTEIL[x[0]]))]).filter(x => x[1].length);
     return `<p class="b-rest">${f === BK.length ? 'Alles geschafft, die Box ist fertig!' : `${f} von ${BK.length} Karten fertig, noch etwa ${bDauer(rest)}`}</p>${jetzt ? `<p><a class="knopf gross b-weiter" href="#bau-${jetzt.id}">Weiter mit ${BK.indexOf(jetzt) + 1}. ${esc(jetzt.t)}</a></p>` : ''}`
+      + `<nav class="b-tests" aria-label="Tests"><h2>Tests</h2>${BK.filter(k => k.te).map(k => `<a href="#bau-${k.id}"><i class="b-test">${esc(k.te)}</i><b>${bDa(k) ? hHaken : ''}${esc(k.t)}</b><small>${bDa(k) ? 'fertig' : bLage(k) === 'geht' ? 'geht jetzt' : esc(bGrund(k) || 'kommt später')}</small></a>`).join('')}</nav>`
       + B.plaetze.map((p, n) => { const L = BK.filter(k => k.p === p.id), d = L.filter(bDa).length; return `<section class="b-spalte"><h2>${n + 1}. ${esc(p.n)}<small>${d === L.length ? 'fertig' : `${d} von ${L.length} fertig`}</small></h2><ol>${L.map(k => bZeile(k, BK.indexOf(k) + 1, k === jetzt)).join('')}</ol></section>`; }).join('')
       + (dr.length ? `<section class="b-gruppe b-drucker"><h2>Die zwei Drucker</h2><p>Sie laufen nebenher. Alle Dateien: <a href="#bau-d2">Fehlende Druckteile drucken</a></p>${dr.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : '');
   }
@@ -735,7 +736,7 @@
     return `<button type="button" class="knopf gross b-fertig${bDa(k) ? ' an' : ''}" data-bfertig="${k.id}" aria-pressed="${bDa(k)}">${bDa(k) ? hHaken + 'Fertig' : 'Karte ist fertig'}</button>${n ? `<a class="b-naechste" href="#bau-${n.id}"><small>Danach</small><b>${esc(n.t)}</b></a>` : ''}`; };
   V.baukarte = id => {
     const k = BID[id]; bKarte = id;
-    return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf"><h1>${esc(k.t)}</h1><p class="unter">Karte ${BK.indexOf(k) + 1} von ${BK.length}, ${esc(B.plaetze.find(p => p.id === k.p).n)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
+    return `<a class="zurueck" href="#anleitung">← Alle Karten</a><header class="seitenkopf b-kopf">${k.te ? `<i class="b-test">${esc(k.te)}</i>` : ''}<h1>${esc(k.t)}</h1><p class="unter">Karte ${BK.indexOf(k) + 1} von ${BK.length}, ${esc(B.plaetze.find(p => p.id === k.p).n)}, etwa ${bDauer(k.z)}${k.w ? ', ' + esc(k.w) : ''}</p></header>
       <div class="b-karte"><div class="b-sicht">${k.d3 ? `<a class="b-buehne b-weg3" href="bau3d.html#${id}-1" aria-label="Schritt für Schritt in 3D ansehen">` : '<div class="b-buehne" id="b-buehne">'}<img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900">${k.d3 ? '<span>In 3D ansehen</span></a>' : '</div>'}
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
         ${k.d3 ? `<a class="knopf gross b-start3" href="bau3d.html#${id}-1">Schritt für Schritt in 3D</a>` : k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
