@@ -214,7 +214,7 @@
     orbit = new THREE.OrbitControls(kamera, c); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('start', () => { flug = null; }); new ResizeObserver(gross).observe($('.b3-buehne')); gross(); laeuft = true; requestAnimationFrame(bild);
   }
   function gross() { const b = $('.b3-buehne'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); if (szene) fahre(szene.sicht, true); }
-  const ort = s => { const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, d = V(Math.cos(e) * Math.cos(a), Math.sin(e), -Math.cos(e) * Math.sin(a)), h = Math.tan(kamera.fov * Math.PI / 360), k = Math.min(h, h * kamera.aspect * 1.12); return s.c.clone().add(d.multiplyScalar(s.r / k * .98)); };
+  const ort = s => { const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, d = V(Math.cos(e) * Math.cos(a), Math.sin(e), -Math.cos(e) * Math.sin(a)), h = Math.tan(kamera.fov * Math.PI / 360), k = Math.min(h, h * kamera.aspect * 1.12); return s.c.clone().add(d.multiplyScalar(s.b ? Math.max(s.r / h, s.b / (h * kamera.aspect * .95)) : s.r / k * .98)); };   // b = halbe Breite: füllt breite Bilder besser
   function fahre(s, sofort) { orbit.minDistance = s.r * .25; orbit.maxDistance = s.r * 12; const p = ort(s); if (sofort || RUHE) { kamera.position.copy(p); orbit.target.copy(s.c); orbit.update(); flug = null; } else flug = { a: performance.now(), p0: kamera.position.clone(), z0: orbit.target.clone(), p, z: s.c.clone() }; }
   function weg(o) { o.traverse(m => { if (m.isLine || m.isMesh) { if (karte.eigen) m.geometry.dispose(); [].concat(m.material).forEach(x => x.dispose()); } }); }
   function bild(jetzt) {
@@ -225,7 +225,9 @@
     if (flug) { const w = weich((performance.now() - flug.a) / 900); kamera.position.lerpVectors(flug.p0, flug.p, w); orbit.target.lerpVectors(flug.z0, flug.z, w); if (w >= 1) flug = null; } orbit.update();
     for (const w of szene.waende) { const n = M(...NORM[w.n]), c = M(...NORM[w.n].map((x, i) => x * [111, 84, 0][i])); const da = w.da ? w.da() : 1, vor = kamera.position.clone().sub(c).dot(n) > 0; w.h = w.h ?? (vor ? w.min : 1); w.h += ((vor ? w.min : 1) - w.h) * Math.min(1, dt * 8 || 1); klar(w.o, w.h * da); }
     renderer.render(buehne, kamera); const B = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
-    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(l.weit && B < 600); l.el.style.display = an ? '' : 'none'; if (!an) continue; let x = (p.x + 1) / 2 * B; const w = (l.w = l.w || l.el.offsetWidth) / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.el.style.transform = `translate(${x.toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+    const sicht = [];
+    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(l.weit && B < 600); l.el.style.display = an ? '' : 'none'; if (!an) continue; l.w = l.w || l.el.offsetWidth; l.h = l.h || l.el.offsetHeight; let x = (p.x + 1) / 2 * B; const w = l.w / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.x = x; l.y = (1 - p.y) / 2 * H; sicht.push(l); }
+    sicht.sort((a, b) => a.y - b.y).forEach((l, i) => { for (let k = 0; k < i; k++) { const q = sicht[k]; if (Math.abs(l.x - q.x) < (l.w + q.w) / 2 + 3 && Math.abs(l.y - q.y) < (l.h + q.h) / 2 + 2) l.y = q.y + (l.h + q.h) / 2 + 2; } l.el.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-50%)`; });
   }
   function zeige(s) {
     if (szene) { buehne.remove(szene.g); weg(szene.g); } szene = s; buehne.add(s.g); $('#marken').innerHTML = ''; for (const l of s.L) { l.el = document.createElement('span'); l.el.className = l.art; l.el.textContent = l.text; $('#marken').append(l.el); }
@@ -236,7 +238,7 @@
   // ---------------------------------------------------------------- Seite
   const FARBE = [['karton', 'Fotokarton'], ['weich', 'Velour, weiche Seite'], ['rueck', 'Velour, glatte Rückseite']];
   async function geh() {
-    const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { szene = null; return wahl(); }
+    const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { if (szene) { buehne.remove(szene.g); weg(szene.g); szene = null; } lauf++; return wahl(); }   // 24.12.: sonst blieb das alte Modell liegen
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
     document.title = `${st.t} · ${k.t}`; $('#zurueck').href = 'index.html#bau-' + k.id;
     $('#inhalt').innerHTML = `<small class="karte-name">${esc(k.t)}</small><small>${st.l ? esc(st.l) + ', ' : ''}Schritt ${nr + 1} von ${k.s.length}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>` : '')
@@ -256,5 +258,5 @@
   $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });
   let geht = geh(); addEventListener('hashchange', () => { geht = geh(); });
-  window.B3 = { zeit(t) { pause(true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, zahl: id => SZENEN(id).length, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
+  window.B3 = { marken: () => szene.L.filter(l => l.el.style.display !== 'none').map(l => ({ t: l.text, a: l.art, x: l.x, y: l.y, w: l.w, h: l.h })), zeit(t) { pause(true); fahre(szene.sicht, true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, zahl: id => SZENEN(id).length, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
 })();
