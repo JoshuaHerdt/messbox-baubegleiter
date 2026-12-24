@@ -189,20 +189,22 @@
     const kasten = new THREE.Box3(), grau = new THREE.Color(0xaab0b8), dran = [];
     for (const [na, { c, v }] of Object.entries(G)) {
       const erst = k.s.findIndex(x => x.g.includes(na)), jetzt = st.g.includes(na), schwebt = st.g.includes('~' + na); c.position.set(0, 0, 0);
-      if (!jetzt && !schwebt && erst > n && !k.immer) { c.visible = false; continue; }
+      if (!jetzt && !schwebt && !k.immer && (erst > n || erst < 0)) { c.visible = false; continue; }
       if (!jetzt && !schwebt) c.traverse(m => { if (m.isMesh) m.material.color.lerp(grau, .72); });
       if (schwebt) c.position.copy(v); if (jetzt) dran.push({ c, v, weg: v.length() > 1e-6 });
     }
+    if (st.nah) for (const c of o.children) if (!Object.values(G).some(x => x.c === c)) c.visible = false;               // nah: nur die genannten Teile, groß
     s.g.updateMatrixWorld(true); o.traverse(m => { let p = m, da = true; while (p) { da = da && p.visible; p = p.parent; } if (m.isMesh && da) kasten.expandByObject(m); });
     for (const d of dran) if (d.weg) { const b = new THREE.Box3().setFromObject(d.c); b.translate(d.v.clone().multiplyScalar(650)); kasten.union(b); }
-    const c = kasten.getCenter(V(0, 0, 0)), [az, el] = st.b || k.b; s.sicht = { az, el, c, r: kasten.getSize(V(0, 0, 0)).length() / 2 };
-    dran.forEach((d, i) => { const a = .4 + i * .3; s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
+    const c = kasten.getCenter(V(0, 0, 0)), [az, el] = st.b || k.b; const gr = kasten.getSize(V(0, 0, 0)); s.sicht = { az, el, c, r: gr.length() / 2 * (gr.y > 1.4 * Math.max(gr.x, gr.z) ? 1.16 : 1) };   // hohe Teile: etwas weiter weg, sonst fehlt oben ein Stück
+    dran.forEach((d, i) => { const a = .4 + (st.zus ? 0 : i * .3); s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
     dran.forEach(d => {
       const na = Object.keys(G).find(x => G[x].c === d.c), an = d.weg ? 2.7 : .2, H = haufen(d.c), b = new THREE.Box3(); H.forEach(h => b.union(h)); const p = b.getCenter(V(0, 0, 0));
       if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, na, 'name', an); return; }
       p.y = b.max.y + s.sicht.r * .22; marke(s, p, na, 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
       const L = H.map(h => { const z = h.getCenter(V(0, 0, 0)); z.y = h.max.y; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); return l; }); s.u.push(t => L.forEach(l => { l.visible = t >= an; }));
     });
+    if (st.nah) for (const [na, { c }] of Object.entries(G)) if (st.g.includes('~' + na) && k.s.findIndex(x => x.g.includes('~' + na)) === n) { const b = new THREE.Box3().setFromObject(c), p = b.getCenter(V(0, 0, 0)); p.y = b.max.y + 2; marke(s, p, na, 'name', .2); }
     if (!dran.length) s.T = 60; return s;
   }
 
