@@ -438,7 +438,7 @@
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           ${p.stand ? `<div class="pruefen klein"><b>Stand</b>${esc(p.stand)}</div>` : ''}
           ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : p.ersetzt ? `<a class="knopf" href="#druck-05">Zur neuen Datei</a>` : p.fertig ? dl(p.fertig.datei, p.fertig.name + ' (3MF)', p.fertig.kb) + dl(p.datei, p.id + ' (3MF, roh)', p.kb, true) : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+          <div class="knopfreihe">${p.alt ? '<a class="knopf" href="#bau-d2">Zur neuen Datei</a>' : gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : p.ersetzt ? `<a class="knopf" href="#druck-05">Zur neuen Datei</a>` : p.fertig ? dl(p.fertig.datei, p.fertig.name + ' (3MF)', p.fertig.kb) + dl(p.datei, p.id + ' (3MF, roh)', p.kb, true) : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`; };
     const kammer05 = p => { const gesperrt = p.nach_p7 && !p7ok;
       return `<article class="karte platte${gesperrt ? ' gesperrt' : ''}" id="kammer-${esc(p.id)}">
@@ -450,7 +450,7 @@
           <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
           <div class="pruefen klein"><b>Schon eingestellt</b>${esc(p.einstellung)}</div>
           ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>${dl(p.datei, 'Datei schon laden (3MF)', p.kb, true)}` : dl(p.datei, p.titel.split(':')[1].trim() + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
+          <div class="knopfreihe">${/^Veraltet/.test(p.hinweis || '') ? '<a class="knopf" href="#bau-d2">Zur neuen Datei</a>' : gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>${dl(p.datei, 'Datei schon laden (3MF)', p.kb, true)}` : dl(p.datei, p.titel.split(':')[1].trim() + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`; };
     const deckelAb = D.schritte.find(s => s.abschnitt === 'deckel');
     return `
@@ -711,7 +711,7 @@
     return `<p class="b-rest">${f === BK.length ? 'Alles geschafft, die Box ist fertig!' : `${f} von ${BK.length} Karten fertig, noch etwa ${bDauer(rest)}`}</p>${jetzt ? `<p><a class="knopf gross b-weiter" href="#bau-${jetzt.id}">Weiter mit ${BK.indexOf(jetzt) + 1}. ${esc(jetzt.t)}</a></p>` : ''}`
       + `<nav class="b-tests" aria-label="Tests"><h2>Tests</h2>${BK.filter(k => k.te).map(k => `<a href="#bau-${k.id}"><i class="b-test">${esc(k.te)}</i><b>${bDa(k) ? hHaken : ''}${esc(k.t)}</b><small>${bDa(k) ? 'fertig' : bLage(k) === 'geht' ? 'geht jetzt' : esc(bGrund(k) || 'kommt später')}</small></a>`).join('')}</nav>`
       + B.plaetze.map((p, n) => { const L = BK.filter(k => k.p === p.id), d = L.filter(bDa).length; return `<section class="b-spalte"><h2>${n + 1}. ${esc(p.n)}<small>${d === L.length ? 'fertig' : `${d} von ${L.length} fertig`}</small></h2><ol>${L.map(k => bZeile(k, BK.indexOf(k) + 1, k === jetzt)).join('')}</ol></section>`; }).join('')
-      + (dr.length ? `<section class="b-gruppe b-drucker"><h2>Die zwei Drucker</h2><p>Sie laufen nebenher. Alle Dateien: <a href="#bau-d2">Fehlende Druckteile drucken</a></p>${dr.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : '');
+      + (dr.length ? `<section class="b-gruppe b-drucker"><h2>Noch zu drucken</h2><p>Das läuft nebenher. Alle Dateien: <a href="#bau-d2">Fehlende Druckteile drucken</a></p>${dr.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : '');
   }
   V.anleitung = () => {
     bKarte = null;
@@ -728,9 +728,9 @@
       + (bVor(k).length ? `<div class="warnung"><b>Vorher fertig machen</b>${bVor(k).map(i => `<a href="#bau-${i}">${esc(BID[i].t)}</a>`).join('<br>')}</div>` : '');
   }
   function bDruckHtml() {
-    const offen = bDruckOffen(), X = B.druck.map(d => ({ ...d, f: d.t.filter(i => hFehlt(HTEIL[i])) })).filter(d => d.f.length);
+    const offen = bDruckOffen(), X = B.druck.map(d => ({ ...d, g: /gcode/.test(d.d), f: d.t.filter(i => hFehlt(HTEIL[i])) })).filter(d => d.f.length).map(d => d.g ? { ...d, f: d.t } : d);      // fertig geslicte Platte: immer alle Teile nennen, einzelne lassen sich nicht löschen
     return `<h2>Das müsst ihr drucken</h2>` + (offen ? `<p class="b-grund">${offen} 3D-Druck-Teile sind noch nicht abgehakt. <a href="#heute">Jetzt abhaken</a></p>` : '')
-      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && d.f.length < d.t.length ? ' Was schon da ist, vorher auf der Platte löschen. Dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
+      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && !d.g && d.f.length < d.t.length ? ' Was schon da ist, vorher auf der Platte löschen. Dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
   }
   const bFuss = k => { const L = BK, i = L.indexOf(k), frei = x => !bDa(x) && !x.m && !x.halt && !bFehlt(x).length && bVor(x).every(v => v === k.id), n = L.slice(i + 1).find(frei) || L.slice(0, i).find(frei);
     return `<button type="button" class="knopf gross b-fertig${bDa(k) ? ' an' : ''}" data-bfertig="${k.id}" aria-pressed="${bDa(k)}">${bDa(k) ? hHaken + 'Fertig' : 'Karte ist fertig'}</button>${n ? `<a class="b-naechste" href="#bau-${n.id}"><small>Danach</small><b>${esc(n.t)}</b></a>` : ''}`; };

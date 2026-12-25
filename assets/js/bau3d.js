@@ -182,10 +182,17 @@
     return aus;
   }
   const nam = x => D.namen[x] || x;
+  /** 25.12.2026: Das Modell passt nicht zur offenen Seite, eins von beiden ist älter. Einmal neu laden, sonst schweben fremde Messspitzen im Bild */
+  function passt(k, o) {
+    const da = o.children.map(c => c.userData.name || c.name).sort(), soll = k.kn && [...k.kn].sort(); if (!soll || da.join('|') === soll.join('|')) return true;
+    let schon = ''; try { schon = sessionStorage.getItem('mb-b3-neu'); if (schon !== k.id + D.v) sessionStorage.setItem('mb-b3-neu', k.id + D.v); } catch (e) { schon = k.id + D.v; }
+    if (schon !== k.id + D.v) { location.reload(); return false; }
+    for (const c of o.children) if (!soll.includes(c.userData.name || c.name)) c.visible = false; return true;
+  }
   async function ausModell(k, n) {
     if (k.s[n].mg) return messgeraet(k.s[n]);
     if (k.s[n].sz !== undefined) return SZENEN('w1b')[k.s[n].sz]();
-    const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o);
+    const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o); if (!passt(k, o)) return new Promise(() => { });
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
     for (const c of [...o.children]) { const na = c.userData.name || c.name; if (k.fb && na in k.fb) G[na] = { c, v: c.position.clone() }; }
     if (k.fb) for (const na of Object.keys(k.fb)) if (!G[na]) throw Error('Teil fehlt: ' + na);
@@ -303,6 +310,7 @@
       + (st.m.length ? `<h2>Das ist gemeint</h2><ul class="b3-was">${st.m.map(([b, n, x]) => `<li><img src="heute/${b}.webp?v=${D.hv}" alt="" width="800" height="600" loading="lazy"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + `<p class="detail"><a href="index.html#bau-${k.id}">Alle Teile und Tabellen zu diesem Abschnitt</a></p>`
       + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
     $('#vor').disabled = zahl === 1; $('#weiter').textContent = ende ? 'Box ist fertig' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${k.ab + i}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${k.ab + i}</a>`).join('');
+    if (wechsel && karte) { await Promise.race([schau(true), new Promise(j => setTimeout(j, 1500))]); if (m !== lauf) return; if (neuer) return location.reload(); }      // neue Karte: erst prüfen, ob die Seite noch die neueste ist
     const la = $('#laden'); if (!window.THREE || !THREE.GLTFLoader) { la.textContent = 'Die 3D-Ansicht konnte nicht laden. Prüfe das Internet und lade die Seite neu.'; return; }
     try { if (!laeuft) start(); if (!k.eigen && !lager[k.glb]) { la.textContent = '3D lädt …'; la.hidden = false; } const s = k.eigen ? await SZENEN(k.id)[nr]() : await ausModell(k, nr); if (m !== lauf) return; la.hidden = true; const alt = szene; if (alt) { buehne.remove(alt.g); weg(alt.g); szene = null; } karte = k; zeige(s); fahre(s.sicht, wechsel || !alt); }
     catch (e) { console.error(e); if (m === lauf) { la.hidden = false; la.textContent = 'Das 3D-Modell konnte nicht laden. Lade die Seite neu.'; } }
@@ -321,8 +329,8 @@
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });
   // Neue Fassung online? Dann beim nächsten Schritt selbst neu laden (25.12.2026: alte Fassung blieb offen)
   const fassung = x => (x.match(/bau3d_daten\.js\?v=(\w+)/) || [])[1], meine = fassung(document.documentElement.innerHTML); let neuer = false, zuletzt = Date.now();
-  const schau = () => { if (!meine || neuer || Date.now() - zuletzt < 60000) return; zuletzt = Date.now(); fetch('bau3d.html?t=' + zuletzt, { cache: 'no-store' }).then(q => q.ok ? q.text() : '').then(x => { const v = fassung(x); neuer = !!v && v !== meine; }).catch(() => { }); };
-  setInterval(schau, 65000); document.addEventListener('visibilitychange', () => { if (!document.hidden) schau(); });
+  const schau = gleich => { if (!meine || neuer || Date.now() - zuletzt < (gleich ? 5000 : 60000)) return Promise.resolve(); zuletzt = Date.now(); return fetch('bau3d.html?t=' + zuletzt, { cache: 'no-store' }).then(q => q.ok ? q.text() : '').then(x => { const v = fassung(x); neuer = !!v && v !== meine; }).catch(() => { }); };
+  setInterval(() => schau(), 65000); document.addEventListener('visibilitychange', () => { if (!document.hidden) schau(); });
   let geht = geh(); addEventListener('hashchange', () => { if (neuer) return location.reload(); geht = geh(); });
   window.B3 = { marken: () => szene.L.filter(l => l.el.style.display !== 'none').map(l => ({ t: l.text, a: l.art, x: l.x, y: l.y, w: l.w, h: l.h })), zeit(t) { pause(true); fahre(szene.sicht, true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, zahl: id => SZENEN(id).length, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
 })();
