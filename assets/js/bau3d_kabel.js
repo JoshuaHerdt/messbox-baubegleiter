@@ -295,39 +295,51 @@ window.B3SZENEN = H => {
     return S;
   }
 
-  // ------------------------------------------------------------ Netzteil-Kabel W1b (Karte l6, 25.12.2026). Achse der Buchse = x, Öffnung rechts, + hinten
-  const BY = 6, MESS = 0xc99a2e, GOLD = { metalness: .7, roughness: .35 };
+  // ------------------------------------------------------------ Netzteil-Kabel W1b (Karte l6). Buchse nach Joshis Foto vom 25.12.2026:
+  // runder Stift hinten = Plus, zwei flache Fahnen außen, eine davon Minus (im Bild die vordere). Achse = x, Öffnung rechts
+  const BY = 7, FZ = 3.9, VO = 21, GOLD = { metalness: .7, roughness: .35 };
   function drehk(x0, x1, ra, ri, f, o) { const m = new THREE.Mesh(new THREE.LatheGeometry([[ri, x0], [ra, x0], [ra, x1], [ri, x1], [ri, x0]].map(q => new THREE.Vector2(...q)), 48), stoff(f, { side: THREE.DoubleSide, ...o })); m.rotation.z = -Math.PI / 2; m.castShadow = m.receiveShadow = true; return m; }
   function dcBuchse(glas) {
-    const g = new THREE.Group(), st = { metalness: .55, roughness: .4 }, h = glas ? { ...st, transparent: true, opacity: .32 } : st, D = m => { if (glas) { m.userData.o = .32; m.castShadow = false; } return m; };
-    g.add(D(drehk(14, 16.2, 5.6, 3.1, 0xaeb5bd, h)), D(drehk(0, 14, 3.9, 3.1, 0xaeb5bd, h))); for (let i = 0; i < 11; i++) g.add(D(drehk(2 + i * 1.05, 2.5 + i * 1.05, 4.15, 3.8, 0x9aa3ad, h)));
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.4, 2.4, 6), stoff(0xb9c0c7, h)); m.rotation.z = Math.PI / 2; m.position.x = 8.6; m.castShadow = true; g.add(D(m));
-    g.add(zyl(V(.2, 0, 0), V(1.6, 0, 0), 6.2, 0x26282c), zyl(V(1, 0, 0), V(13, 0, 0), 2.1, MESS, GOLD), box(-7, -.3, -3.5, .6, .3, -1.7, MESS, GOLD), box(-.3, -.3, -3, .6, .3, .6, MESS, GOLD), box(-7, -.3, 1.7, .6, .3, 3.5, 0xc4cad1, STAHL), box(-.2, -.3, 2.6, .6, .3, 3.9, 0xc4cad1, STAHL)); return g;
+    const g = new THREE.Group(), st = { metalness: .55, roughness: .36 }, h = glas ? { ...st, transparent: true, opacity: .3 } : st, D = m => { if (glas) { m.userData.o = .3; m.castShadow = false; } g.add(m); };
+    D(drehk(.5, 12.2, 6, 3.6, 0xb4bac0, h)); D(drehk(0, .5, 5.5, 3.6, 0xb4bac0, h)); D(drehk(12.2, 12.8, 5.4, 3.6, 0x8b929a, h)); D(drehk(12.8, 14, 6, 3.1, 0xb4bac0, h)); D(drehk(14, VO, 3.75, 3.1, 0xaeb5bd, h));
+    for (let i = 0; i < 9; i++) D(drehk(14.4 + i * .74, 14.8 + i * .74, 4, 3.7, 0x9aa3ad, h));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.9, 2.2, 6), stoff(0xc0c6cc, h)); m.rotation.z = Math.PI / 2; m.position.x = 15.6; m.castShadow = true; D(m);
+    g.add(zyl(V(.3, 0, 0), V(1.8, 0, 0), 9.6, 0x26282c), zyl(V(-4, 0, 0), V(18.5, 0, 0), 2.1, 0xd0a040, GOLD), zyl(V(-4.05, 0, 0), V(0, 0, 0), 2.2, 0xc4cad1, STAHL));
+    for (const z of [-FZ, FZ]) g.add(box(-7.6, -.25, z - .85, 1, .25, z + .85, 0xb9b2a8, STAHL), zyl(V(-7.6, -.25, z), V(-7.6, .25, z), 1.7, 0xb9b2a8, STAHL));
+    if (glas) g.add(box(1, -.5, FZ - .3, 9, .5, FZ, 0xc4cad1, STAHL), box(8, -.5, 2.8, 9, .5, FZ, 0xc4cad1, STAHL)); return g;
   }
+  /** Rundstecker vom Netzteil; x0 = Spitze, m = sichtbares Metall bis zum Griff */
+  function rundstecker(x0) { const g = new THREE.Group(), e = x0 + 10; g.add(drehk(x0, e, 2.75, 1.15, 0xc0c6cc, STAHL), zyl(V(e, 0, 0), V(e + 20, 0, 0), 9, 0x1c1e22), zyl(V(e + 20, 0, 0), V(e + 30, 0, 0), 5, 0x1c1e22, {}, 7)); rohr(g, [V(e + 29, 0, 0), V(e + 42, -1, 1), V(e + 60, -BY + 2, 6), V(e + 100, -BY + 2, 12)], 3.6, 0x1c1e22); return g; }
   /** Messspitze, Spitze im Ursprung, Griff in Richtung ri */
   function spitze(f, ri) { const g = grp(zyl(V(0, 0, 0), V(0, 10, 0), .5, ZINN, STAHL, 1.5), zyl(V(0, 10, 0), V(0, 11.4, 0), 9, f), zyl(V(0, 11.4, 0), V(0, 52, 0), 5, f, {}, 6.6)); g.quaternion.setFromUnitVectors(V(0, 1, 0), ri.clone().normalize()); return g; }
   /** Spitze fährt die Orte [Punkt, ab Sekunde] ab und hebt sich dazwischen */
   function tippt(s, f, ri, L) { const g = spitze(f, ri), w = ri.clone().normalize(); s.g.add(g); s.u.push(t => { let p = L[0][0].clone(), h = 24 * (1 - r(t, L[0][1] - .8, L[0][1])); for (let i = 1; i < L.length; i++) { const a = L[i][1]; if (t > a - 1) { p = L[i - 1][0].clone().lerp(L[i][0], r(t, a - .8, a - .25)); h = 14 * r(t, a - 1, a - .75) * (1 - r(t, a - .3, a)); } } g.position.copy(p).addScaledVector(w, h); klar(g, r(t, L[0][1] - 1, L[0][1] - .7)); }); return g; }
   const buchseAuf = (s, glas) => { const b = dcBuchse(glas); b.position.y = BY; s.g.add(b); return b; }, SW = 0x17181b, MR = 0xd61f26;
-  /** Litzen von links an die Lötfahnen; x = blankes Ende links */
-  function w1bLitzen(g, x, blank = true) { for (const [f, z] of [[ROT, -2.6], [SCHWARZ, 2.6]]) { const zz = z * 2.6; rohr(g, [V(x, 1.4, zz), V(x + 14, 1.4, zz), V(-26, 3.4, z * 1.5), V(-14, BY + .7, z), V(-6.5, BY + .7, z)], 2, f); if (blank) g.add(zyl(V(x - 7, 1.4, zz), V(x, 1.4, zz), 1, ZINN, STAHL)); g.add(zyl(V(-6.6, BY + .7, z), V(-1.6, BY + .7, z), 1, 0xc98a55, STAHL)); } }
-  const huelle = (z, x0, x1, d = 2.9) => zyl(V(x0, BY + .5, z), V(x1, BY + .5, z), d, 0x2b2e34);
+  const STIFT = V(-3, BY + 1.1, 0), F_HI = V(-6, BY + .25, -FZ), F_VO = V(-6, BY + .25, FZ);           // Messpunkte hinten
+  /** Litzen von links: Rot auf den Stift, Schwarz auf die vordere Fahne; x = blankes Ende links */
+  function w1bLitzen(g, x, blank = true) { for (const [f, z, zl, y, e] of [[ROT, 0, -6.8, BY + 1.5, -6], [SCHWARZ, FZ, 6.8, BY + .7, -10]]) { rohr(g, [V(x, 1.4, zl), V(x + 14, 1.4, zl), ...(x < -60 ? [V(-33, y, z)] : []), V(-18, y, z), V(e, y, z)], 2, f); if (blank) g.add(zyl(V(x - 7, 1.4, zl), V(x, 1.4, zl), 1, ZINN, STAHL)); g.add(zyl(V(e - .1, y, z), V(e + 5, y, z), 1, 0xc98a55, STAHL)); } }
+  const hy = z => BY + (z ? .6 : 1), huelle = (z, x0, x1, d) => zyl(V(x0, hy(z), z), V(x1, hy(z), z), d, 0x2b2e34), HUE = [[0, -9, 0, 4.1], [FZ, -13, -.2, 3.1]];
   const W1B = [
-    () => { const s = neu(3, { az: -90, el: 60, c: V(0, 0, 4), r: 62, b: 82 }); matte(s, 260, 190); const b = buchseAuf(s); b.position.set(-52, BY, -34); b.scale.setScalar(1.5); b.position.y = 9;
+    () => { const s = neu(3, { az: -90, el: 60, c: V(0, 0, 4), r: 62, b: 82 }); matte(s, 260, 190); const b = buchseAuf(s); b.position.set(-54, 10, -36); b.scale.setScalar(1.5);
       [[ROT, -4, 'Rote Litze'], [SCHWARZ, 12, 'Schwarze Litze']].forEach(([f, z, n]) => { rohr(s.g, [V(-68, 1.4, z), V(-40, 1.4, z + 3), V(0, 1.4, z - 2), V(40, 1.4, z + 2), V(62, 1.4, z)], 2.6, f); N(s, V(-30, 3, z), n); });
-      [[14, -44], [14, -34]].forEach(([x, z]) => s.g.add(drehk(x - 11, x + 11, 2.4, 1.9, 0x2b2e34))); s.g.children.slice(-2).forEach((m, i) => { m.position.set(0, 2.5, [-44, -34][i]); }); N(s, V(14, 5, -25), '2 Schrumpfschläuche, je 15 mm');
+      [-44, -34].forEach(z => { const m = drehk(8, 30, 2.4, 1.9, 0x2b2e34); m.position.set(0, 2.5, z); s.g.add(m); }); N(s, V(20, 5, -24), '2 Schrumpfschläuche, je 15 mm');
       const k = grp(zyl(V(0, 0, 0), V(9, 0, 0), .8, 0xc77a3a, STAHL, 3), zyl(V(9, 0, 0), V(34, 0, 0), 4.4, 0xaeb5bd, STAHL), zyl(V(34, 0, 0), V(38, 0, 0), 9, 0x33373d), zyl(V(38, 0, 0), V(84, 0, 0), 8, 0x2f6fc4)); k.position.set(-68, 4.5, 34); s.g.add(k); N(s, V(-20, 9, 34), 'Lötkolben und Lötzinn'); const li = new THREE.Mesh(new THREE.TorusGeometry(9, 1.6, 12, 40), stoff(ZINN, STAHL)); li.rotation.x = Math.PI / 2; li.position.set(38, 1.7, 40); s.g.add(li);
-      N(s, V(-40, 14, -46), 'DC-Buchse'); return s; },
+      N(s, V(-38, 16, -52), 'DC-Buchse'); return s; },
     () => schneiden([ROT, SCHWARZ], 20, 'Litzen für W1b'),
-    () => { const s = neu(9, { az: -62, el: 46, c: V(4, 5, 0), r: 25, b: 31 }); matte(s, 200, 150); buchseAuf(s, true); const p = V(-5, BY + .3, -2.6), m = V(-5, BY + .3, 2.6);
-      tippt(s, MR, V(1, .42, .12), [[V(13, BY, 0), 1.2]]); tippt(s, SW, V(-.7, .8, .45), [[m, 2.2], [p, 5.2]]); const pu = kugel(p.clone().add(V(-1.2, .1, 0)), 1.7, F.rot); s.g.add(pu); s.u.push(t => { pu.visible = t > 7; });
-      N(s, V(11, 4, 8), 'Mittelstift', .3, 2.2); PUNKTE(s, [['1. Rote Spitze vorne auf den Mittelstift', .2, 2.2, V(6, 0, 17)], ['2. Diese Lötfahne piept nicht: Minus', 2.22, 4.4, V(6, 0, 17)], ['3. Diese Lötfahne piept: Plus', 5.1, 7, V(6, 0, 17)], ['4. Plus mit einem Punkt markieren', 7.02, 1e9, V(6, 0, 17)]]); return s; },
-    () => { const s = neu(11.5, { az: -90, el: 50, c: V(-10, 4, 3), r: 27, b: 36 }); matte(s, 230, 150); buchseAuf(s); const g = grp(); w1bLitzen(g, -84); s.g.add(g); s.u.push(t => { g.position.x = -22 * (1 - r(t, 2, 3.2)); });
-      [-2.6, 2.6].forEach((z, i) => { const h = huelle(z, -9.5, .4), x = h.position.x, a = 8 + .5 * i; s.g.add(h); s.u.push(t => { const w = r(t, a, a + .9), vor = r(t, .3, 1.2); h.position.set(x - 17 * (1 - w) - 22 * (1 - r(t, 2, 3.2)) - 14 * (1 - vor), BY + .5 - (1 - w) * 1.6, z * (1 + .35 * (1 - w))); const k = 1.35 - .35 * r(t, a + 1.1, a + 1.7); h.scale.set(k, 1, k); klar(h, r(t, .1, .4)); }); });
-      loeten(s, [[V(-4.2, BY + .9, -2.6), 4.2], [V(-4.2, BY + .9, 2.6), 5.9]], 2, V(-.25, 1, -.75)); N(s, V(-1, BY + 1, -12), 'Plus (Mitte): Rot', 3.2); N(s, V(-1, 2, 11.5), 'Minus (außen): Schwarz', 3.2); const q = V(-10, 0, 23); PUNKTE(s, [['1. Zuerst die Schläuche auf die Litzen', .2, 1.9, q], ['2. Blanke Enden an die Lötfahnen', 1.92, 3.6, q], ['3. Rot an Plus, Schwarz an Minus löten', 3.62, 7.4, q], ['4. Schläuche darüber und warm machen', 7.42, 1e9, q]]); return s; },
-    () => { const s = neu(12, { az: -80, el: 52, c: V(-14, 3, 2), r: 35, b: 52 }); matte(s, 250, 160); buchseAuf(s); const g = grp(); w1bLitzen(g, -50); g.add(huelle(-2.6, -9.5, .4), huelle(2.6, -9.5, .4)); s.g.add(g); const re = V(-54, 1.9, -6.76), sw = V(-54, 1.9, 6.76);
-      tippt(s, MR, V(.9, .5, .7), [[V(13.2, BY + .4, 0), 1], [V(15.4, BY + 5.6, 0), 4.6], [sw, 8.4]]); tippt(s, SW, V(-.45, .9, -.35), [[re, 1.2], [sw, 4.8], [re, 8.6]]);
-      const q = V(-18, 0, 27); PUNKTE(s, [['1. Rote Litze und Mittelstift: piept', 1, 3.7, q], ['2. Schwarze Litze und Metall außen: piept', 4.6, 7.4, q], ['3. Rot und Schwarz: darf nicht piepen', 8.4, 1e9, q]]); return s; },
+    () => { const s = neu(9.5, { az: -66, el: 48, c: V(5, 5, 0), r: 25, b: 33 }); matte(s, 220, 160); buchseAuf(s, true);
+      tippt(s, MR, V(1, .3, .1), [[V(18.6, BY, 0), 1.2]]); tippt(s, SW, V(-.75, .8, .3), [[STIFT, 2.4], [F_HI, 5], [F_VO, 7.2]]);
+      const q = V(6, 0, 19); PUNKTE(s, [['1. Rote Spitze vorne auf den Stift', .2, 2.3, q], ['2. Runder Stift hinten piept: Plus', 2.32, 4.6, q], ['3. Flache Fahnen piepen nicht', 4.62, 1e9, q]]); return s; },
+    () => { const s = neu(11, { az: -72, el: 50, c: V(12, 5, 0), r: 27, b: 42 }); matte(s, 260, 170); buchseAuf(s, true); const st = rundstecker(14); st.position.y = BY; s.g.add(st); s.u.push(t => { st.position.x = 34 * (1 - r(t, .3, 1.5)) - 2.8 * r(t, 1.3, 1.5) * (1 - r(t, 2.3, 2.8)); });
+      tippt(s, MR, V(.12, 1, -.75), [[V(22.4, BY + 2.7, 0), 3.9]]); tippt(s, SW, V(-.75, .8, .3), [[F_HI, 5], [F_VO, 7.4]]); const pu = kugel(F_VO.clone().add(V(-1.4, .1, 0)), 1.6, 0xffd23c); s.g.add(pu); s.u.push(t => { pu.visible = t > 9; });
+      const q = V(12, 0, 22); N(s, V(44, 14, 0), 'Stecker vom Netzteil', .3, 3); PUNKTE(s, [['1. Stecker in die Buchse, Netzteil nicht in die Steckdose', .2, 2.2, q], ['2. Stecker 2 mm herausziehen', 2.22, 3.4, q], ['3. Rote Spitze an das Metall vom Stecker', 3.42, 4.7, q], ['4. Hier piept es nicht: bleibt frei', 4.72, 6.9, q], ['5. Hier piept es: Minus, Punkt hinmachen', 6.92, 1e9, q]]); return s; },
+    () => { const s = neu(11.5, { az: -90, el: 54, c: V(-9, 4, 3), r: 27, b: 38 }); matte(s, 240, 160); buchseAuf(s); const g = grp(); w1bLitzen(g, -84); s.g.add(g); s.u.push(t => { g.position.x = -22 * (1 - r(t, 2, 3.2)); });
+      HUE.forEach(([z, x0, x1, d], i) => { const h = huelle(z, x0, x1, d), x = h.position.x, a = 8 + .5 * i; s.g.add(h); s.u.push(t => { const w = r(t, a, a + .9), vor = r(t, .3, 1.2); h.position.set(x - (i ? 14 : 18) * (1 - w) - 22 * (1 - r(t, 2, 3.2)) - 14 * (1 - vor), hy(z), z); const k = 1.2 - .2 * r(t, a + 1.1, a + 1.7); h.scale.set(k, 1, k); klar(h, r(t, .1, .4)); }); });
+      loeten(s, [[V(-2.8, BY + 1.5, 0), 4.2], [V(-6.6, BY + .8, FZ), 5.9]], 2, V(-.25, 1, -.75)); N(s, V(4, BY + 1, -13), 'Fahne bleibt frei', 3.2); N(s, V(-31, 6, -11), 'Rot an den runden Stift', 3.2); N(s, V(-13, 2, 13), 'Schwarz an die Fahne mit Punkt', 3.2); const q = V(-9, 0, 25); PUNKTE(s, [['1. Zuerst die Schläuche auf die Litzen', .2, 1.9, q], ['2. Blanke Enden an Stift und Fahne', 1.92, 3.6, q], ['3. Beide Stellen löten', 3.62, 7.4, q], ['4. Schläuche darüber und warm machen', 7.42, 1e9, q]]); return s; },
+    () => { const s = neu(13, { az: -82, el: 54, c: V(-6, 3, 2), r: 36, b: 58 }); matte(s, 300, 180); buchseAuf(s); const g = grp(); w1bLitzen(g, -50); HUE.forEach(h => g.add(huelle(...h))); s.g.add(g); const re = V(-54, 1.9, -6.8), sw = V(-54, 1.9, 6.8);
+      const st = rundstecker(14); st.position.y = BY; s.g.add(st); s.u.push(t => { st.visible = t > 7.2; st.position.x = 40 * (1 - r(t, 7.4, 8.6)); });
+      const nur = (m, a, b) => s.u.push(t => { if (t < a || t > b) m.visible = false; });
+      nur(tippt(s, MR, V(1, .34, .25), [[V(18.6, BY, 0), 1]]), 0, 3.7); nur(tippt(s, MR, V(-.75, .5, .7), [[sw, 4.8]]), 3.7, 7.2); nur(tippt(s, MR, V(.12, 1, -.75), [[V(22.4, BY + 2.7, 0), 9.8]]), 8.6, 1e9); tippt(s, SW, V(-.45, .9, -.35), [[re, 1.2], [sw, 9.8]]);
+      const q = V(-6, 0, 30); PUNKTE(s, [['1. Rote Litze und Stift vorne: piept', 1, 3.7, q], ['2. Rot und Schwarz: darf nicht piepen', 4.4, 7.1, q], ['3. Stecker hinein, Netzteil nicht in die Steckdose', 7.12, 9.3, q], ['4. Schwarze Litze und Metall vom Stecker: piept', 9.32, 1e9, q]]); return s; },
   ];
 
   return {
