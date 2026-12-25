@@ -157,7 +157,7 @@
     } else if (n === 2) {
       const [a, b, c, d] = k.SV, R = eck(a, b, c, d), INNEN = k.INNEN; leg(k.AUSSEN, [INNEN]); const mi = aus(R); s.u.push(schnitt(s.g, kante(R), true, .5, 4)); s.u.push(raus(mi, 4.2, 0, 0, 60));
       k.KERB.forEach(([u1, v1, u2, v2], i) => { const o = aus(eck(u1, v1, u2, v2)), t = 5.4 + 1.05 * i, P = v2 <= b ? [[u1, v2], [u1, v1], [u2, v1], [u2, v2]] : v1 >= d ? [[u1, v1], [u1, v2], [u2, v2], [u2, v1]] : u2 <= a ? [[u2, v1], [u1, v1], [u1, v2], [u2, v2]] : [[u1, v1], [u2, v1], [u2, v2], [u1, v2]]; s.u.push(schnitt(s.g, kante(P), false, t, t + .8)); s.u.push(raus(o, t + .85, 0, 0, 26)); });
-      m(a, 66, c, 66, c - a); m(125, b, 125, d, d - b); m(0, 66, a, 66, a); m(c, 66, B, 66, B - c); m(84, 0, 84, b, b); m(84, d, 84, H, H - d); m(0, 14, k.KERB[0][0], 14, k.KERB[0][0]); m(0, H - 14, k.KERB[2][0], H - 14, k.KERB[2][0]); m(k.KERB[1][2], 14, B, 14, B - k.KERB[1][2]); m(k.KERB[3][2], H - 14, B, H - 14, B - k.KERB[3][2]); marke(s, X(80, 100, 3), 'Kerben: 8 breit, 7 tief', 'name', 5.4);
+      const vorher = s.L.length; m(a, 66, c, 66, c - a); m(125, b, 125, d, d - b); m(0, 66, a, 66, a); m(c, 66, B, 66, B - c); m(84, 0, 84, b, b); m(84, d, 84, H, H - d); s.L.slice(vorher).forEach(l => { l.klein = 5.3; }); m(0, 14, k.KERB[0][0], 14, k.KERB[0][0]); m(0, H - 14, k.KERB[2][0], H - 14, k.KERB[2][0]); m(k.KERB[1][2], 14, B, 14, B - k.KERB[1][2]); m(k.KERB[3][2], H - 14, B, H - 14, B - k.KERB[3][2]); marke(s, X(80, 100, 3), 'Kerben: 8 breit, 7 tief', 'name', 5.4);
     } else {
       leg(k.AUSSEN, [k.INNEN, ...k.FELD.map(q => eck(...q))]);
       k.FELD.forEach((q, i) => { const e = aus(eck(...q)), t = .6 + 1.9 * i; s.u.push(schnitt(s.g, kante(eck(...q)), true, t, t + 1.6)); s.u.push(raus(e, t + 1.65)); }); let v = 0; const x = B + 26, W = [0, ...k.FELD.flatMap(q => [q[1], q[3]]), H]; for (let i = 1; i < W.length; i += 2) m(x + (i % 2 ? 0 : 0), W[i - 1], x, W[i], W[i] - W[i - 1]);
@@ -278,10 +278,12 @@
     THREE.ColorManagement.legacyMode = false; const c = $('#c'); renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .66; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     buehne = new THREE.Scene(); buehne.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), .04).texture; kamera = new THREE.PerspectiveCamera(32, 1, 5, 6000);
     const l = new THREE.DirectionalLight(0xffffff, .9); l.name = 'licht'; l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.0006; l.shadow.normalBias = .6; buehne.add(l, l.target);
-    orbit = new THREE.OrbitControls(kamera, c); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('start', () => { flug = null; }); new ResizeObserver(gross).observe($('.b3-buehne')); gross(); laeuft = true; requestAnimationFrame(bild);
+    orbit = new THREE.OrbitControls(kamera, c); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('start', () => { flug = null; if (szene) szene.frei = true; }); new ResizeObserver(gross).observe($('.b3-buehne')); gross(); laeuft = true; requestAnimationFrame(bild);
   }
   function gross() { const b = $('.b3-buehne'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); if (szene) fahre(szene.sicht, true); }
   const ort = s => { const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, d = V(Math.cos(e) * Math.cos(a), Math.sin(e), -Math.cos(e) * Math.sin(a)), h = Math.tan(kamera.fov * Math.PI / 360), k = Math.min(h, h * kamera.aspect * 1.12); return s.c.clone().add(d.multiplyScalar(s.b ? Math.max(s.r / h, s.b / (h * kamera.aspect * .95)) : s.r / k * .98)); };   // b = halbe Breite: füllt breite Bilder besser
+  /** Kamerafahrt: s.fahrt = [[Zeit, Blick], …]. Wer selbst dreht, behält seinen Blick (frei), „Blick zurück“ holt die Fahrt wieder */
+  function reise(s) { const F_ = s.fahrt, t = Math.min(uhr, s.T); let i = 0; while (i < F_.length - 1 && F_[i + 1][0] <= t) i++; const A = F_[i][1], a = ort(A); orbit.minDistance = A.r * .25; orbit.maxDistance = A.r * 12; kamera.position.copy(a); orbit.target.copy(A.c); if (i) { const w = r(t, F_[i][0], F_[i][0] + 1.1), B = F_[i - 1][1]; kamera.position.lerpVectors(ort(B), a, w); orbit.target.lerpVectors(B.c, A.c, w); } }
   function fahre(s, sofort) { orbit.minDistance = s.r * .25; orbit.maxDistance = s.r * 12; const p = ort(s); if (sofort || RUHE) { kamera.position.copy(p); orbit.target.copy(s.c); orbit.update(); flug = null; } else flug = { a: performance.now(), p0: kamera.position.clone(), z0: orbit.target.clone(), p, z: s.c.clone() }; }
   function weg(o) { o.traverse(m => { if (m.isLine || m.isMesh) { if (karte.eigen) m.geometry.dispose(); [].concat(m.material).forEach(x => x.dispose()); } }); }
   function bild(jetzt) {
@@ -289,11 +291,11 @@
   }
   function male(dt) {
     if (!halt) { uhr += dt; if (uhr > szene.T + 1.6) uhr = 0; } szene.upd(Math.min(uhr, szene.T));
-    if (flug) { const w = weich((performance.now() - flug.a) / 900); kamera.position.lerpVectors(flug.p0, flug.p, w); orbit.target.lerpVectors(flug.z0, flug.z, w); if (w >= 1) flug = null; } orbit.update();
+    if (flug) { const w = weich((performance.now() - flug.a) / 900); kamera.position.lerpVectors(flug.p0, flug.p, w); orbit.target.lerpVectors(flug.z0, flug.z, w); if (w >= 1) flug = null; } else if (szene.fahrt && !szene.frei) reise(szene); orbit.update();
     for (const w of szene.waende) { const n = M(...NORM[w.n]), c = M(...NORM[w.n].map((x, i) => x * [111, 84, 0][i])); const da = w.da ? w.da() : 1, vor = kamera.position.clone().sub(c).dot(n) > 0; w.h = w.h ?? (vor ? w.min : 1); w.h += ((vor ? w.min : 1) - w.h) * Math.min(1, dt * 8 || 1); klar(w.o, w.h * da); }
     renderer.render(buehne, kamera); const B = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
     const sicht = [];
-    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(l.weit && B < 600); l.el.style.display = an ? '' : 'none'; if (!an) continue; l.w = l.w || l.el.offsetWidth; l.h = l.h || l.el.offsetHeight; let x = (p.x + 1) / 2 * B; const w = l.w / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.x = x; l.y = (1 - p.y) / 2 * H; sicht.push(l); }
+    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(B < 600 && (l.weit || uhr > (l.klein ?? 1e9))); l.el.style.display = an ? '' : 'none'; if (!an) continue; l.w = l.w || l.el.offsetWidth; l.h = l.h || l.el.offsetHeight; let x = (p.x + 1) / 2 * B; const w = l.w / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.x = x; l.y = (1 - p.y) / 2 * H; sicht.push(l); }
     sicht.sort((a, b) => a.y - b.y).forEach((l, i) => { for (let k = 0; k < i; k++) { const q = sicht[k]; if (Math.abs(l.x - q.x) < (l.w + q.w) / 2 + 3 && Math.abs(l.y - q.y) < (l.h + q.h) / 2 + 2) l.y = q.y + (l.h + q.h) / 2 + 2; } l.el.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-50%)`; });
   }
   function zeige(s) {
@@ -326,7 +328,7 @@
       + D.phasen.map((p, i) => { const L = D.karten.filter(k => k.ph === i); return `<h2>${i + 1}. ${esc(p)}<small>Schritt ${L[0].ab} bis ${bis(L[L.length - 1])}</small></h2><ol>${L.map(k => `<li${k.te ? ' class="test"' : ''}><a href="#${k.id}-1"><img src="anleitung/${k.id}.webp?v=${D.v}" alt="" width="1200" height="900" loading="lazy">${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}<b>${esc(k.t)}</b><small>Schritt ${k.ab}${k.s.length > 1 ? ' bis ' + bis(k) : ''}</small></a></li>`).join('')}</ol>`; }).join('');
   }
   const schritt = d => { if (!karte) return; const z = karte.ab + nr + d, k = D.karten.find(q => z >= q.ab && z < q.ab + q.s.length); if (k) location.hash = `${k.id}-${z - k.ab + 1}`; else if (z > GES) location.hash = 'alle'; };
-  $('#vor').onclick = () => schritt(-1); $('#weiter').onclick = () => schritt(1); $('#blick').onclick = () => szene && fahre(szene.sicht);
+  $('#vor').onclick = () => schritt(-1); $('#weiter').onclick = () => schritt(1); $('#blick').onclick = () => { if (!szene) return; szene.frei = false; if (szene.fahrt) flug = null; else fahre(szene.sicht); };
   const pause = an => { halt = an; $('#pause').setAttribute('aria-pressed', an); $('#pause').textContent = an ? 'Abspielen' : 'Pause'; };
   $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });

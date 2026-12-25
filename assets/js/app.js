@@ -414,7 +414,7 @@
       return `<div class="druckteil">
         <div class="t-nr">${gr(TEIL[t.nr])}<a class="mono" href="#teil-${encodeURIComponent(t.nr)}">${esc(t.nr)}</a></div>
         <div class="dt-name"><b>${esc(t.name)}</b><span class="detail mono">${esc(t.groesse)}</span>
-          ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}${t.platte04 ? `<span class="detail">auf <a href="#platte-${t.platte04}">Platte ${esc(t.platte04)}</a></span>` : ''}</div>
+          ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}${''}</div>
         <div class="dt-aktion">
           ${t.datei ? dl(t.datei, 'STL', t.kb, true) : ''}
           ${z === 'nach_p7' && !p7ok ? `<span class="pille warn">erst wenn P7 passt</span>` : ''}
@@ -425,43 +425,15 @@
         </div></div>`;
     };
     const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id])).sort(natur);
-    const platte04 = p => { const gesperrt = p.nach_p7 && !p7ok;
-      return `<article class="karte platte${gesperrt ? ' gesperrt' : ''}" id="platte-${esc(p.id)}">
-        <div class="platte-bild">${bild(p.bild, 'Vorschau Platte ' + p.id)}</div>
-        <div class="platte-text">
-          <div class="kennung"><span class="pille ${p.drucker === 'X1C' ? 'akz' : 'gut'}">${esc(p.drucker)}</span><h3><span class="mono">${esc(p.id)}</span> ${esc(p.titel)}</h3></div>
-          <p class="detail">ca. ${p.gramm} g · höchstes Teil ${p.hoehe} mm</p>
-          ${p.pruefteil ? `<p><span class="pille ${p7ok ? 'gut' : 'warn'}">${p7ok ? '✓ P7 passt' : 'zuerst drucken – Prüfteil'}</span></p>` : ''}
-          ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'gesperrt bis P7 passt'}</span></p>` : ''}
-          ${p.ersetzt ? `<p><span class="pille warn">ersetzt – neue Datei: <a href="#druck-05">${esc(p.ersetzt)}</a></span></p>` : ''}
-          <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
-          <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
-          ${p.stand ? `<div class="pruefen klein"><b>Stand</b>${esc(p.stand)}</div>` : ''}
-          ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${p.alt ? '<a class="knopf" href="#bau-d2">Zur neuen Datei</a>' : gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>` : p.ersetzt ? `<a class="knopf" href="#druck-05">Zur neuen Datei</a>` : p.fertig ? dl(p.fertig.datei, p.fertig.name + ' (3MF)', p.fertig.kb) + dl(p.datei, p.id + ' (3MF, roh)', p.kb, true) : dl(p.datei, p.id + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
-        </div></article>`; };
-    const kammer05 = p => { const gesperrt = p.nach_p7 && !p7ok;
-      return `<article class="karte platte${gesperrt ? ' gesperrt' : ''}" id="kammer-${esc(p.id)}">
-        <div class="platte-bild">${bild(p.bild, 'Vorschau ' + p.titel)}</div>
-        <div class="platte-text">
-          <div class="kennung"><span class="pille ${p.drucker === 'X1C' ? 'akz' : 'gut'}">${esc(p.drucker)}</span><h3>${esc(p.titel)}</h3></div>
-          <p class="detail">${esc(p.zeit)} · ca. ${p.gramm} g</p>
-          ${p.nach_p7 ? `<p><span class="pille ${p7ok ? 'gut' : 'stopp'}">${p7ok ? 'frei – P7 passt' : 'erst nach der P7-Prüfung'}</span></p>` : ''}
-          <div class="teilchips">${p.teile.map(teilLink).join('')}</div>
-          <div class="pruefen klein"><b>Schon eingestellt</b>${esc(p.einstellung)}</div>
-          ${p.hinweis ? `<div class="warnung klein"><b>Wichtig</b>${esc(p.hinweis)}</div>` : ''}
-          <div class="knopfreihe">${/^Veraltet/.test(p.hinweis || '') ? '<a class="knopf" href="#bau-d2">Zur neuen Datei</a>' : gesperrt ? `<a class="knopf zweit" href="#schritt-${P.p7_schritt}">Erst Schritt ${P.p7_schritt}: P7 prüfen</a>${dl(p.datei, 'Datei schon laden (3MF)', p.kb, true)}` : dl(p.datei, p.titel.split(':')[1].trim() + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
-        </div></article>`; };
-    const deckelAb = D.schritte.find(s => s.abschnitt === 'deckel');
+    const p3c = p => `<div class="druckteil" id="p3c-${esc(p.nr)}"><div class="t-nr"><span class="mono akz">${esc(p.nr)}</span></div><div class="dt-name"><b>${esc(p.name)}</b><span class="detail">${esc(p.text)}</span></div>
+        <div class="dt-aktion">${dl(p.datei, 'Datei für den P3C', p.kb)}</div></div>`;
     return `
-      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand05 || P.stand)}</p><h1>Druckdateien</h1>
-        <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: Kammerteile – jetzt EINE X1C-Platte mit Klappe und Lichtkopfteilen, der Deckel erst nach der P7-Prüfung. Teil 3: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12.</p></div></header>
-      <div class="warnung"><b>Ihr druckt mit dem P3C?</b>Dann nehmt nur die Dateien von der Karte <a href="#bau-d2">Fehlende Druckteile drucken</a>. Die Dateien auf dieser Seite sind für den X1C und den A1 mini.</div>
-      <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-05">Kammerteile <span class="pille gut">${P.kammer05.length}</span></a><a href="#druck-04">Nach Maßen 05.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
-      ${P.stand_foto ? `<div class="pruefen"><b>Stand laut Fotos vom ${esc(P.stand_foto.datum)}</b>
-        <p><b>Gedruckt:</b> ${esc(P.stand_foto.gedruckt)}</p><p><b>Nacharbeit:</b> ${esc(P.stand_foto.nacharbeit)}</p>
-        <p><b>Jetzt drucken:</b> ${esc(P.stand_foto.jetzt)} <a href="#druck-05">Zu den Dateien →</a></p><p><b>Noch nicht:</b> ${esc(P.stand_foto.noch_nicht)}</p>
-        <p class="detail">${esc(P.stand_foto.frage)}</p></div>` : ''}
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab P3C · Stand 25.12.2026</p><h1>Druckdateien</h1>
+        <p class="unter">Oben stehen die ${P.p3c.length} aktuellen Dateien für den P3C. Darunter liegen die älteren Platten für den X1C, falls ein Teil kaputtgeht.</p></div></header>
+      <nav class="sprung"><a href="#druck-p3c">Aktuell: P3C <span class="pille gut">${P.p3c.length}</span></a><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}</nav>
+      <h2 class="gruppen-kopf" id="druck-p3c"><span class="pille gut">aktuell</span>Dateien für den P3C, in dieser Reihenfolge</h2>
+      <div class="warnung"><b>P7 und Deckel A6 vom Anfang Dezember nicht benutzen</b>Sie sind spiegelverkehrt. Die alten Dateien sind deshalb gelöscht. Alles Weitere steht auf der Karte <a href="#bau-d2">Fehlende Druckteile drucken</a>.</div>
+      <div class="karte liste-druck">${P.p3c.map(p3c).join('')}</div>
       <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">1–7</span>Platten 1–7 (X1C) – unabhängig von Maßen</h2>
       <p class="detail" style="margin-top:-4px">Platte 1 und 2 habt ihr schon. Die Platten 3–7 sind dieselben Dateien wie im Paket „Jetzt drucken 04.12.“ (geprüft: Byte für Byte gleich). In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
       <div class="knopfreihe" style="margin-bottom:10px">${dl(P.zip, 'Platten 3–7 als ZIP', P.zip_kb, true)}</div>
@@ -474,18 +446,8 @@
           <div class="pruefen klein"><b>Einstellung</b>${esc(p.einstellung)}</div>
           <div class="knopfreihe">${dl(p.datei, 'Platte ' + p.nr + ' (3MF)', p.kb)}${p.schritt ? `<a class="knopf zweit" href="#schritt-${p.schritt}">Schritt ${p.schritt}</a>` : ''}</div>
         </div></article>`).join('')}</div>
-      <h2 class="gruppen-kopf" id="druck-05"><span class="pille gut">06.12.</span>Kammerteile: eine X1C-Platte jetzt, Deckel später</h2>
-      <p class="detail" style="margin-top:-4px">Stand 06.12. mittags: Um Filament zu sparen, gibt es nur noch EINE Platte zum Drucken, auf dem X1C. Die Datei „…_fertig.3mf“ doppelt anklicken – alle Einstellungen sind schon drin. Nichts drehen, nicht „Anordnen“. Dann „Druckplatte slicen“ → „Druckplatte drucken“. Bambu PLA Basic SCHWARZ (die Lichtkopfteile müssen lichtdicht sein), Düse 0,4, Textured PEI Plate (vorher mit Spülmittel waschen). Die A1-mini-Platten von gestern sind ersetzt – nicht mehr drucken, sonst sind Teile doppelt. Küvettenheber P23 kommt später dran (er bleibt als Werkzeug).</p>
-      <div class="warnung"><b>Deckel erst nach der P7-Prüfung</b>Zuerst die Adapterplatte P7 auf den Schacht legen (<a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a>). Erst wenn sie passt, den Deckel drucken. Er ist eine Probe: Danach kommt die Schachtprobe${deckelAb ? ` (<a href="#schritt-${deckelAb.nr + 1}">Schritt ${deckelAb.nr + 1}</a>)` : ''}. Passt die Öffnung nicht genau über den Schacht, werden Deckel und Klappe angepasst und neu gedruckt.</div>
-      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip05, 'Beide Dateien als ZIP', P.zip05_kb, true)}</div>
-      <div class="platten">${P.kammer05.map(kammer05).join('')}</div>
-      <p class="detail">Noch nicht drucken: Modulfach P2 + Fachdeckel P2b (später, X1C allein), Küvettenheber P23 (kommt später), Farbmarken (optional), Pumpenhalter (erst wenn die Pumpe da ist).</p>
-      <h2 class="gruppen-kopf" id="druck-04"><span class="pille gut">05.12.</span>Nach Helenas Maßen (vom 04.12.) – in dieser Reihenfolge</h2>
-      <div class="${p7ok ? 'pruefen' : 'sperre neu'}"><b>${p7ok ? 'Adapterplatte P7 passt ✓' : 'Zuerst die Adapterplatte P7 (A1mini_1) drucken und auf das SpectroVis legen'}</b>${p7ok ? 'Schritt ' + P.p7_schritt + ' ist erledigt.' : `Sie prüft die Schachtlage. Wenn sie passt: <a href="#schritt-${P.p7_schritt}">Schritt ${P.p7_schritt}</a> erledigt drücken. Deckel A06 (Probe) und Klappe P25 gibt es jetzt in den Kammerteilen 06.12. (oben).`}</div>
-      <div class="knopfreihe" style="margin:10px 0">${dl(P.zip04, `Alle ${P.platten04.length} Platten als ZIP`, P.zip04_kb, true)}</div>
-      <div class="platten">${P.platten04.map(platte04).join('')}</div>
       <h2 class="gruppen-kopf" id="druck-teile"><span class="pille gut">STL</span>Einzelne Teile als STL<span class="detail">${jetzt.length + nachP7.length}</span></h2>
-      <p class="detail" style="margin-top:-4px">Dieselben Teile wie auf den Platten, falls du selbst anordnen willst. Die Platten oben sind schon richtig ausgerichtet.</p>
+      <p class="detail" style="margin-top:-4px">Falls du selbst anordnen willst. P7, Deckel, Klappe und Fußplatte sind auf dem Stand vom 25.12.2026.</p>
       <div class="karte liste-druck">${jetzt.concat(nachP7).map(teilZ).join('')}</div>
       ${masse.length ? `<h2 class="gruppen-kopf" id="druck-masse"><span class="pille stopp">Maße</span>Braucht erst noch Maße<span class="detail">${masse.length}</span></h2>
       <div class="sperre"><b>Noch nicht drucken – die alten Dateien passen nicht sicher</b>Trag die Maße ein. Danach rechnet Claude die Teile neu.
