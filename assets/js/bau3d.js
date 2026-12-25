@@ -183,6 +183,7 @@
   }
   const nam = x => D.namen[x] || x;
   async function ausModell(k, n) {
+    if (k.s[n].mg) return messgeraet(k.s[n]);
     const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o);
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
     for (const c of [...o.children]) { const na = c.userData.name || c.name; if (k.fb && na in k.fb) G[na] = { c, v: c.position.clone() }; }
@@ -198,12 +199,16 @@
     const blass = k.te ? Object.entries(G).filter(([na]) => !st.g.includes(na) && !st.g.includes('~' + na)).map(([, x]) => x.c) : [];      // Tests: nur Platine und das, worum es geht, bestimmen den Ausschnitt
     s.g.updateMatrixWorld(true); o.traverse(m => { let p = m, da = true; while (p) { da = da && p.visible && !blass.includes(p); p = p.parent; } if (m.isMesh && da) kasten.expandByObject(m); });
     for (const d of dran) if (d.weg && !(k.te && st.zus)) { const b = new THREE.Box3().setFromObject(d.c); b.translate(d.v.clone().multiplyScalar(650)); kasten.union(b); }
-    if (k.te && st.zus) kasten.max.y -= Math.max(0, kasten.max.y - kasten.min.y - 48);      // Messspitzen dürfen oben hinausragen, die Platine bleibt groß
+    const unten = k.te && st.mm && (st.b || k.b)[1] < 0;
+    if (unten) { kasten.makeEmpty(); dran.forEach(d => kasten.expandByObject(d.c)); const m = kasten.getCenter(V(0, 0, 0)); m.y = kasten.max.y; kasten.setFromCenterAndSize(m, V(40, 6, 30)); }      // Messen auf der Unterseite: nah an die Lötstellen
+    else if (k.te && st.zus) kasten.max.y -= Math.max(0, kasten.max.y - kasten.min.y - 48);      // Messspitzen dürfen oben hinausragen, die Platine bleibt groß
     if (st.alt && dran.length) { kasten.setFromObject(dran[0].c); kasten.expandByScalar(9); }      // Alternativ-Schritt: nah heran
     const c = kasten.getCenter(V(0, 0, 0)), [az, el] = st.b || k.b; const gr = kasten.getSize(V(0, 0, 0)); s.sicht = { az, el, c, r: gr.length() / 2 * (gr.y > 1.4 * Math.max(gr.x, gr.z) ? 1.16 : 1.05) };   // hohe Teile: etwas weiter weg, sonst fehlt oben ein Stück
     dran.forEach((d, i) => { const a = .4 + (st.zus ? 0 : i * .3); s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
     dran.forEach(d => {
       const na = Object.keys(G).find(x => G[x].c === d.c), an = d.weg ? 2.7 : .2, H = haufen(d.c), b = new THREE.Box3(); H.forEach(h => b.union(h)); const p = b.getCenter(V(0, 0, 0));
+      if (unten) { const z = V(0, -1e9, 0), v = V(0, 0, 0); d.c.traverse(m => { if (m.isMesh) { const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) if (v.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).y > z.y) z.copy(v); } });      // Ring um die Lötstelle, Name erst am Griff
+        const ri = new THREE.Mesh(new THREE.TorusGeometry(1.45, .22, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ri.rotation.x = Math.PI / 2; ri.position.copy(z); s.g.add(ri); marke(s, z.clone().lerp(p, .62), nam(na).replace(/^(\S+) Spitze an /, '$1: ').replace(/ \(.*/, ''), 'name', .2); return; }
       if (k.te && !/Spitze an/.test(na)) { const z = p.clone(); z.y = b.max.y; p.y = b.max.y + s.sicht.r * .3; marke(s, p, nam(na), 'name', an); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); s.u.push(t => { l.visible = t >= an; }); return; }     // Name mit Strich darüber, damit der kleine Stecker frei bleibt
       if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, nam(na), 'name', an); return; }
       p.y = b.max.y + s.sicht.r * .22; marke(s, p, nam(na), 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
@@ -211,6 +216,50 @@
     });
     if (st.nah) for (const [na, { c }] of Object.entries(G)) if (st.g.includes('~' + na) && k.s.findIndex(x => x.g.includes('~' + na)) === n) { const b = new THREE.Box3().setFromObject(c), p = b.getCenter(V(0, 0, 0)); p.y = b.max.y + 2; marke(s, p, nam(na), 'name', .2); }
     if (!dran.length) s.T = 60; return s;
+  }
+
+  // ---------------------------------------------------------------- Multimeter VC-23 (25.12.2026, nach Joshis Foto gezeichnet; Anzeige sinngemäß)
+  const DREH = { aus: 152, volt: 123, piep: 95 }, MB = 62, MH = 130, KN = [31, 71], BU = [[18, 116], [44, 116]], ROTM = 0xd61f26, MM = {
+    piep: { s: 'Schalter auf Ω', m: 'MODE drücken, bis •))) im Display steht', a: 'OL', z: ['piep'] }, volt: { s: 'Schalter auf V', m: 'MODE drücken, bis DC im Display steht', a: '0.00', z: ['DC', 'V'] } };
+  /** Vorderseite zeichnen, 10 Punkte je mm; o: Schalterstellung (null = ohne Knopf), Anzeige, Zeichen, Feld hervorheben, Kabel */
+  function mmFront({ st = null, a = '', z = [], hell = '', kabel = false }) {
+    const c = document.createElement('canvas'); c.width = MB * 10; c.height = MH * 10; const g = c.getContext('2d'), txt = (s, x, y, h, f = '#f2f3f5', al = 'center', w = 700) => { g.fillStyle = f; g.font = `${w} ${h}px "IBM Plex Sans",Arial,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+    const rund = (x, y, b, h, q, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + b, y, x + b, y + h, q); g.arcTo(x + b, y + h, x, y + h, q); g.arcTo(x, y + h, x, y, q); g.arcTo(x, y, x + b, y, q); g.fill(); };
+    const wellen = (x, y, q, f) => { g.fillStyle = g.strokeStyle = f; g.beginPath(); g.arc(x, y, q * .16, 0, 7); g.fill(); g.lineWidth = q * .13; for (const i of [.42, .7, .98]) { g.beginPath(); g.arc(x, y, q * i, -.75, .75); g.stroke(); } };
+    g.fillStyle = '#2b2d31'; g.fillRect(0, 0, c.width, c.height); txt('VOLTCRAFT', 50, 62, 40, '#f2f3f5', 'left'); txt('VC-23', 570, 62, 40, '#f2f3f5', 'right'); rund(50, 100, 520, 250, 16, '#111214'); rund(66, 116, 488, 218, 8, a ? '#c9d3bd' : '#6f746c');
+    if (a) { txt(a, 530, 250, 140, '#15180f', 'right'); z.forEach((s, i) => s === 'piep' ? wellen(100, 160, 46, '#15180f') : txt(s, 90 + i * 100, 160, 56, '#15180f', 'left')); }
+    rund(60, 385, 140, 74, 16, '#d61f26'); txt('MODE', 130, 424, 38); rund(420, 385, 140, 74, 16, '#c9cbce'); txt('HOLD', 490, 424, 38, '#2b2d31');
+    const [kx, ky] = KN.map(q => q * 10), P = (w, q) => [kx + q * Math.cos(w * Math.PI / 180), ky - q * Math.sin(w * Math.PI / 180)]; g.fillStyle = '#1b1c1f'; g.beginPath(); g.arc(kx, ky, 262, 0, 7); g.fill();
+    for (const [n, w, s] of [['volt', 123, 'V'], ['piep', 95, ''], ['temp', 67, '°C'], ['ma', 41, 'mA'], ['ua', 16, 'µA'], ['ncv', -9, 'NCV']]) {
+      const an = n === hell; g.fillStyle = an ? '#ffc72e' : '#b9c6d2'; g.beginPath(); g.arc(kx, ky, 258, -(w + 13) * Math.PI / 180, -(w - 13) * Math.PI / 180); g.arc(kx, ky, 172, -(w - 13) * Math.PI / 180, -(w + 13) * Math.PI / 180, true); g.fill(); const [x, y] = P(w, 214);
+      if (n === 'piep') { txt('Ω', x - 28, y, 58, '#15171a'); wellen(x + 12, y, 38, '#15171a'); } else txt(s, x, y, n === 'volt' ? 62 : 38, '#15171a'); }
+    txt('OFF', ...P(154, 222), 46);
+    if (st !== null) { g.save(); g.translate(kx, ky); g.rotate(-st * Math.PI / 180); g.fillStyle = '#3c3f45'; g.beginPath(); g.arc(0, 0, 160, 0, 7); g.fill(); g.fillStyle = '#17181a'; g.fillRect(-150, -34, 300, 68); g.fillStyle = '#ffffff'; g.fillRect(84, -10, 66, 20); g.restore(); }
+    txt('COM', 180, 1070, 46); txt('V Ω', 440, 1070, 46);
+    for (const [i, f] of [[0, '#050505'], [1, '#d61f26']]) { const [x, y] = BU[i].map(q => q * 10); g.fillStyle = '#0b0b0c'; g.beginPath(); g.arc(x, y, 62, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#6a6e76'; g.stroke(); if (kabel) { g.fillStyle = f; g.beginPath(); g.arc(x, y, 50, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = i ? '#ff8a8e' : '#777c85'; g.stroke(); g.strokeStyle = i ? '#ff8a8e' : '#777c85'; g.lineWidth = 46; g.beginPath(); g.moveTo(x, y); g.lineTo(x, MH * 10); g.stroke(); g.strokeStyle = f; g.lineWidth = 36; g.beginPath(); g.moveTo(x, y); g.lineTo(x, MH * 10); g.stroke(); } }
+    return c;
+  }
+  const mmBilder = {}, mmBild = n => mmBilder[n] = mmBilder[n] || mmFront({ st: DREH[n], a: MM[n].a, z: MM[n].z, hell: n, kabel: true }).toDataURL('image/png');
+  /** Kasten neben jedem Messschritt: Einstellung, dann was gut und was schlecht ist */
+  const mmKasten = st => `<div class="b3-mm"><img src="${mmBild(st.mm)}" alt="Multimeter: ${esc(MM[st.mm].s)}" width="620" height="1300"><div><b>So steht das Multimeter</b><ul><li><b>${esc(MM[st.mm].s)}</b></li><li>${esc(MM[st.mm].m)}</li><li>Schwarzes Kabel links in COM, rotes rechts</li></ul></div></div>` + (st.ok ? `<div class="b3-ok"><b>Gut</b>${esc(st.ok[0])}</div><div class="b3-ok schlecht"><b>Schlecht</b>${esc(st.ok[1])}</div>` : '');
+  /** Schritt „Multimeter einstellen“: Kabel stecken, Schalter drehen, MODE drücken, Spitzen zusammenhalten */
+  function messgeraet(st) {
+    const piep = st.mm === 'piep', s = neu(piep ? 12.5 : 6.5, { az: -90, el: 58, c: V(piep ? 24 : 4, 8, 8), r: piep ? 92 : 84 }), X = (x, y, h) => V(x - MB / 2, h, y - MH / 2), OB = 30, g = s.g;
+    const k = quader(MB, OB, MH, 0x2b2d31); k.position.y = OB / 2; g.add(k); const tisch_ = quader(300, 3, 240, 0xd9d6cd, { roughness: .95 }); tisch_.position.set(20, -1.6, 0); tisch_.castShadow = false; g.add(tisch_);
+    const tex = o => { const q = new THREE.CanvasTexture(mmFront(o)); q.encoding = THREE.sRGBEncoding; q.anisotropy = 8; return q; }, zeichen = piep ? [[0, tex({})], [5.1, tex({ a: 'OL', z: ['Ω'], hell: 'piep' })], [7.6, tex({ a: 'OL', z: ['piep'], hell: 'piep' })], [9.6, tex({ a: '0.1', z: ['piep'], hell: 'piep' })]] : [[0, tex({ a: 'OL', z: ['piep'], hell: 'piep' })], [1.9, tex({ a: '0.00', z: ['AC', 'V'], hell: 'volt' })], [4, tex({ a: '0.00', z: ['DC', 'V'], hell: 'volt' })]];
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(MB, MH), new THREE.MeshStandardMaterial({ map: zeichen[0][1], roughness: .7 })); f.rotation.x = -Math.PI / 2; f.position.y = OB + .05; f.receiveShadow = true; g.add(f); s.u.push(t => { const q = zeichen.filter(x => t >= x[0]).pop()[1]; if (f.material.map !== q) { f.material.map = q; } });
+    const dr = new THREE.Group(), sch = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 16, 2.4, 48), stoff(0x3c3f45)), gr = quader(30, 3.6, 6.5, 0x17181a), ze = quader(7, .4, 2, 0xffffff); sch.position.y = 1.2; sch.castShadow = true; gr.position.y = 3.6; ze.position.set(11, 5.5, 0); dr.add(sch, gr, ze); dr.position.copy(X(...KN, OB)); g.add(dr);
+    const [w0, w1, a, b] = piep ? [DREH.aus, DREH.piep, 3.9, 5] : [DREH.piep, DREH.volt, .8, 1.8]; s.u.push(t => { dr.rotation.y = (w0 + (w1 - w0) * r(t, a, b)) * Math.PI / 180; });
+    const mo = quader(14, 3, 7.4, ROTM), mt = piep ? [5.7, 6.7] : [3.1]; mo.position.copy(X(13, 42.2, OB + 1)); g.add(mo); const ho = quader(14, 3, 7.4, 0xc9cbce); ho.position.copy(X(49, 42.2, OB + 1)); g.add(ho); const druck = t => Math.max(0, ...mt.map(q => r(t, q, q + .25) * (1 - r(t, q + .35, q + .6)))); mo.material.emissive.set(0xff5a3c); s.u.push(t => { mo.position.y = OB + 1 - 1.6 * druck(t); mo.material.emissiveIntensity = druck(t) * .9; });
+    const kabel = (i, farbe, ab) => { const o = new THREE.Group(), p = X(...BU[i], OB), hoch = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 14, 24), stoff(farbe)), quer = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.4, 20, 24), stoff(farbe)); hoch.position.set(0, 7, 0); quer.rotation.x = Math.PI / 2; quer.position.set(0, 11, 12); hoch.castShadow = quer.castShadow = true; o.add(hoch, quer);
+      const lit = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 11, 20), V(2, 5, 34), V(i ? 26 : 44, -26, 36), V(i ? 40 : 66, -28, 18)]), 40, 1.9, 10), stoff(farbe)); lit.castShadow = true; if (piep) o.add(lit); else o.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 11, 20), V(0, 6, 32), V(0, -26, 48)]), 20, 1.9, 10), stoff(farbe))); g.add(o); s.u.push(t => { o.position.copy(p); o.position.y += piep ? 46 * (1 - r(t, ab, ab + 1.3)) : 0; if (piep) klar(o, r(t, ab - .3, ab + .1)); }); };
+    kabel(0, 0x141414, .5); kabel(1, ROTM, 2.1);
+    if (piep) for (const [i, farbe] of [[0, 0x141414], [1, ROTM]]) { const o = new THREE.Group(), sp = new THREE.Mesh(new THREE.CylinderGeometry(.9, .2, 12, 12), stoff(0xd9dee4, { metalness: .6, roughness: .3 })), gf = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3, 46, 20), stoff(farbe)), kr = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 1.6, 24), stoff(farbe)); sp.position.y = 6; gf.position.y = 35; kr.position.y = 14; gf.castShadow = kr.castShadow = true; o.add(sp, gf, kr);
+      const z = i ? 1 : -1; o.quaternion.setFromUnitVectors(V(0, 1, 0), V(z * .8, .22, .55).normalize()); g.add(o); s.u.push(t => { const q = 1 - r(t, 8.4, 9.5); o.position.set(78 + z * 16 * q, 8, -36); klar(o, r(t, 7.8, 8.3)); }); }
+    const nm = (p, x, von, bis) => marke(s, p, x, 'name', von, bis);
+    if (piep) { nm(X(93, 104, 30), 'Schwarz links in COM', .6, 2.1); nm(X(93, 104, 30), 'Rot rechts daneben', 2.2, 3.8); nm(X(93, 66, 30), 'Schalter auf Ω drehen', 3.9, 5.6); nm(X(93, 42, 30), 'MODE drücken', 5.7, 7.6); nm(X(93, 18, 30), 'Piep-Zeichen im Display', 7.6, 8.8); nm(V(78, 24, -46), 'Spitzen zusammen: es piept', 9.5); }
+    else { nm(X(90, 66, 30), 'Schalter auf V drehen', .6, 3); nm(X(90, 42, 30), 'MODE drücken', 3, 4.1); nm(X(90, 18, 30), 'Im Display steht DC', 4.1); }
+    return s;
   }
 
   // ---------------------------------------------------------------- Bühne
@@ -239,7 +288,7 @@
   function zeige(s) {
     if (szene) { buehne.remove(szene.g); weg(szene.g); } szene = s; buehne.add(s.g); $('#marken').innerHTML = ''; for (const l of s.L) { l.el = document.createElement('span'); l.el.className = l.art; l.el.textContent = l.text; $('#marken').append(l.el); }
     uhr = RUHE ? s.T : 0; halt = RUHE; $('#pause').setAttribute('aria-pressed', halt); $('#pause').textContent = halt ? 'Abspielen' : 'Pause';
-    const L = buehne.getObjectByName('licht'), q = s.sicht.r; L.position.copy(s.sicht.c).add(V(q * .9, q * 2.4, q * 1.1)); L.target.position.copy(s.sicht.c); Object.assign(L.shadow.camera, { left: -q * 1.5, right: q * 1.5, top: q * 1.5, bottom: -q * 1.5, near: 1, far: q * 6 }); L.shadow.camera.updateProjectionMatrix(); L.shadow.needsUpdate = true; s.upd(uhr);
+    const L = buehne.getObjectByName('licht'), q = s.sicht.r; L.position.copy(s.sicht.c).add(V(q * .9, (s.sicht.el < 0 ? -2.4 : 2.4) * q, q * 1.1)); L.target.position.copy(s.sicht.c); Object.assign(L.shadow.camera, { left: -q * 1.5, right: q * 1.5, top: q * 1.5, bottom: -q * 1.5, near: 1, far: q * 6 }); L.shadow.camera.updateProjectionMatrix(); L.shadow.needsUpdate = true; s.upd(uhr);
   }
 
   // ---------------------------------------------------------------- Seite
@@ -249,7 +298,7 @@
     const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { if (szene) { buehne.remove(szene.g); weg(szene.g); szene = null; } lauf++; return wahl(); }   // 24.12.: sonst blieb das alte Modell liegen
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
     document.title = `${st.t} · ${k.t}`; const alle = GES, zahl = k.ab + nr, ende = zahl === alle; merke(k.id + '-' + (nr + 1));
-    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}${st.alt ? '<span class="b-test b-alt">Alternativ-Schritt</span>' : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (st.p ? `<h2>${st.p.length > 1 ? 'Welches Papier wofür' : 'Dieses Papier nimmst du'}</h2><ul class="b3-was papier">${st.p.map(([b, n, x]) => `<li><img src="${b}?v=${D.v}" alt="" width="800" height="600"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + (st.h ? `<div class="warnung"><b>${esc(st.h[0])}</b>${esc(st.h[1])}</div>` : '') + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
+    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}${st.alt ? '<span class="b-test b-alt">Alternativ-Schritt</span>' : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (st.mm ? mmKasten(st) : '') + (st.p ? `<h2>${st.p.length > 1 ? 'Welches Papier wofür' : 'Dieses Papier nimmst du'}</h2><ul class="b3-was papier">${st.p.map(([b, n, x]) => `<li><img src="${b}?v=${D.v}" alt="" width="800" height="600"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + (st.h ? `<div class="warnung"><b>${esc(st.h[0])}</b>${esc(st.h[1])}</div>` : '') + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
       + (st.m.length ? `<h2>Das ist gemeint</h2><ul class="b3-was">${st.m.map(([b, n, x]) => `<li><img src="heute/${b}.webp?v=${D.hv}" alt="" width="800" height="600" loading="lazy"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + `<p class="detail"><a href="index.html#bau-${k.id}">Alle Teile und Tabellen zu diesem Abschnitt</a></p>`
       + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
     $('#vor').disabled = zahl === 1; $('#weiter').textContent = ende ? 'Box ist fertig' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${k.ab + i}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${k.ab + i}</a>`).join('');

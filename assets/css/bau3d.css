@@ -48,6 +48,10 @@
 .b3-wahl li small { display: block; padding: 2px 12px 12px; color: var(--text-2); }
 .b3-wahl li .b-test { margin: 10px 12px 0; } .b3-inhalt .b-test { margin-bottom: 8px; } .b3-inhalt .b-alt { background: none; color: var(--text); border: 2px dashed #e0a200; }
 .b-testknopf { display: inline-flex; align-items: center; gap: 10px; height: auto; padding-top: 9px; padding-bottom: 9px; line-height: 1.35; text-align: left; border-color: #e0a200; }
+.b3-mm { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; margin: 4px 0 12px; padding: 12px; border: 2px solid #e0a200; border-radius: 12px; }
+.b3-mm img { width: 112px; height: auto; border-radius: 10px; } .b3-mm ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.45; } .b3-mm li + li { margin-top: 5px; }
+.b3-ok { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; border-left: 6px solid #2f9e5b; background: color-mix(in srgb, #2f9e5b 14%, transparent); line-height: 1.45; }
+.b3-ok.schlecht { border-color: #d5373a; background: color-mix(in srgb, #d5373a 14%, transparent); margin-bottom: 16px; }
 @media (max-width: 860px) {
   .b3-spieler { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54vh auto; grid-template-rows: 54dvh auto; height: auto; }
   .b3-buehne { position: sticky; top: 0; z-index: 2; height: 54vh; height: 54dvh; }
