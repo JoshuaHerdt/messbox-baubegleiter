@@ -95,16 +95,21 @@
     const s = neu(T_, o.sicht || BOXSICHT), k = K3(); kiste(s, o.nie);
     const mach = n => n === 'boden' ? inBox(boden(k.AUSSEN, [k.INNEN, ...k.FELD.map(f => eck(...f))], o.sw), n) : n[0] === 'p' ? streifenEck(+n.slice(1).split(',')[0], +n.split(',')[1], o.sw) : inBox(wand(n, o.sw, n === 'hinten' && o.zu), n);
     for (const n of fest) { const x = mach(n); s.g.add(x); if (NORM[n] && !(o.nie || []).includes(n)) s.waende.push({ o: x, n, min: .16 }); }
-    for (const [n, a] of neue) {
-      const x = mach(n), p = x.position.clone(), no = NORM[n], i = no ? M(...no).multiplyScalar(-26) : n[0] === 'p' ? M(-Math.sign(+n.slice(1).split(',')[0]) * 22, -Math.sign(+n.split(',')[1]) * 22, 0) : V(0, 0, 0); s.g.add(x);
-      let da = 0; s.u.push(t => { const ab = 1 - r(t, a + .3, a + 2.1), an = 1 - r(t, a + 2.2, a + 2.9); x.position.set(p.x + i.x * an, p.y + 165 * ab, p.z + i.z * an); da = r(t, a, a + .3); klar(x, da); });
-      if (no) s.waende.push({ o: x, n, min: .45, da: () => da });
-    }
+    for (const [n, a] of neue) herein(s, mach(n), n, a);
     return s;
+  }
+  /** Stück kommt von oben in die Box und wird angedrückt */
+  function herein(s, x, n, a, min = .45) {
+      const p = x.position.clone(), no = NORM[n], i = no ? M(...no).multiplyScalar(-26) : n[0] === 'p' ? M(-Math.sign(+n.slice(1).split(',')[0]) * 22, -Math.sign(+n.split(',')[1]) * 22, 0) : V(0, 0, 0); s.g.add(x);
+      let da = 0; s.u.push(t => { const ab = 1 - r(t, a + .3, a + 2.1), an = 1 - r(t, a + 2.2, a + 2.9); x.position.set(p.x + i.x * an, p.y + 165 * ab, p.z + i.z * an); da = r(t, a, a + .3); klar(x, da); });
+      if (no) s.waende.push({ o: x, n, min, da: () => da });
   }
   const alle = ['boden', 'hinten', 'vorne', 'links', 'rechts'], PF = ['p-1,-1', 'p1,-1', 'p-1,1', 'p1,1'];
 
   const AUS = [
+    () => { const s = einbau(13, [], [['boden', .3], ...PF.map((p, i) => [p, 8.4 + .3 * i])], { sicht: { ...BOXSICHT, el: 50 } }), f = farben();      // Welches Papier wohin: erst Karton (orange), dann Velour (blau)
+      for (const w of alle.slice(1)) for (const [q, a] of [[1, 2.9], [0, 5.6]]) { const o = platte(wandUmriss(w), wandLoch(w), sandwich(f)), C = [...o.children]; C.forEach((c, i) => { if (Math.floor(i / 2) !== q) o.remove(c); }); herein(s, inBox(o, w), w, a, .07); }
+      marke(s, M(0, 0, 3), 'Boden: nur Velour', 'name', 2.6); marke(s, M(0, -80, 122), 'Wände: zuerst Fotokarton', 'name', 5.2, 8); marke(s, M(0, -80, 122), 'Wände: Fotokarton, darauf Velour', 'name', 8.1); marke(s, M(-100, -73, 100), 'Pfosten: nur Velour', 'name', 11.4); return s; },
     () => { const s = neu(7, { ...BOXSICHT, el: 46 }); kiste(s); [[M(-100, -77, 142), M(100, -77, 142), '200 mm'], [M(-105, 72.5, 142), M(-105, -72.5, 142), '145 mm'], [M(-20, -80.5, 0), M(-20, -80.5, 139), '139 mm']].forEach(([p, q, t], i) => { const m = stab(p, q, 2.4, F.rot); s.g.add(m); s.u.push(x => strecke(m, r(x, .4 + 1.6 * i, 1.7 + 1.6 * i))); marke(s, p.clone().add(q).multiplyScalar(.5), t, '', 1.2 + 1.6 * i); }); return s; },
     () => { const s = neu(12, TISCH(285, 62, V(5, 0, 0))), k = K3(), [L, S, H] = k.W; matte(s, 500, 340); let n = 0;
       [[-120, L, ['vorne', 'hinten']], [120, S, ['links', 'rechts']]].forEach(([x, b, N]) => { const re = platte([[-105, 0], [105, 0], [105, 297], [-105, 297]], [eck(-105 + .01, 297 - 2 * H, -105 + b, 297 - .01)], [[.8, F.karton]]); tisch(re, 297, x); s.g.add(re); const re0 = n;
@@ -248,7 +253,7 @@
     const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { if (szene) { buehne.remove(szene.g); weg(szene.g); szene = null; } lauf++; return wahl(); }   // 24.12.: sonst blieb das alte Modell liegen
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
     document.title = `${st.t} · ${k.t}`; const alle = GES, zahl = k.ab + nr, ende = zahl === alle; merke(k.id + '-' + (nr + 1));
-    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
+    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (st.p ? `<h2>${st.h ? 'Welches Papier wofür' : 'Dieses Papier nimmst du'}</h2><ul class="b3-was papier">${st.p.map(([b, n, x]) => `<li><img src="${b}?v=${D.v}" alt="" width="800" height="600"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + (st.h ? `<div class="warnung"><b>${esc(st.h[0])}</b>${esc(st.h[1])}</div>` : '') + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
       + (st.m.length ? `<h2>Das ist gemeint</h2><ul class="b3-was">${st.m.map(([b, n, x]) => `<li><img src="heute/${b}.webp?v=${D.hv}" alt="" width="800" height="600" loading="lazy"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + `<p class="detail"><a href="index.html#bau-${k.id}">Alle Teile und Tabellen zu diesem Abschnitt</a></p>`
       + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
     $('#vor').disabled = zahl === 1; $('#weiter').textContent = ende ? 'Box ist fertig' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${k.ab + i}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${k.ab + i}</a>`).join('');

@@ -23,6 +23,7 @@
 .b3-was { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
 .b3-was li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
 .b3-was img { width: 76px; height: 57px; object-fit: contain; border-radius: 8px; background: radial-gradient(circle at 50% 38%, #ffffff, #e0ddd4 92%); }
+.b3-was.papier li { grid-template-columns: 104px minmax(0, 1fr); } .b3-was.papier img { width: 104px; height: 78px; }
 .b3-was span { font-size: .96rem; line-height: 1.4; } .b3-was b { display: block; }
 .b3-los { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
 .b3-wahl h2 { margin: 34px 0 12px; } .b3-wahl h2 small { display: block; color: var(--text-2); font-size: .95rem; font-weight: 400; }
