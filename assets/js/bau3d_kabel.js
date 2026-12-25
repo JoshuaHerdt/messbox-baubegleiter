@@ -295,51 +295,44 @@ window.B3SZENEN = H => {
     return S;
   }
 
-  // ------------------------------------------------------------ Netzteil-Kabel W1b (Karte l6). Buchse nach Joshis Foto vom 25.12.2026:
-  // runder Stift hinten = Plus, zwei flache Fahnen außen, eine davon Minus (im Bild die vordere). Achse = x, Öffnung rechts
-  const BY = 7, FZ = 3.9, VO = 21, GOLD = { metalness: .7, roughness: .35 };
-  function drehk(x0, x1, ra, ri, f, o) { const m = new THREE.Mesh(new THREE.LatheGeometry([[ri, x0], [ra, x0], [ra, x1], [ri, x1], [ri, x0]].map(q => new THREE.Vector2(...q)), 48), stoff(f, { side: THREE.DoubleSide, ...o })); m.rotation.z = -Math.PI / 2; m.castShadow = m.receiveShadow = true; return m; }
-  function dcBuchse(glas) {
-    const g = new THREE.Group(), st = { metalness: .55, roughness: .36 }, h = glas ? { ...st, transparent: true, opacity: .3 } : st, D = m => { if (glas) { m.userData.o = .3; m.castShadow = false; } g.add(m); };
-    D(drehk(.5, 12.2, 6, 3.6, 0xb4bac0, h)); D(drehk(0, .5, 5.5, 3.6, 0xb4bac0, h)); D(drehk(12.2, 12.8, 5.4, 3.6, 0x8b929a, h)); D(drehk(12.8, 14, 6, 3.1, 0xb4bac0, h)); D(drehk(14, VO, 3.75, 3.1, 0xaeb5bd, h));
-    for (let i = 0; i < 9; i++) D(drehk(14.4 + i * .74, 14.8 + i * .74, 4, 3.7, 0x9aa3ad, h));
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.9, 2.2, 6), stoff(0xc0c6cc, h)); m.rotation.z = Math.PI / 2; m.position.x = 15.6; m.castShadow = true; D(m);
-    g.add(zyl(V(.3, 0, 0), V(1.8, 0, 0), 9.6, 0x26282c), zyl(V(-4, 0, 0), V(18.5, 0, 0), 2.1, 0xd0a040, GOLD), zyl(V(-4.05, 0, 0), V(0, 0, 0), 2.2, 0xc4cad1, STAHL));
-    for (const z of [-FZ, FZ]) g.add(box(-7.6, -.25, z - .85, 1, .25, z + .85, 0xb9b2a8, STAHL), zyl(V(-7.6, -.25, z), V(-7.6, .25, z), 1.7, 0xb9b2a8, STAHL));
-    if (glas) g.add(box(1, -.5, FZ - .3, 9, .5, FZ, 0xc4cad1, STAHL), box(8, -.5, 2.8, 9, .5, FZ, 0xc4cad1, STAHL)); return g;
-  }
-  /** Rundstecker vom Netzteil; x0 = Spitze, m = sichtbares Metall bis zum Griff */
-  function rundstecker(x0) { const g = new THREE.Group(), e = x0 + 10; g.add(drehk(x0, e, 2.75, 1.15, 0xc0c6cc, STAHL), zyl(V(e, 0, 0), V(e + 20, 0, 0), 9, 0x1c1e22), zyl(V(e + 20, 0, 0), V(e + 30, 0, 0), 5, 0x1c1e22, {}, 7)); rohr(g, [V(e + 29, 0, 0), V(e + 42, -1, 1), V(e + 60, -BY + 2, 6), V(e + 100, -BY + 2, 12)], 3.6, 0x1c1e22); return g; }
+  // ------------------------------------------------------------ Netzteil-Kabel W1b (Karte l6), nach Joshis Foto vom 25.12.2026: abgeschnittenes Kabel,
+  // weiße Ader innen, Geflecht außen. Rote und schwarze Litze werden angelötet, dann kommt es an J1 (keine DC-Buchse mehr). Enden zeigen nach rechts
+  const NY = 1.9, SW = 0x17181b, MR = 0xd61f26, HUELLE = 0x2b2e34;
   /** Messspitze, Spitze im Ursprung, Griff in Richtung ri */
   function spitze(f, ri) { const g = grp(zyl(V(0, 0, 0), V(0, 10, 0), .5, ZINN, STAHL, 1.5), zyl(V(0, 10, 0), V(0, 11.4, 0), 9, f), zyl(V(0, 11.4, 0), V(0, 52, 0), 5, f, {}, 6.6)); g.quaternion.setFromUnitVectors(V(0, 1, 0), ri.clone().normalize()); return g; }
-  /** Spitze fährt die Orte [Punkt, ab Sekunde] ab und hebt sich dazwischen */
-  function tippt(s, f, ri, L) { const g = spitze(f, ri), w = ri.clone().normalize(); s.g.add(g); s.u.push(t => { let p = L[0][0].clone(), h = 24 * (1 - r(t, L[0][1] - .8, L[0][1])); for (let i = 1; i < L.length; i++) { const a = L[i][1]; if (t > a - 1) { p = L[i - 1][0].clone().lerp(L[i][0], r(t, a - .8, a - .25)); h = 14 * r(t, a - 1, a - .75) * (1 - r(t, a - .3, a)); } } g.position.copy(p).addScaledVector(w, h); klar(g, r(t, L[0][1] - 1, L[0][1] - .7)); }); return g; }
-  const buchseAuf = (s, glas) => { const b = dcBuchse(glas); b.position.y = BY; s.g.add(b); return b; }, SW = 0x17181b, MR = 0xd61f26;
-  const STIFT = V(-3, BY + 1.1, 0), F_HI = V(-6, BY + .25, -FZ), F_VO = V(-6, BY + .25, FZ);           // Messpunkte hinten
-  /** Litzen von links: Rot auf den Stift, Schwarz auf die vordere Fahne; x = blankes Ende links */
-  function w1bLitzen(g, x, blank = true) { for (const [f, z, zl, y, e] of [[ROT, 0, -6.8, BY + 1.5, -6], [SCHWARZ, FZ, 6.8, BY + .7, -10]]) { rohr(g, [V(x, 1.4, zl), V(x + 14, 1.4, zl), ...(x < -60 ? [V(-33, y, z)] : []), V(-18, y, z), V(e, y, z)], 2, f); if (blank) g.add(zyl(V(x - 7, 1.4, zl), V(x, 1.4, zl), 1, ZINN, STAHL)); g.add(zyl(V(e - .1, y, z), V(e + 5, y, z), 1, 0xc98a55, STAHL)); } }
-  const hy = z => BY + (z ? .6 : 1), huelle = (z, x0, x1, d) => zyl(V(x0, hy(z), z), V(x1, hy(z), z), d, 0x2b2e34), HUE = [[0, -9, 0, 4.1], [FZ, -13, -.2, 3.1]];
+  function tippt(s, f, ri, p, a) { const g = spitze(f, ri), w = ri.clone().normalize(); s.g.add(g); s.u.push(t => { g.position.copy(p).addScaledVector(w, 24 * (1 - r(t, a - .8, a))); klar(g, r(t, a - 1, a - .7)); }); return g; }
+  /** Geflecht, zu einem Zopf verdreht */
+  function zopf(g, P, windung = 7) { const k = kurve(P); for (let i = 0; i < 3; i++) { const Q = []; for (let j = 0; j <= 36; j++) { const u = j / 36, w = i * 2.094 + u * windung * 6.283, q = k.getPoint(u); Q.push(V(q.x, q.y + .42 * Math.cos(w), q.z + .42 * Math.sin(w))); } rohr(g, Q, .8, 0x9a958c, STAHL); } }
+  /** Lose, ausgefranste Drähte zwischen x0 und x1 */
+  function fransen(g, x0, x1, y, z, n = 7, streu = 2.4) { for (let i = 0; i < n; i++) { const w = i * 2.4, k = streu * (.4 + .6 * ((i * 37) % 10) / 10); rohr(g, [V(x0, y, z), V(x0 + (x1 - x0) * .5, y + .35 * k * Math.abs(Math.cos(w)), z + .5 * k * Math.sin(w)), V(x1 - (i % 3), y + .7 * k * Math.abs(Math.cos(w)), z + k * Math.sin(w))], .32, 0x8a857c, STAHL); } }
+  const mantel = g => rohr(g, [V(-150, NY, 14), V(-70, NY, 5), V(-30, NY, 0), V(0, NY, 0)], 3.6, SCHWARZ);
+  const weisse = (g, Z) => rohr(g, [V(-1, NY, -.5), V(6, NY - .1, -Z * .7), V(13, 1.4, -Z), V(30, 1.4, -Z)], 1.8, WEISS), PB = Z => [V(-1, NY, .5), V(6, NY - .1, Z * .7), V(13, 1.4, Z), V(36, 1.4, Z)];
+  function enden(g, Z) { mantel(g); weisse(g, Z); g.add(zyl(V(30, 1.4, -Z), V(36, 1.4, -Z), .95, ZINN, STAHL)); zopf(g, PB(Z)); }
+  function grosserSchlauch(x0, x1, d) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, x1 - x0, 32), stoff(HUELLE)); m.rotation.z = Math.PI / 2; m.castShadow = true; g.add(m); g.scale.y = .6; g.position.set((x0 + x1) / 2, NY + .3, 0); return g; }
+  function aufkleber() {
+    const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 640; const c = cv.getContext('2d'); c.fillStyle = '#f4f4f1'; c.fillRect(0, 0, 1000, 640); c.fillStyle = '#17181b'; c.textBaseline = 'middle';
+    c.font = '700 70px sans-serif'; c.fillText('AC/DC ADAPTER', 60, 90); c.font = '500 58px sans-serif'; c.fillText('INPUT: 100-240 V ~ 50 Hz', 60, 230); c.font = '700 76px sans-serif'; c.fillText('OUTPUT: 12 V', 60, 390); c.fillText('1 A', 720, 390); c.fillRect(580, 376, 90, 9); for (let i = 0; i < 3; i++) c.fillRect(580 + i * 33, 398, 24, 9);
+    c.font = '500 44px sans-serif'; c.fillText('Beispiel', 60, 560); const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(50, 32), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.x = -Math.PI / 2; return m;
+  }
   const W1B = [
-    () => { const s = neu(3, { az: -90, el: 60, c: V(0, 0, 4), r: 62, b: 82 }); matte(s, 260, 190); const b = buchseAuf(s); b.position.set(-54, 10, -36); b.scale.setScalar(1.5);
-      [[ROT, -4, 'Rote Litze'], [SCHWARZ, 12, 'Schwarze Litze']].forEach(([f, z, n]) => { rohr(s.g, [V(-68, 1.4, z), V(-40, 1.4, z + 3), V(0, 1.4, z - 2), V(40, 1.4, z + 2), V(62, 1.4, z)], 2.6, f); N(s, V(-30, 3, z), n); });
-      [-44, -34].forEach(z => { const m = drehk(8, 30, 2.4, 1.9, 0x2b2e34); m.position.set(0, 2.5, z); s.g.add(m); }); N(s, V(20, 5, -24), '2 Schrumpfschläuche, je 15 mm');
-      const k = grp(zyl(V(0, 0, 0), V(9, 0, 0), .8, 0xc77a3a, STAHL, 3), zyl(V(9, 0, 0), V(34, 0, 0), 4.4, 0xaeb5bd, STAHL), zyl(V(34, 0, 0), V(38, 0, 0), 9, 0x33373d), zyl(V(38, 0, 0), V(84, 0, 0), 8, 0x2f6fc4)); k.position.set(-68, 4.5, 34); s.g.add(k); N(s, V(-20, 9, 34), 'Lötkolben und Lötzinn'); const li = new THREE.Mesh(new THREE.TorusGeometry(9, 1.6, 12, 40), stoff(ZINN, STAHL)); li.rotation.x = Math.PI / 2; li.position.set(38, 1.7, 40); s.g.add(li);
-      N(s, V(-38, 16, -52), 'DC-Buchse'); return s; },
-    () => schneiden([ROT, SCHWARZ], 20, 'Litzen für W1b'),
-    () => { const s = neu(9.5, { az: -66, el: 48, c: V(5, 5, 0), r: 25, b: 33 }); matte(s, 220, 160); buchseAuf(s, true);
-      tippt(s, MR, V(1, .3, .1), [[V(18.6, BY, 0), 1.2]]); tippt(s, SW, V(-.75, .8, .3), [[STIFT, 2.4], [F_HI, 5], [F_VO, 7.2]]);
-      const q = V(6, 0, 19); PUNKTE(s, [['1. Rote Spitze vorne auf den Stift', .2, 2.3, q], ['2. Runder Stift hinten piept: Plus', 2.32, 4.6, q], ['3. Flache Fahnen piepen nicht', 4.62, 1e9, q]]); return s; },
-    () => { const s = neu(11, { az: -72, el: 50, c: V(12, 5, 0), r: 27, b: 42 }); matte(s, 260, 170); buchseAuf(s, true); const st = rundstecker(14); st.position.y = BY; s.g.add(st); s.u.push(t => { st.position.x = 34 * (1 - r(t, .3, 1.5)) - 2.8 * r(t, 1.3, 1.5) * (1 - r(t, 2.3, 2.8)); });
-      tippt(s, MR, V(.12, 1, -.75), [[V(22.4, BY + 2.7, 0), 3.9]]); tippt(s, SW, V(-.75, .8, .3), [[F_HI, 5], [F_VO, 7.4]]); const pu = kugel(F_VO.clone().add(V(-1.4, .1, 0)), 1.6, 0xffd23c); s.g.add(pu); s.u.push(t => { pu.visible = t > 9; });
-      const q = V(12, 0, 22); N(s, V(44, 14, 0), 'Stecker vom Netzteil', .3, 3); PUNKTE(s, [['1. Stecker in die Buchse, Netzteil nicht in die Steckdose', .2, 2.2, q], ['2. Stecker 2 mm herausziehen', 2.22, 3.4, q], ['3. Rote Spitze an das Metall vom Stecker', 3.42, 4.7, q], ['4. Hier piept es nicht: bleibt frei', 4.72, 6.9, q], ['5. Hier piept es: Minus, Punkt hinmachen', 6.92, 1e9, q]]); return s; },
-    () => { const s = neu(11.5, { az: -90, el: 54, c: V(-9, 4, 3), r: 27, b: 38 }); matte(s, 240, 160); buchseAuf(s); const g = grp(); w1bLitzen(g, -84); s.g.add(g); s.u.push(t => { g.position.x = -22 * (1 - r(t, 2, 3.2)); });
-      HUE.forEach(([z, x0, x1, d], i) => { const h = huelle(z, x0, x1, d), x = h.position.x, a = 8 + .5 * i; s.g.add(h); s.u.push(t => { const w = r(t, a, a + .9), vor = r(t, .3, 1.2); h.position.set(x - (i ? 14 : 18) * (1 - w) - 22 * (1 - r(t, 2, 3.2)) - 14 * (1 - vor), hy(z), z); const k = 1.2 - .2 * r(t, a + 1.1, a + 1.7); h.scale.set(k, 1, k); klar(h, r(t, .1, .4)); }); });
-      loeten(s, [[V(-2.8, BY + 1.5, 0), 4.2], [V(-6.6, BY + .8, FZ), 5.9]], 2, V(-.25, 1, -.75)); N(s, V(4, BY + 1, -13), 'Fahne bleibt frei', 3.2); N(s, V(-31, 6, -11), 'Rot an den runden Stift', 3.2); N(s, V(-13, 2, 13), 'Schwarz an die Fahne mit Punkt', 3.2); const q = V(-9, 0, 25); PUNKTE(s, [['1. Zuerst die Schläuche auf die Litzen', .2, 1.9, q], ['2. Blanke Enden an Stift und Fahne', 1.92, 3.6, q], ['3. Beide Stellen löten', 3.62, 7.4, q], ['4. Schläuche darüber und warm machen', 7.42, 1e9, q]]); return s; },
-    () => { const s = neu(13, { az: -82, el: 54, c: V(-6, 3, 2), r: 36, b: 58 }); matte(s, 300, 180); buchseAuf(s); const g = grp(); w1bLitzen(g, -50); HUE.forEach(h => g.add(huelle(...h))); s.g.add(g); const re = V(-54, 1.9, -6.8), sw = V(-54, 1.9, 6.8);
-      const st = rundstecker(14); st.position.y = BY; s.g.add(st); s.u.push(t => { st.visible = t > 7.2; st.position.x = 40 * (1 - r(t, 7.4, 8.6)); });
-      const nur = (m, a, b) => s.u.push(t => { if (t < a || t > b) m.visible = false; });
-      nur(tippt(s, MR, V(1, .34, .25), [[V(18.6, BY, 0), 1]]), 0, 3.7); nur(tippt(s, MR, V(-.75, .5, .7), [[sw, 4.8]]), 3.7, 7.2); nur(tippt(s, MR, V(.12, 1, -.75), [[V(22.4, BY + 2.7, 0), 9.8]]), 8.6, 1e9); tippt(s, SW, V(-.45, .9, -.35), [[re, 1.2], [sw, 9.8]]);
-      const q = V(-6, 0, 30); PUNKTE(s, [['1. Rote Litze und Stift vorne: piept', 1, 3.7, q], ['2. Rot und Schwarz: darf nicht piepen', 4.4, 7.1, q], ['3. Stecker hinein, Netzteil nicht in die Steckdose', 7.12, 9.3, q], ['4. Schwarze Litze und Metall vom Stecker: piept', 9.32, 1e9, q]]); return s; },
+    () => { const s = neu(6, { az: -90, el: 62, c: V(3, 8, 2), r: 46, b: 56 }); matte(s, 260, 190); s.g.add(box(-32, 0, -22, 32, 24, 22, 0x202226)); const a = aufkleber(); a.position.set(0, 24.1, 0); s.g.add(a); rohr(s.g, [V(31, 9, 0), V(46, 5, 2), V(60, 2, 14), V(110, 1.8, 26)], 3.6, SCHWARZ);
+      const rand = (x0, x1, z0, z1) => { const g = grp(box(x0, 24.1, z0, x1, 24.7, z0 + .8, 0xffc72e), box(x0, 24.1, z1 - .8, x1, 24.7, z1, 0xffc72e), box(x0, 24.1, z0, x0 + .8, 24.7, z1, 0xffc72e), box(x1 - .8, 24.1, z0, x1, 24.7, z1, 0xffc72e)); return g; };
+      da(s, rand(-23.5, 9.5, .2, 6.8), 1, 3.3); da(s, rand(9.6, 21, .2, 6.8), 3.6); const q = V(0, 4, 36); PUNKTE(s, [['1. Bei OUTPUT muss 12 V mit diesem Zeichen stehen', .8, 3.4, q], ['2. Dahinter mindestens 1 A', 3.5, 1e9, q]]); return s; },
+    () => { const s = neu(10, { az: -90, el: 56, c: V(8, 2, 2), r: 24, b: 40 }), Z = 5.5; matte(s, 260, 160); mantel(s.g); weisse(s.g, Z); s.g.add(zyl(V(30, 1.4, -Z), V(36, 1.4, -Z), .95, ZINN, STAHL));
+      const lose = grp(), fest = grp(), ab = grp(); fransen(lose, 2, 36, 1.4, Z, 9, 2.2); zopf(fest, PB(Z)); fransen(ab, 36, 45, 1.4, -Z); fransen(ab, 36, 45, 1.4, Z); s.g.add(lose, fest, ab);
+      s.u.push(t => { klar(ab, 1 - r(t, 2.9, 3.4)); ab.position.x = 9 * r(t, 2.6, 3.3); const w = r(t, 5, 6); klar(lose, 1 - w); klar(fest, w); }); zange(s, V(36.3, 1.5, -Z), 1.4, .55); zange(s, V(36.3, 1.5, Z), 2.9, .55);
+      N(s, V(12, 3, -13), 'weiße Ader'); N(s, V(6, 3, 13), 'Geflecht'); N(s, V(-24, 5, -7), 'Kabel vom Netzteil'); PF(s, V(40, 3, -12), '6 mm blank', 6.8); const q = V(8, 0, 23); PUNKTE(s, [['1. Ausgefranste Enden abschneiden', .3, 4.2, q], ['2. Geflecht fest zu einem Zopf verdrehen', 4.4, 6.6, q], ['3. Enden auseinander, sie dürfen sich nicht berühren', 6.62, 1e9, q]]); return s; },
+    () => { const s = neu(10, { az: -90, el: 54, c: V(14, 5, 1), r: 28, b: 46 }), Z = 8; matte(s, 260, 170); enden(s.g, Z); s.g.add(box(17, .1, -Z - 6, 25, 2.5, -Z + 5, 0xf2e2a8, { transparent: true, opacity: .75 }), box(17, .1, Z - 5, 25, 2.5, Z + 6, 0xf2e2a8, { transparent: true, opacity: .75 })); N(s, V(4, 3, -17), 'Klebeband hält beide Enden fest', .2, 3);
+      tippt(s, MR, V(.75, .7, -.35), V(34, 1.9, -Z), 3.8); tippt(s, SW, V(.95, .6, .2), V(34, 1.9, Z), 4.6); const q = V(12, 0, 27); PUNKTE(s, [['1. Enden festkleben, dann Netzteil in die Steckdose', .2, 2.8, q], ['2. Rot an Weiß, Schwarz an das Geflecht', 2.82, 5.4, q], ['3. Das Display zeigt 12 ohne Minus: Weiß ist Plus', 5.42, 8, q], ['4. Netzteil aus der Steckdose ziehen', 8.02, 1e9, q]]); return s; },
+    () => schneiden([ROT, SCHWARZ], 10, 'Litzen für W1b'),
+    () => { const s = neu(14, { az: -90, el: 56, c: V(22, 2, 1), r: 24, b: 50 }), Z = 2.7; matte(s, 280, 160); enden(s.g, Z); const L = grp();
+      [[ROT, -1], [SCHWARZ, 1]].forEach(([f, v]) => { rohr(L, [V(37, 2, v * Z), V(92, 2, v * Z), V(120, 1.4, v * 5), V(170, 1.4, v * 7)], 2, f); L.add(zyl(V(30.4, 2.2, v * Z), V(37, 2.1, v * Z), 1, 0xc98a55, STAHL)); }); s.g.add(L); s.u.push(t => { L.position.x = 34 * (1 - r(t, 2.2, 3.4)); });
+      [[24, 43, -1, 28, 7], [9, 43, 1, 38, 7.6]].forEach(([x0, x1, v, weg, a]) => { const m = zyl(V(x0, 1.8, v * Z), V(x1, 1.8, v * Z), 3.3, HUELLE), x = m.position.x; s.g.add(m); s.u.push(t => { m.position.x = x + weg * (1 - r(t, a, a + .9)) + 34 * (1 - r(t, 2.2, 3.4)); const k = 1.15 - .15 * r(t, 8.8, 9.4); m.scale.set(k, 1, k); klar(m, r(t, .1, .5)); }); });
+      const G = grosserSchlauch(-9, 47, 11); s.g.add(G); const gx = G.position.x; s.u.push(t => { const w = r(t, 10, 11.2), k = 1 - .14 * r(t, 11.5, 12.3); G.position.x = gx - 66 * (1 - w); G.scale.set(1, .6 * k, k); klar(G, r(t, .3, .7)); });
+      loeten(s, [[V(33, 2.3, -Z), 4.4], [V(33, 2.3, Z), 6]], 1.9, V(.3, 1, -.75)); N(s, V(62, 3, -11), 'Rot an Plus (Weiß)', 3.4); N(s, V(62, 3, 12), 'Schwarz an Minus (Geflecht)', 3.4); N(s, V(-8, 5, -11), 'großer Schlauch', .6, 9.8); const q = V(20, 0, 24); PUNKTE(s, [['1. Zuerst alle drei Schläuche aufschieben', .2, 2.2, q], ['2. Blanke Enden aneinander legen', 2.22, 3.9, q], ['3. Beide Stellen löten', 3.92, 6.9, q], ['4. Kleine Schläuche darüber und warm machen', 6.92, 9.7, q], ['5. Großer Schlauch über alles und warm machen', 9.72, 1e9, q]]); return s; },
+    () => { const s = neu(8.5, { az: -90, el: 54, c: V(34, 5, 1), r: 28, b: 58 }); matte(s, 300, 180); mantel(s.g); const G = grosserSchlauch(-9, 47, 9.5); s.g.add(G); [[ROT, -1], [SCHWARZ, 1]].forEach(([f, v]) => { rohr(s.g, [V(44, 2, v * 2.7), V(54, 1.7, v * 3.4), V(66, 1.3, v * 8), V(82, 1.3, v * 8.5)], 2, f); s.g.add(zyl(V(81, 1.3, v * 8.5), V(88, 1.3, v * 8.5), 1, ZINN, STAHL)); });
+      s.g.add(box(68, .1, -14, 76, 2.6, -3.5, 0xf2e2a8, { transparent: true, opacity: .75 }), box(68, .1, 3.5, 76, 2.6, 14, 0xf2e2a8, { transparent: true, opacity: .75 })); tippt(s, MR, V(.45, .8, -.6), V(86, 1.8, -8.5), 3); tippt(s, SW, V(.9, .65, .25), V(86, 1.8, 8.5), 3.8);
+      const q = V(34, 0, 27); PUNKTE(s, [['1. Enden festkleben, dann Netzteil in die Steckdose', .2, 2.3, q], ['2. Rot an Rot, Schwarz an Schwarz: 12 Volt ohne Minus', 2.32, 6.4, q], ['3. Netzteil aus der Steckdose ziehen', 6.42, 1e9, q]]); return s; },
   ];
 
   return {
