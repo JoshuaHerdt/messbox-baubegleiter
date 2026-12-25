@@ -184,6 +184,7 @@
   const nam = x => D.namen[x] || x;
   async function ausModell(k, n) {
     if (k.s[n].mg) return messgeraet(k.s[n]);
+    if (k.s[n].sz !== undefined) return SZENEN('w1b')[k.s[n].sz]();
     const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o);
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
     for (const c of [...o.children]) { const na = c.userData.name || c.name; if (k.fb && na in k.fb) G[na] = { c, v: c.position.clone() }; }
@@ -239,9 +240,9 @@
     for (const [i, f] of [[0, '#050505'], [1, '#d61f26']]) { const [x, y] = BU[i].map(q => q * 10); g.fillStyle = '#0b0b0c'; g.beginPath(); g.arc(x, y, 62, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#6a6e76'; g.stroke(); if (kabel) { g.fillStyle = f; g.beginPath(); g.arc(x, y, 50, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = i ? '#ff8a8e' : '#777c85'; g.stroke(); g.strokeStyle = i ? '#ff8a8e' : '#777c85'; g.lineWidth = 46; g.beginPath(); g.moveTo(x, y); g.lineTo(x, MH * 10); g.stroke(); g.strokeStyle = f; g.lineWidth = 36; g.beginPath(); g.moveTo(x, y); g.lineTo(x, MH * 10); g.stroke(); } }
     return c;
   }
-  const mmBilder = {}, mmBild = n => mmBilder[n] = mmBilder[n] || mmFront({ st: DREH[n], a: MM[n].a, z: MM[n].z, hell: n, kabel: true }).toDataURL('image/png');
-  /** Kasten neben jedem Messschritt: Einstellung, dann was gut und was schlecht ist */
-  const mmKasten = st => `<div class="b3-mm"><img src="${mmBild(st.mm)}" alt="Multimeter: ${esc(MM[st.mm].s)}" width="620" height="1300"><div><b>So steht das Multimeter</b><ul><li><b>${esc(MM[st.mm].s)}</b></li><li>${esc(MM[st.mm].m)}</li><li>Schwarzes Kabel links in COM, rotes rechts</li></ul></div></div>` + (st.ok ? `<div class="b3-ok"><b>Gut</b>${esc(st.ok[0])}</div><div class="b3-ok schlecht"><b>Schlecht</b>${esc(st.ok[1])}</div>` : '');
+  const mmBilder = {}, mmBild = (n, an) => mmBilder[n + an] = mmBilder[n + an] || mmFront({ a: MM[n].a, z: an ? MM[n].z : [n === 'piep' ? 'Ω' : 'AC'], hell: n, kabel: true }).toDataURL('image/png');
+  /** Kasten neben jedem Messschritt: das Multimeter stellt sich selbst ein (Schalter, MODE, Anzeige), darunter was gut und was schlecht ist */
+  const mmKasten = st => `<div class="b3-mm"><div class="b3-vc" role="img" aria-label="Multimeter: ${esc(MM[st.mm].s)}, ${esc(MM[st.mm].m)}" style="--zu:${-DREH[st.mm]}deg;--ab:${-DREH.aus}deg"><img src="${mmBild(st.mm, 0)}" alt="" width="620" height="1300"><img class="fertig" src="${mmBild(st.mm, 1)}" alt="" width="620" height="1300"><i class="mode"></i><i class="knopf-dreh"></i></div><div><b>So stellst du das Multimeter ein</b><ol><li class="s1"><b>${esc(MM[st.mm].s)}</b></li><li class="s2">${esc(MM[st.mm].m)}</li><li>Schwarzes Kabel links in COM, rotes rechts</li></ol></div></div>` + (st.ok ? `<div class="b3-ok"><b>Gut</b>${esc(st.ok[0])}</div><div class="b3-ok schlecht"><b>Schlecht</b>${esc(st.ok[1])}</div>` : '');
   /** Schritt „Multimeter einstellen“: Kabel stecken, Schalter drehen, MODE drücken, Spitzen zusammenhalten */
   function messgeraet(st) {
     const piep = st.mm === 'piep', s = neu(piep ? 12.5 : 6.5, { az: -90, el: 58, c: V(piep ? 24 : 4, 8, 8), r: piep ? 92 : 84 }), X = (x, y, h) => V(x - MB / 2, h, y - MH / 2), OB = 30, g = s.g;
@@ -318,6 +319,10 @@
   const pause = an => { halt = an; $('#pause').setAttribute('aria-pressed', an); $('#pause').textContent = an ? 'Abspielen' : 'Pause'; };
   $('#nochmal').onclick = () => { uhr = 0; pause(false); }; $('#pause').onclick = () => { if (halt && szene && uhr >= szene.T) uhr = 0; pause(!halt); };
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') schritt(1); else if (e.key === 'ArrowLeft') schritt(-1); else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('#pause').click(); } });
-  let geht = geh(); addEventListener('hashchange', () => { geht = geh(); });
+  // Neue Fassung online? Dann beim nächsten Schritt selbst neu laden (25.12.2026: alte Fassung blieb offen)
+  const fassung = x => (x.match(/bau3d_daten\.js\?v=(\w+)/) || [])[1], meine = fassung(document.documentElement.innerHTML); let neuer = false, zuletzt = Date.now();
+  const schau = () => { if (!meine || neuer || Date.now() - zuletzt < 60000) return; zuletzt = Date.now(); fetch('bau3d.html?t=' + zuletzt, { cache: 'no-store' }).then(q => q.ok ? q.text() : '').then(x => { const v = fassung(x); neuer = !!v && v !== meine; }).catch(() => { }); };
+  setInterval(schau, 65000); document.addEventListener('visibilitychange', () => { if (!document.hidden) schau(); });
+  let geht = geh(); addEventListener('hashchange', () => { if (neuer) return location.reload(); geht = geh(); });
   window.B3 = { marken: () => szene.L.filter(l => l.el.style.display !== 'none').map(l => ({ t: l.text, a: l.art, x: l.x, y: l.y, w: l.w, h: l.h })), zeit(t) { pause(true); fahre(szene.sicht, true); uhr = t * szene.T; for (let i = 0; i < 3; i++) male(1); return renderer.domElement; }, fertig: () => geht, zahl: id => SZENEN(id).length, get szene() { return szene; }, get kamera() { return kamera; } };       // zum Prüfen
 })();

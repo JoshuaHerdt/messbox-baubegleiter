@@ -49,7 +49,17 @@
 .b3-wahl li .b-test { margin: 10px 12px 0; } .b3-inhalt .b-test { margin-bottom: 8px; } .b3-inhalt .b-alt { background: none; color: var(--text); border: 2px dashed #e0a200; }
 .b-testknopf { display: inline-flex; align-items: center; gap: 10px; height: auto; padding-top: 9px; padding-bottom: 9px; line-height: 1.35; text-align: left; border-color: #e0a200; }
 .b3-mm { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; margin: 4px 0 12px; padding: 12px; border: 2px solid #e0a200; border-radius: 12px; }
-.b3-mm img { width: 112px; height: auto; border-radius: 10px; } .b3-mm ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.45; } .b3-mm li + li { margin-top: 5px; }
+.b3-vc { position: relative; width: 112px; aspect-ratio: 620 / 1300; border-radius: 10px; overflow: hidden; } .b3-vc img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.b3-vc .knopf-dreh { position: absolute; left: 50%; top: 54.6%; width: 51.6%; aspect-ratio: 1; margin: -25.8% 0 0 -25.8%; border-radius: 50%; background: linear-gradient(#fff, #fff) 92% 50% / 22% 7% no-repeat, linear-gradient(#17181a, #17181a) 50% 50% / 96% 22% no-repeat, #3c3f45; transform: rotate(var(--zu)); animation: vc-dreh 8s infinite; }
+.b3-vc .mode { position: absolute; left: 9.7%; top: 29.6%; width: 22.6%; height: 5.7%; border-radius: 4px; box-shadow: 0 0 0 3px #ffc72e; opacity: 0; animation: vc-mode 8s infinite; }
+.b3-vc .fertig { animation: vc-fertig 8s infinite; } .b3-mm .s1 { animation: vc-s1 8s infinite; } .b3-mm .s2 { animation: vc-s2 8s infinite; }
+@keyframes vc-dreh { 0%, 10% { transform: rotate(var(--ab)); } 27%, 100% { transform: rotate(var(--zu)); } }
+@keyframes vc-mode { 0%, 36% { opacity: 0; } 38%, 42% { opacity: 1; } 45% { opacity: 0; } 48%, 52% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes vc-fertig { 0%, 53% { opacity: 0; } 54%, 100% { opacity: 1; } }
+@keyframes vc-s1 { 0%, 8% { color: inherit; } 10%, 30% { color: #e0a200; } 33%, 100% { color: inherit; } }
+@keyframes vc-s2 { 0%, 33% { color: inherit; } 36%, 58% { color: #e0a200; } 61%, 100% { color: inherit; } }
+@media (prefers-reduced-motion: reduce) { .b3-mm * { animation: none !important; } }
+.b3-mm ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.45; } .b3-mm li + li { margin-top: 5px; }
 .b3-ok { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; border-left: 6px solid #2f9e5b; background: color-mix(in srgb, #2f9e5b 14%, transparent); line-height: 1.45; }
 .b3-ok.schlecht { border-color: #d5373a; background: color-mix(in srgb, #d5373a 14%, transparent); margin-bottom: 16px; }
 @media (max-width: 860px) {
