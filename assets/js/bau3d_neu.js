@@ -161,14 +161,42 @@ window.B3NEU = (H, K) => {
     N(s, V(1, 24, 0), 'Rückwand (aufgeschnitten)'); N(s, V(-20, 14, 0), 'innen'); N(s, V(26, 16, 0), 'außen'); N(s, V(5, 12, 8), 'Körper mit Dichtring', 1.4, 6); PF(s, V(-8, -13, 6), 'große Mutter von innen', 3.6, 6.2); PF(s, V(14, -12, 6), 'Hutmutter bleibt noch locker', 7);
     LEISTE(s, V(6, -21, 0), ['1. Von außen durch das 12-mm-Loch stecken', .2, 2.8], ['2. Innen die große Mutter festdrehen', 2.82, 6.2], ['3. Hutmutter nur lose auf, da kommt Kabel W3 durch', 6.22]); return s;
   }
-  function k5Schelle() {
-    const s = seite(11, V(5, 1, 0), 20, 32, 16, -66); s.g.add(liegt(halb([[1.65, 0], [1.65, 3], [20, 3], [20, 0]], 0xc6ccd4, ALU)));
-    const ring_ = platte(kreis(0, 0, 13, 40), [kreis(0, 0, 10.5, 36)], [[9, 0x2a2d33]]), sch = new THREE.Group(); ring_.position.set(6.5, 11, -4.5); sch.add(ring_, (() => { const p = platte([[-4.5, -4.5], [4.5, -4.5], [4.5, 6.5], [-4.5, 6.5]], [kreis(0, 0, 3.4, 24)], [[1.4, 0x2a2d33]]); return lage(p, V(0, 0, -1), V(0, 1, 0), V(1, 0, 0), V(0, 0, 0)); })()); sch.position.x = 3;
-    const S1 = liegt(scheibe(7, .6, 3.2)), S2 = liegt(scheibe(7, .6, 3.2)), M = liegt(sechskantring(5.5, 2.4, 2.9, 0xb9c0c8)), sc = zylk(12); S1.position.x = 4.4; S2.position.x = -.6; M.position.x = -3; const Sc = grp(sc); sc.rotation.z = -Math.PI / 2; sc.position.x = 5 - 12;
-    const D = dreher(V(1, 0, 0)); s.g.add(D); [[sch, 16, .4], [S1, 22, 1.6]].forEach(([o, v, a]) => gleit(s, o, V(v, 0, 0), a, a + 1.1)); s.g.add(Sc); s.u.push(t => { const w = r(t, 3, 4.6); Sc.position.x = 26 * (1 - w); klar(Sc, r(t, 2.7, 3)); }); gleit(s, S2, V(-16, 0, 0), 5, 6); const Mg = grp(M); s.g.add(Mg); s.u.push(t => { const w = r(t, 6.4, 8.4); Mg.position.x = -17 * (1 - w); Mg.rotation.x = 14 * w; klar(Mg, r(t, 6, 6.4)); D.visible = t > 8.4 && t < 10.4; D.position.x = 8.2 + 14 * (1 - r(t, 8.4, 9)); D.rotation.x = 7 * r(t, 9, 10.2); });
-    N(s, V(1, 19, 0), 'Rückwand'); N(s, V(-14, 12, 0), 'innen'); N(s, V(24, 15, 0), 'außen'); N(s, V(12, 19, 0), 'Kabelschelle', 1); N(s, V(9, -7, 3), 'Scheibe', 2.2, 4.6); N(s, V(16, 4, 6), 'Schraube M3 × 12', 3.2, 6); N(s, V(-6, -8, 3), 'Scheibe', 5.4, 8); N(s, V(-9, 6, 4), 'Mutter', 7);
-    LEISTE(s, V(5, -17, 0), ['1. Außen: Schraube durch Scheibe, Schelle und Wand', .2, 4.8], ['2. Innen: Scheibe und Mutter darauf', 4.82, 8.4], ['3. Festdrehen, Mutter mit der Zange halten', 8.42]); return s;
+  /** Alu-Schelle AL-4 im Schnitt, 25.12.2026 nach Datenblatt: Öse innen 6,4, Loch bis Ösenmitte 13,5, 0,8 dick. Liegt auf x = 0 (Wand), Öse in +y, Loch im Ursprung.
+      userData.auf(w): obere Lasche um w aufbiegen */
+  function schelle(f = 0xd3d8de) {
+    const E = 13.5, M_ = 4, bog = (q, a, e, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const w = a + (e - a) * i / n; return [M_ + q * Math.cos(w), E + q * Math.sin(w)]; }), W0 = -126.87 * Math.PI / 180, W1 = Math.PI, oese = [...bog(4, W0, W1), ...bog(3.2, W1, W0)];
+    const g = new THREE.Group(), lasche = new THREE.Group(), p = (um, h, z, wo) => { const q = platte(um, [], [[h, f, ALU]]); q.position.z = z; wo.add(q); }, eck_ = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+    p(oese, 4.75, -4.75, g); p(eck_(0, -5.6, .8, E), 2.15, -4.75, g); p(eck_(0, -5.6, .8, -2.6), 2.6, -2.6, g); p(eck_(0, 2.6, .8, E), 2.6, -2.6, g);
+    const y0 = 10.6; lasche.position.set(1.6, y0, 0); g.add(lasche); p(eck_(-.8, -5.6 - y0, 0, .3), 2.15, -4.75, lasche); p(eck_(-.8, -5.6 - y0, 0, -2.6 - y0), 2.6, -2.6, lasche); p(eck_(-.8, 2.6 - y0, 0, .3), 2.6, -2.6, lasche); g.userData.auf = w => { lasche.rotation.z = w; }; return g;
   }
+  const wandSchnitt = s => s.g.add(liegt(halb([[1.65, 0], [1.65, 3], [26, 3], [26, 0]], 0xc6ccd4, ALU)));
+  /** Schraube M3 × 10 von außen (rechts), Scheiben und Mutter; a = Beginn, liegt am Ende fest auf der Schelle */
+  function verschraubt(s, a, dreh = true) {
+    const S1 = liegt(scheibe(7, .5, 3.2)), S2 = liegt(scheibe(7, .5, 3.2)), M = liegt(sechskantring(5.5, 2.4, 2.9, 0xb9c0c8)), sc = zylk(10), Sc = grp(sc); S1.position.x = 4.6; S2.position.x = -.5; M.position.x = -2.9; sc.rotation.z = -Math.PI / 2; sc.position.x = 5.1 - 10; s.g.add(Sc);
+    gleit(s, S1, V(22, 0, 0), a, a + 1.1); s.u.push(t => { const w = r(t, a + 1.2, a + 2.6); Sc.position.x = 26 * (1 - w); klar(Sc, r(t, a + .9, a + 1.2)); }); gleit(s, S2, V(-16, 0, 0), a + 2.9, a + 3.8); const Mg = grp(M); s.g.add(Mg); s.u.push(t => { const w = r(t, a + 4.2, a + 6); Mg.position.x = -17 * (1 - w); Mg.rotation.x = 14 * w; klar(Mg, r(t, a + 3.8, a + 4.2)); });
+    if (dreh) { const D = dreher(V(1, 0, 0)); s.g.add(D); s.u.push(t => { D.visible = t > a + 6 && t < a + 8; D.position.x = 8.4 + 14 * (1 - r(t, a + 6, a + 6.6)); D.rotation.x = 7 * r(t, a + 6.7, a + 7.8); }); }
+  }
+  function k5Schelle() {
+    const s = seite(11, V(6, 4, 0), 21, 33, 16, -66); wandSchnitt(s); const c = schelle(); c.position.x = 3; gleit(s, c, V(16, 0, 0), .4, 1.5); verschraubt(s, 1.7);
+    N(s, V(1, 24, 0), 'Rückwand'); N(s, V(-14, 14, 0), 'innen'); N(s, V(24, 21, 0), 'außen'); N(s, V(13, 24, 0), 'Öse: hier liegt das Kabel', 1.6); N(s, V(10, -8, 3), 'Scheibe', 2.4, 4.8); N(s, V(18, 5, 6), 'Schraube M3 × 10', 3.4, 6.4); N(s, V(-6, -8, 3), 'Scheibe', 5.4, 8); N(s, V(-10, 6, 4), 'Mutter', 7);
+    LEISTE(s, V(6, -17, 0), ['1. Außen: Schraube durch Scheibe, Schelle und Wand', .2, 4.6], ['2. Innen: Scheibe und Mutter darauf', 4.62, 8], ['3. Festdrehen, Mutter mit der Zange halten', 8.02]); return s;
+  }
+  /** Karte z3: vier Adern in die aufgebogene Schelle legen */
+  function z3Adern() {
+    const s = seite(14, V(9, 4, 0), 24, 36, 16, -66); wandSchnitt(s); const c = schelle(), g = grp(c); s.g.add(g); s.u.push(t => { g.position.x = 3 + 14 * (1 - r(t, 5.6, 6.8)); c.userData.auf(.62 * (1 - r(t, 4.4, 5.4))); });
+    [[ROT, -.95, -.95], [SCHWARZ, .95, -.95], [GELB, -.95, .95], [BLAU, .95, .95]].forEach(([f, x, y], i) => { const k = zyl(V(0, 0, -34), V(0, 0, 9), 1.8, f); s.g.add(k); const a = .8 + i * .75; s.u.push(t => { const q = r(t, a, a + 1.1), w = Math.min(1, q * 1.7), v = Math.max(0, (q - .588) / .412), gx = g.position.x; k.position.set(gx + 4 + x + (1 - w) * 10 + (1 - v) * (.4 - x), 13.5 + y - (1 - v) * 15 - (1 - w) * 9, 0); klar(k, r(t, a - .3, a)); }); });
+    verschraubt(s, 6.9, false); N(s, V(1, 24, 0), 'Rückwand'); N(s, V(-14, 14, 0), 'innen'); N(s, V(30, 24, 0), 'Schelle, etwas aufgebogen', .2, 4.6); N(s, V(26, -10, 0), 'vier Adern von W2', .8, 4.6); PF(s, V(14, 24, 0), 'Adern liegen in der Öse', 6.8); PF(s, V(-10, 8, 4), 'Mutter innen festhalten', 10.8);
+    LEISTE(s, V(8, -18, 0), ['1. Schelle abschrauben, Adern hineinlegen', .2, 4.4], ['2. Schelle zudrücken und an die Wand halten', 4.42, 6.9], ['3. Wieder anschrauben', 6.92]); return s;
+  }
+  /** Hilfslinien vom allgemeinen Namen zu den Teilen wegnehmen, wenn eigene Namen dastehen */
+  const ohneLinien = s => s.g.children.filter(c => c.isLine).forEach(c => s.g.remove(c));
+  const RUECK = (G, na = '6 Kabelschellen') => fusion(G[na].c, [-82.5, -93.5, 67.2]);
+  /** Pfeile zeigen, wohin die Ösen zeigen; Ansicht von hinten, offene Seite oben */
+  function k5Richtung(s, G) {
+    const P = RUECK(G), y = -99; for (const z of [128, 95]) for (const x of [-46.5, -21.5]) pfeil(s, P(x, y, z), P(x + 15, y, z), 2.4, 1e9, 1.5); for (const [x, z] of [[-62, 95], [-65, 72]]) pfeil(s, P(x, y, z), P(x - 15, y, z), 3.4, 1e9, 1.5, 0xe8792c); s.L = s.L.filter(l => !/Kabelschellen/.test(l.text)); ohneLinien(s);
+    marke(s, P(-22, y, 143), 'vier Ösen nach rechts', '', 2.4); marke(s, P(-84, y, 60), 'zwei Ösen nach links', '', 3.4); marke(s, P(-80, -92, 111), 'hier keine Schelle', 'name', 4.2); marke(s, P(60, -87, 95), 'großes Loch', 'name', .2); s.sicht = { ...s.sicht, c: P(-14, -86, 90), r: 88, b: 82 };
+  }
+  function k5Sieben(s, G) { const P = RUECK(G); ring(s, P(-63, -92, 124), 6.5, 0, 1e9, V(0, 0, -1), 1.4); marke(s, P(-66, -90, 140), 'hier nur Schraube, Scheiben und Mutter', '', .2); marke(s, P(60, -87, 95), 'großes Loch', 'name', .2); s.sicht = { ...s.sicht, c: P(-22, -86, 94), r: 80, b: 78 }; }
 
   // ------------------------------------------------------------ Kabel W3 einbauen (k6)
   const W3F = [ROSA, GRAU, GELB, GRUEN, BRAUN, WEISS];
@@ -470,7 +498,7 @@ window.B3NEU = (H, K) => {
   function z3Wege(s, G, o) {
     for (const c of o.children) if (!Object.values(G).some(x => x.c === c)) farbe(c, 0xcfd6dd, .3); farbe(G['Box'].c, 0xaab4be);
     const P = fusion(G['Rückdeckel mit microSD'].c, [-60, -159, -50]); s.T = 9; const linie = (Q, f, a, d = 5) => { const m = new THREE.Group(); rohr(m, Q, d, f, {}, a, a + 1.6, s); s.g.add(m); };
-    linie([P(50, -80, 30), P(50, -104, 30), P(46, -118, 24), P(20, -124, 40)], 0xf2c94c, 3); linie([P(-22, -100, 120), P(-26, -122, 100), P(-30, -145, 78), P(-30, -145, 52), P(-14, -135, 42)], 0xb7a6e6, 5, 4.4); linie([P(-46, -100, 120), P(-44, -122, 100), P(-39, -145, 78), P(-39, -145, 50), P(-34, -136, 34)], 0x6fa3e6, 5.4, 4.4);
+    linie([P(50, -80, 30), P(50, -104, 30), P(46, -118, 24), P(20, -124, 40)], 0xf2c94c, 3); linie([P(-8, -91, 128), P(-8, -91, 96), P(-18, -122, 82), P(-29, -145, 72), P(-30, -145, 52), P(-14, -135, 42)], 0xb7a6e6, 5, 4.4); linie([P(-33, -91, 128), P(-33, -91, 96), P(-36, -122, 82), P(-39, -145, 72), P(-39, -145, 50), P(-34, -136, 34)], 0x6fa3e6, 5.4, 4.4);
     marke(s, P(50, -96, 12), 'W3 durch das große runde Loch', '', 3.2); marke(s, P(-34, -145, 92), 'W2 und W13 durch den Schlitz oben', '', 5.4); s.sicht = { ...s.sicht, az: -58, el: 34, c: P(0, -105, 20), r: 104, b: 118 };
   }
   const kueve = (x, hoch) => { const GL = { transparent: true, opacity: .28, roughness: .05 }, k = box(x - 6.2, 0, -6.2, x + 6.2, 45, 6.2, 0xbfe3f5, GL), w = box(-5.2, 0, -5.2, 5.2, 35, 5.2, 0x7fc4ec, { transparent: true, opacity: .45 }), g = grp(w); k.userData.o = .28; w.userData.o = .45; k.castShadow = w.castShadow = false; g.position.set(x, 1.2, 0); return { teile: [g, k], fuell: h => { g.scale.y = Math.max(.001, h); } }; };
@@ -488,13 +516,20 @@ window.B3NEU = (H, K) => {
     schirm(s, V(10, 42, -78), 112, 36, t => t < 7.4 ? [['Testlauf noch nicht gestartet', '#8b97a5']] : an(t) ? [['Testlauf läuft', GUT], ['Pumpe an, 2 Sekunden', GUT]] : [['Testlauf läuft', GUT], ['Pumpe macht Pause', HELL]]); N(s, V(110, 26, 18), 'Steckdose'); N(s, V(-96, UNTEN - 6, 48), 'beide Küvetten'); zuPhone(s, 2); PF(s, V(74, 14, 20), 'Netzteil', 2.8, 5); PF(s, V(-50, 12, 66), 'USB', 5.2, 7.2); N(s, V(26, -2, 54), 'Platine sitzt bei dir im Gehäuse', 0, 2.6); PF(s, V(-90, UNTEN + 66, 34), 'Blasen in beiden', 8.8);
     LEISTE(s, V(10, UNTEN, 84), ['1. Prüfen: alle Stecker sitzen, kein blanker Draht', .2, 2.8], ['2. Zuerst das Netzteil einstecken', 2.82, 5.2], ['3. Dann USB', 5.22, 7.2], ['4. Claude „Testlauf“ schreiben und Blasen anschauen', 7.22]); return s;
   }
+  const LUFTP = G => fusion(G['Ventile und Verteiler'].c, [-135, -138, 3.2]);
   function z7Mehr(s, G) {
-    const P = fusion(G['Ventile und Verteiler'].c, [-88, -99.2, 74]); s.T = 8; const O = 0xe8a35c, g = grp(zyl(P(-75, -96, 20), P(-75, -96, 36), 8, O), zyl(P(-75, -96, 28), P(-90, -96, 28), 6, O), zyl(P(-90, -96, 28), P(-108, -96, 28), 9, O), zyl(P(-99, -96, 28), P(-99, -110, 28), 9, 0x2f6fc4)); s.g.add(g);
-    [[-82, -108, 28, 'T-Stück 1', .6], [-116, -100, 18, 'Entlüftungsventil, bläst ins Freie', 1.2], [-92, -99, 93, 'Hauptventil', 1.8], [-92, -99, 127, 'Rückschlagventil: Pfeil nach oben', 2.4], [-78, -93, 164, 'T-Stück 2', 3], [-30, -70, 176, 'zum Lichtkopf', 3.6], [-94, 24, 166, 'Luftröhrchen zur zweiten Küvette', 4.2], [-78, -172, -24, 'Pumpe', .2]].forEach(([x, y, z, t, a], i) => { marke(s, P(x, y, z), t, '', a); if (i > 4 && i < 7) zuPhone(s); });
+    const P = LUFTP(G); s.T = 8; s.L = s.L.filter(l => l.text !== 'Schläuche'); ohneLinien(s);
+    [[-68, -126, 26, 'T-Stück 1', .6], [-122, -124, 32, 'Entlüftungsventil, bläst ins Freie', 1.2], [-98, -106, 50, 'Hauptventil', 1.8], [-94, -98, 124, 'Rückschlagventil: Pfeil nach oben', 2.4], [-78, -93, 164, 'T-Stück 2', 3], [-30, -70, 176, 'zum Lichtkopf', 3.6], [-94, 24, 166, 'Luftröhrchen zur zweiten Küvette', 4.2], [-78, -172, -30, 'Pumpe', .2]].forEach(([x, y, z, t, a], i) => { marke(s, P(x, y, z), t, '', a); if (i > 4 && i < 7) zuPhone(s); });
     s.sicht = { ...s.sicht, az: -112, el: 20, c: P(-66, -100, 86), r: 130, b: 114 };
   }
+  /** Ventile hängen am Schlauch: Schellen halten nur den Schlauch */
+  function z7Ventile(s, G) {
+    const P = LUFTP(G); s.T = 7; s.L = s.L.filter(l => !/Ventile und|Schläuche/.test(l.text)); ohneLinien(s); G['Schläuche'].c.traverse(m => { if (m.isMesh) { m.material.transparent = true; m.material.opacity = .75; m.userData.o = .75; } });
+    [[-98, -106, 46, 'Hauptventil: hängt unten am Schlauch', 1], [-96, -98, 126, 'Rückschlagventil: Pfeil nach oben', 2], [-60, -96, 82, 'Schellen halten den Schlauch', 3], [-110, -124, 26, 'T-Stück 1 mit Entlüftungsventil', 4]].forEach(([x, y, z, t, a]) => marke(s, P(x, y, z), t, '', a)); pfeil(s, P(-88, -104, 114), P(-88, -104, 136), 2, 1e9, 1.8);
+    s.sicht = { ...s.sicht, az: -112, el: 16, c: P(-76, -100, 78), r: 84, b: 88 };
+  }
   // ------------------------------------------------------------ Erster Lauf (z9), neu
-  async function z9Kopf(T) { const s = neu(T, { az: -52, el: 26, c: V(0, 0, 0), r: 184, b: 214 }), a = await karte('z6'), G = a.userData.G; G['Kabel W2'].visible = false; const P = fusion(G['Klappe P25'], P25MIN), K_ = [G['Lichtkopf'], G['LED-Modul']]; s.g.add(a); farbe(K_[0], 0x6fa3e6); farbe(K_[1], 0xf0a040); s.sicht = { ...s.sicht, c: P(62, 0, 146), r: 208, b: 238 }; const w2 = h => lebend(s, t => { const y = h(t) * 1000; return [P(-1.6, -17.6, 186 + y), P(-1, -24, 196 + y), P(-8, -60, 200 + y), P(-24, -92, 166 + y * .6), P(-32, -94, 128), P(-32, -94, 96), P(-34, -112, 60)]; }, 4.6, 0x8b929b); return { s, P, K_, w2 }; }
+  async function z9Kopf(T) { const s = neu(T, { az: -52, el: 26, c: V(0, 0, 0), r: 184, b: 214 }), a = await karte('z6'), G = a.userData.G; G['Kabel W2'].visible = false; const P = fusion(G['Klappe P25'], P25MIN), K_ = [G['Lichtkopf'], G['LED-Modul']]; s.g.add(a); farbe(K_[0], 0x6fa3e6); farbe(K_[1], 0xf0a040); s.sicht = { ...s.sicht, c: P(62, 0, 146), r: 208, b: 238 }; const w2 = h => lebend(s, t => { const y = h(t) * 1000; return [P(-1.6, -17.6, 186 + y), P(-1, -24, 196 + y), P(-5, -60, 200 + y), P(-8, -88, 166 + y * .6), P(-8, -89.5, 128), P(-8, -89.5, 96), P(-28, -118, 62)]; }, 4.6, 0x8b929b); return { s, P, K_, w2 }; }
   async function z9Ab() {
     const { s, P, K_, w2 } = await z9Kopf(9); s.u.push(t => { const w = 1 - r(t, .6, 2.6); for (const k of K_) k.position.set(.12 * w, .125, .04 * w); }); { const l = w2(() => .125); s.u.push(t => klar(l, r(t, 2.4, 2.8))); } const sch = schirm(s, P(172, 98, 160), 120, 44, t => t < 4 ? [['Kopf sitzt: NEIN', NEIN]] : [['Testlauf ohne Kopf', HELL], ['Fehler: Kopf sitzt nicht', NEIN], ['LED bleibt aus', GUT]]); sch.rotation.set(0, .66, 0);
     N(s, P(-33, -10, 326), 'Lichtkopf vom Turm'); PF(s, P(-33, -70, 152), 'nur darüber halten, nicht aufsetzen', 2.8, 5.2); PF(s, P(-33, -60, 150), 'piept dreimal, kein Licht', 5.4); LEISTE(s, P(40, -90, -6), ['1. Lichtkopf vom Turm nehmen und über die Box halten', .2, 3.8], ['2. Claude „Testlauf ohne Kopf“ schreiben', 3.82, 5.6], ['3. Die helle LED muss aus bleiben', 5.62]); return s;
@@ -517,5 +552,5 @@ window.B3NEU = (H, K) => {
     LEISTE(s, V(0, -4, 34), ['1. Warten, bis die Pumpe läuft, und Blasen anschauen', .2, 6.8], ['2. Am Hauptventil langsam drehen', 6.82, 9.6], ['3. In beiden etwa gleich viele Blasen', 9.62, 13.6], ['4. 2 Sekunden nach der Pumpe ist Ruhe', 13.62]); return s;
   }
 
-  return { z10Schnitt, z10Zeichnen, m5Teile, m5Loeten, m5Wanne, m5Widerstand, m5Litzen, m5Einlegen, m5Kuehl, m5Messen, k1Schraube, k1Spektro, k4Streifen, k5M12, k5Schelle, k6Durch, k6Binder, k6J3, k6J4, k6P14, k7Faden, z2Deckel, z2Zweiter, z2Klappe, l1Biegen, l2Diode, lUnten, l3Elko, l4Erst, l5Stellen, m6Biegen, m6Roehr, m6Messen, m6Kuerzen, m6Draht, m6Stab, l7Usb, z3Kabel, z3Stecker, z3Karte, z4Ablauf, z4Bme, z4Reed, z4Modul, z4Karte, z4Taster, z4Lauf, z5Reed, z5Huelse, z6Schrauben, z7Pumpe, z7Mehr, z7Strom, d2Wasch, m1Stuetzen, z2Kleben, l5Q3, l5U1, k6Mass, k5Loch, z5Kabel, m6Schrauben, m6Durch, z3Schrauben, z3Wege, z5Fuellen, z8Name, z8Kopf, z9Ab, z9Auf, z9Lauf, z9Luft, k8Messen, hilfen: { schrift, flach, torus, ring, pfeil, dreht, senk, zylk, sechskant, scheibe, dreher, karte, farbe, mitteVon, wanne, stern, modulP10, kuehl } };
+  return { z10Schnitt, z10Zeichnen, m5Teile, m5Loeten, m5Wanne, m5Widerstand, m5Litzen, m5Einlegen, m5Kuehl, m5Messen, k1Schraube, k1Spektro, k4Streifen, k5M12, k5Schelle, k5Richtung, k5Sieben, z3Adern, z7Ventile, k6Durch, k6Binder, k6J3, k6J4, k6P14, k7Faden, z2Deckel, z2Zweiter, z2Klappe, l1Biegen, l2Diode, lUnten, l3Elko, l4Erst, l5Stellen, m6Biegen, m6Roehr, m6Messen, m6Kuerzen, m6Draht, m6Stab, l7Usb, z3Kabel, z3Stecker, z3Karte, z4Ablauf, z4Bme, z4Reed, z4Modul, z4Karte, z4Taster, z4Lauf, z5Reed, z5Huelse, z6Schrauben, z7Pumpe, z7Mehr, z7Strom, d2Wasch, m1Stuetzen, z2Kleben, l5Q3, l5U1, k6Mass, k5Loch, z5Kabel, m6Schrauben, m6Durch, z3Schrauben, z3Wege, z5Fuellen, z8Name, z8Kopf, z9Ab, z9Auf, z9Lauf, z9Luft, k8Messen, hilfen: { schrift, flach, torus, ring, pfeil, dreht, senk, zylk, sechskant, scheibe, dreher, karte, farbe, mitteVon, wanne, stern, modulP10, kuehl } };
 };
