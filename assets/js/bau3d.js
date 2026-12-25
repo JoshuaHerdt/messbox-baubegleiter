@@ -5,7 +5,7 @@
   'use strict';
   const D = window.BAU3D, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const RUHE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const F = { karton: 0xe07b1f, weich: 0x2f6fc4, rueck: 0xa9c4e6, alu: 0xc6ccd4, pf: 0xd9dee4, rot: 0xe5383b, gruen: 0x3a9a5c, gold: 0xf2b705, schwarz: 0x202226, messing: 0xb08a2e };
+  const F = { karton: 0xe07b1f, weich: 0x2f6fc4, alu: 0xc6ccd4, pf: 0xd9dee4, rot: 0xe5383b, gruen: 0x3a9a5c, gold: 0xf2b705, schwarz: 0x202226, messing: 0xb08a2e };
   let renderer, kamera, orbit, buehne, uhr = 0, letzte = 0, halt = false, szene = null, karte = null, nr = 0, flug = null, laeuft = false, lauf = 0;
   const V = (x, y, z) => new THREE.Vector3(x, y, z), M = (x, y, z) => new THREE.Vector3(x, z, -y);
   const weich = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, r = (t, a, b) => weich((t - a) / (b - a)), lin = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -14,7 +14,7 @@
   const stoff = (f, o = {}) => new THREE.MeshStandardMaterial({ color: f, roughness: .72, metalness: 0, ...o });
   const kreis = (x, y, d, n = 48) => Array.from({ length: n }, (_, i) => [x + d / 2 * Math.cos(i / n * 2 * Math.PI), y + d / 2 * Math.sin(i / n * 2 * Math.PI)]);
   const eck = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
-  /** flaches Stück: Umriss + Löcher in (a, b), Schichten von c = 0 (weiche Seite) nach oben (Rückseite) */
+  /** flaches Stück: Umriss + Löcher in (a, b), Schichten von c = 0 (Seite zur Boxmitte) nach oben (Seite zum Alu) */
   function platte(um, loch, schichten) {
     const g = new THREE.Group(); let c = 0;
     const weg = P => { const p = new THREE.Path(); P.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
@@ -57,16 +57,15 @@
 
   // ---------------------------------------------------------------- Auskleiden (Karte k3): Stücke und Box
   const K3 = () => D.karten.find(k => k.id === 'k3').m;
-  const farben = sw => sw ? { k: F.schwarz, w: F.schwarz, r: F.schwarz } : { k: F.karton, w: F.weich, r: F.rueck };
-  const sandwich = f => [[.6, f.w], [.8, f.k]];                                  // weiche Seite unten, Karton oben
+  const farben = sw => sw ? { k: F.schwarz, w: F.schwarz } : { k: F.karton, w: F.weich };      // k Fotokarton, w Tonkarton (ohne Velour seit 25.12.2026)
+  const foto = f => [[.8, f.k]], ton = f => [[.8, f.w]];                         // je eine Schicht, dicker gezeichnet als in echt (0,4 mm)
   /** Wandstück, a von der Mitte, b von der Unterkante; loch: ob Fenster schon offen */
   function wandUmriss(w) { const k = K3(), b = (w === 'vorne' || w === 'hinten') ? k.W[0] : k.W[1]; return eck(-b / 2, 0, b / 2, k.W[2]); }
   function wandLoch(w) { const k = K3(); if (w === 'vorne') { const [f, u, b, h] = k.FE, a = f - k.W[0] / 2; return [eck(a, u, a + b, u + h)]; } return w === 'hinten' ? k.LOCH.map(([x, z, , g]) => kreis(x, z - .5, g)) : []; }
-  const wand = (w, sw, zu) => platte(wandUmriss(w), zu ? [] : wandLoch(w), sandwich(farben(sw)));
+  const wand = (w, sw, zu) => platte(wandUmriss(w), zu ? [] : wandLoch(w), foto(farben(sw)));
   const bp = P => P.map(([u, v]) => [u - K3().BO[0] / 2, K3().BO[1] / 2 - v]);  // Bodenzeichnung (Rückseite, vorne unten) → a, b um die Mitte
-  const velour = f => [[.5, f.w], [.3, f.r]];
-  const boden = (um, L, sw) => platte(bp(um), L.map(bp), velour(farben(sw)));
-  const T = 1.4, NORM = { hinten: [0, -1, 0], vorne: [0, 1, 0], links: [1, 0, 0], rechts: [-1, 0, 0] };   // von vorne gesehen liegt x+ links
+  const boden = (um, L, sw) => platte(bp(um), L.map(bp), ton(farben(sw)));
+  const T = .8, NORM = { hinten: [0, -1, 0], vorne: [0, 1, 0], links: [1, 0, 0], rechts: [-1, 0, 0] };   // von vorne gesehen liegt x+ links
   function inBox(o, w) {
     const z = .9;
     if (w === 'boden') return lage(o, M(1, 0, 0), M(0, -1, 0), M(0, 0, -1), M(0, 0, .85));
@@ -107,9 +106,9 @@
   const alle = ['boden', 'hinten', 'vorne', 'links', 'rechts'], PF = ['p-1,-1', 'p1,-1', 'p-1,1', 'p1,1'];
 
   const AUS = [
-    () => { const s = einbau(13, [], [['boden', .3], ...PF.map((p, i) => [p, 8.4 + .3 * i])], { sicht: { ...BOXSICHT, el: 50 } }), f = farben();      // Welches Papier wohin: erst Karton (orange), dann Velour (blau)
-      for (const w of alle.slice(1)) for (const [q, a] of [[1, 2.9], [0, 5.6]]) { const o = platte(wandUmriss(w), wandLoch(w), sandwich(f)), C = [...o.children]; C.forEach((c, i) => { if (Math.floor(i / 2) !== q) o.remove(c); }); herein(s, inBox(o, w), w, a, .07); }
-      marke(s, M(0, 0, 3), 'Boden: nur Velour', 'name', 2.6); marke(s, M(0, -80, 122), 'Wände: zuerst Fotokarton', 'name', 5.2, 8); marke(s, M(0, -80, 122), 'Wände: Fotokarton, darauf Velour', 'name', 8.1); marke(s, M(-100, -73, 100), 'Pfosten: nur Velour', 'name', 11.4); return s; },
+    () => { const s = einbau(11.5, [], [['boden', .3], ...PF.map((p, i) => [p, 6.4 + .4 * i])], { sicht: { ...BOXSICHT, el: 50 } });      // Welches Papier wohin: Fotokarton orange, Tonkarton blau
+      alle.slice(1).forEach((w, i) => herein(s, inBox(wand(w), w), w, 2.9 + .3 * i, .07));
+      marke(s, M(0, 0, 3), 'Boden: Tonkarton', 'name', 2.6); marke(s, M(0, -80, 122), 'Wände: Fotokarton', 'name', 5.6); marke(s, M(-100, -73, 100), 'Pfosten: Tonkarton', 'name', 9.2); return s; },
     () => { const s = neu(7, { ...BOXSICHT, el: 46 }); kiste(s); [[M(-100, -77, 142), M(100, -77, 142), '200 mm'], [M(-105, 72.5, 142), M(-105, -72.5, 142), '145 mm'], [M(-20, -80.5, 0), M(-20, -80.5, 139), '139 mm']].forEach(([p, q, t], i) => { const m = stab(p, q, 2.4, F.rot); s.g.add(m); s.u.push(x => strecke(m, r(x, .4 + 1.6 * i, 1.7 + 1.6 * i))); marke(s, p.clone().add(q).multiplyScalar(.5), t, '', 1.2 + 1.6 * i); }); return s; },
     () => { const s = neu(12, TISCH(285, 62, V(5, 0, 0))), k = K3(), [L, S, H] = k.W; matte(s, 500, 340); let n = 0;
       [[-120, L, ['vorne', 'hinten']], [120, S, ['links', 'rechts']]].forEach(([x, b, N]) => { const re = platte([[-105, 0], [105, 0], [105, 297], [-105, 297]], [eck(-105 + .01, 297 - 2 * H, -105 + b, 297 - .01)], [[.8, F.karton]]); tisch(re, 297, x); s.g.add(re); const re0 = n;
@@ -117,28 +116,24 @@
           s.u.push(q => { const w = r(q, 9.4, 10.4); p.position.set(y0.x + (x < 0 ? -9 : 9) * w, y0.y + 14 * w, y0.z + (i ? 8 : -8) * w); }); marke(s, V(x - 105 + b / 2, 4, 148.5 - z - H / 2), t, 'name'); n++; });
         s.u.push(q => klar(re, 1 - .75 * r(q, 9.4, 10.4))); mass(s, V(x - 105, 3, -160), V(x - 105 + b, 3, -160), b + ' mm'); });
       mass(s, V(-236, 3, -148.5), V(-236, 3, -148.5 + H), H + ' mm'); mass(s, V(-236, 3, -148.5 + H), V(-236, 3, -148.5 + 2 * H), H + ' mm'); return s; },
-    () => { const s = neu(12, TISCH(165, 52, V(0, 10, 0))), k = K3(), [L, , H] = k.W; matte(s); const f = farben(), R = eck(-L / 2, 0, L / 2, H);
-      const ra = tisch(platte(eck(-130, -27, 130, 165), [R], velour(f)), H); s.g.add(ra); const g = new THREE.Group(), v = platte(R, [], velour(f)), c = platte(R, [], [[.8, f.k]]); g.add(v, c); const dreh = new THREE.Group(); tisch(g, H); dreh.add(g); s.g.add(dreh);
-      s.u.push(t => { c.position.z = .8 + 75 * (1 - r(t, .4, 1.9)); }); s.u.push(schnitt(s.g, R.map(([a, b]) => V(a, 2.2, H / 2 - b)), true, 2.4, 6.4)); s.u.push(raus(ra, 6.6, 0, 0, 30));
-      s.u.push(t => { const w = r(t, 8.2, 10); dreh.rotation.x = Math.PI * w; dreh.position.y = 85 * Math.sin(Math.PI * w) + 2 * w; }); marke(s, V(0, 6, 0), 'Kartonseite', 'name', 2, 8.1); marke(s, V(0, 8, 0), 'andere Seite: weiches Velour', 'name', 10); marke(s, V(0, 4, 88), 'Velour, glatte Rückseite oben', 'name', 0, 6.5); return s; },
-    () => { const s = neu(8, TISCH(135)), k = K3(), [L, , H] = k.W, [f, u, b, h] = k.FE, W = wandLoch('vorne')[0]; matte(s); s.g.add(tisch(wand('vorne'), H)); const x = tisch(platte(W, [], sandwich(farben())), H); s.g.add(x);
-      s.u.push(schnitt(s.g, W.map(([a, c]) => V(a, 1.9, H / 2 - c)), true, .8, 4.2)); s.u.push(raus(x, 4.4)); const z = H / 2 - u, y = 3.2, q = z + 33; mass(s, V(-L / 2, y, q), V(-L / 2 + f, y, q), f + ' mm'); mass(s, V(-L / 2 + f, y, q), V(-L / 2 + f + b, y, q), b + ' mm'); mass(s, V(-L / 2 + f + b, y, q), V(L / 2, y, q), f + ' mm');
+    () => { const s = neu(8, TISCH(135)), k = K3(), [L, , H] = k.W, [f, u, b, h] = k.FE, W = wandLoch('vorne')[0]; matte(s); s.g.add(tisch(wand('vorne'), H)); const x = tisch(platte(W, [], foto(farben())), H); s.g.add(x);
+      s.u.push(schnitt(s.g, W.map(([a, c]) => V(a, 1.3, H / 2 - c)), true, .8, 4.2)); s.u.push(raus(x, 4.4)); const z = H / 2 - u, y = 3.2, q = z + 33; mass(s, V(-L / 2, y, q), V(-L / 2 + f, y, q), f + ' mm'); mass(s, V(-L / 2 + f, y, q), V(-L / 2 + f + b, y, q), b + ' mm'); mass(s, V(-L / 2 + f + b, y, q), V(L / 2, y, q), f + ' mm');
       mass(s, V(86, y, H / 2), V(86, y, z), u + ' mm'); mass(s, V(86, y, z), V(86, y, z - h), h + ' mm'); marke(s, V(0, 3, -H / 2 + 8), 'oben', 'name'); return s; },
     () => { const s = einbau(8, [], [], { sicht: HINTEN, nie: ['hinten'] }), k = K3(); const w = inBox(wand('hinten', false, true), 'hinten'); w.position.y += .1; s.g.add(w); const u = quader(199, .8, 8, F.weich); u.position.copy(M(0, -78, .4)); s.g.add(u);
       k.LOCH.forEach(([x, z, d], i) => s.u.push(schnitt(s.g, kreis(x, z, d - 1.6).map(([a, b]) => M(a, -83.4, b)), true, .8 + 3 * i, 3.4 + 3 * i, 'stift', 0xffffff, .9))); marke(s, M(60, -86, 98), 'großes Loch', 'name'); marke(s, M(50, -86, 14), 'kleineres Loch', 'name'); marke(s, M(-60, -86, 40), 'Rückwand von hinten außen', 'name'); return s; },
     () => { const s = neu(9, TISCH(158, 60, V(14, 0, 0))), k = K3(), [L, , H] = k.W; matte(s); s.g.add(tisch(wand('hinten'), H)); const y = 3.2;
-      k.LOCH.forEach(([x, z, d, g], i) => { const C = kreis(x, z - .5, g), a = .6 + 3.8 * i, o = tisch(platte(C, [], sandwich(farben())), H); s.g.add(o); s.u.push(schnitt(s.g, C.map(([p, q]) => V(p, 1.9, H / 2 - q)), true, a, a + 2.8)); s.u.push(raus(o, a + 3)); kreis(x, z - .5, d, 36).forEach((p, j, A) => { if (j % 2) return; const q = A[(j + 1) % 36], m = stab(V(p[0], 1.8, H / 2 - p[1]), V(q[0], 1.8, H / 2 - q[1]), .7, 0xffffff); s.g.add(m); s.u.push(t => { m.visible = t < a + 3; }); });
+      k.LOCH.forEach(([x, z, d, g], i) => { const C = kreis(x, z - .5, g), a = .6 + 3.8 * i, o = tisch(platte(C, [], foto(farben())), H); s.g.add(o); s.u.push(schnitt(s.g, C.map(([p, q]) => V(p, 1.3, H / 2 - q)), true, a, a + 2.8)); s.u.push(raus(o, a + 3)); kreis(x, z - .5, d, 36).forEach((p, j, A) => { if (j % 2) return; const q = A[(j + 1) % 36], m = stab(V(p[0], 1.2, H / 2 - p[1]), V(q[0], 1.2, H / 2 - q[1]), .7, 0xffffff); s.g.add(m); s.u.push(t => { m.visible = t < a + 3; }); });
         marke(s, V(x - g / 2 - 26, 3, H / 2 - z), 'Ø ' + g + ' mm', 'name'); mass(s, V(L / 2 + 10 + 24 * i, y, H / 2), V(L / 2 + 10 + 24 * i, y, H / 2 - z + .5), '≈ ' + Math.round(z) + ' mm'); });
-      mass(s, V(60, y, -H / 2 - 10), V(L / 2, y, -H / 2 - 10), '≈ 40 mm'); mass(s, V(50, y, H / 2 + 10), V(L / 2, y, H / 2 + 10), '≈ 50 mm'); marke(s, V(-60, 3, 0), 'Kartonseite oben', 'name'); return s; },
+      mass(s, V(60, y, -H / 2 - 10), V(L / 2, y, -H / 2 - 10), '≈ 40 mm'); mass(s, V(50, y, H / 2 + 10), V(L / 2, y, H / 2 + 10), '≈ 50 mm'); marke(s, V(-60, 3, 0), 'beschriftete Seite oben', 'name'); return s; },
     () => bodenSchritt(1), () => bodenSchritt(2), () => bodenSchritt(3),
     () => { const s = neu(11, TISCH(158, 48, V(5, 0, 0))), [b, h] = K3().STREIF; matte(s, 380, 240);
-      for (let i = 0; i < 4; i++) { const x = -90 + i * 30, a = .4 + 1.3 * i, g = new THREE.Group(), l = new THREE.Group(), q = new THREE.Group(); const T2 = platte(eck(-b / 2, 0, 0, h), [], velour(farben())), T3 = platte(eck(0, 0, b / 2, h), [], velour(farben())); tisch(T2, h); tisch(T3, h); l.add(T2); q.add(T3); g.add(l, q); g.position.x = x; s.g.add(g);
-        s.u.push(schnitt(s.g, eck(x - b / 2, 0, x + b / 2, h).map(([p, v]) => V(p, 1.4, h / 2 - v)), true, a, a + 1.2)); if (i === 3) { s.u.push(t => { const w = r(t, 6, 7.2), z = r(t, 7.4, 9.2); g.position.set(x + 85 * w, 22 * w, 0); q.rotation.z = Math.PI / 2 * z; }); } }
-      mass(s, V(-99, 3, -h / 2 - 9), V(-81, 3, -h / 2 - 9), b + ' mm'); mass(s, V(-110, 3, -h / 2), V(-110, 3, h / 2), h + ' mm'); marke(s, V(85, 48, 0), 'in der Mitte falten', 'name', 7.3); marke(s, V(85, 10, 40), 'weiche Seite nach außen', 'name', 9.2); return s; },
+      for (let i = 0; i < 4; i++) { const x = -90 + i * 30, a = .4 + 1.3 * i, g = new THREE.Group(), l = new THREE.Group(), q = new THREE.Group(); const T2 = platte(eck(-b / 2, 0, 0, h), [], ton(farben())), T3 = platte(eck(0, 0, b / 2, h), [], ton(farben())); tisch(T2, h); tisch(T3, h); l.add(T2); q.add(T3); g.add(l, q); const ri = stab(V(0, 1.1, -h / 2), V(0, 1.1, h / 2), .7, 0xffffff); g.add(ri); s.u.push(t => strecke(ri, r(t, a + 1, a + 1.7))); g.position.x = x; s.g.add(g);
+        s.u.push(schnitt(s.g, eck(x - b / 2, 0, x + b / 2, h).map(([p, v]) => V(p, 1.4, h / 2 - v)), true, a, a + 1.2)); if (i === 3) { s.u.push(t => { const w = r(t, 6, 7.2), z = r(t, 7.4, 9.2); g.position.set(x + 85 * w, 22 * w, 0); q.rotation.z = -Math.PI / 2 * z; }); } }
+      mass(s, V(-99, 3, -h / 2 - 9), V(-81, 3, -h / 2 - 9), b + ' mm'); mass(s, V(-110, 3, -h / 2), V(-110, 3, h / 2), h + ' mm'); marke(s, V(85, 48, 0), 'in der Mitte falten', 'name', 7.3); marke(s, V(85, 10, 40), 'von der Rille weg falten', 'name', 9.2); return s; },
     () => { const s = neu(8, TISCH(185, 34, V(0, 55, 0))), H = K3().W[2]; const z = quader(330, 1, 240, 0xe9e6dc, { roughness: 1 }); z.position.y = -.8; s.g.add(z); for (let i = 0; i < 9; i++) { const l = quader(60, .2, 2, 0xb9b5a8); l.position.set(-130 + (i % 2) * 260 * .98, 0, -105 + i * 26); s.g.add(l); } s.g.add(tisch(wand('vorne'), H));
       const d = new THREE.Group(), k = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 80, 28), stoff(F.gold, { metalness: .3, roughness: .4 })), h = new THREE.Mesh(new THREE.CylinderGeometry(9, 12, 14, 20), stoff(F.rot)), n = new THREE.Mesh(new THREE.ConeGeometry(30, 118, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fb6cf, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false })); k.position.y = 40; h.position.y = 87; const kn = new THREE.Group(); kn.add(k, h); kn.rotation.x = -.5; kn.position.set(0, 80, 60); n.position.set(0, 60, 0); d.add(kn, n); s.g.add(d);
-      const pkt = []; for (let i = 0; i < 90; i++) { const x = -96 + (i * 37 % 193), zz = -64 + (i * 53 % 129), b = zz < -20 ? 0 : zz < 22 ? 1 : 2; if (Math.abs(x) < 16 && zz > -10 && zz < 26) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .3, 8), stoff(0xffffff)); m.position.set(x, 1.6, zz); s.g.add(m); pkt.push([m, .5 + b * 2 + ((b % 2 ? 96 - x : x + 96) / 192) * 1.9]); }
-      s.u.push(t => { pkt.forEach(([m, a]) => { m.visible = t > a; }); const b = Math.min(2, Math.floor((t - .5) / 2)), w = lin(t, .5 + Math.max(0, b) * 2, 2.4 + Math.max(0, b) * 2), x = b % 2 ? 96 - 192 * w : -96 + 192 * w; d.position.set(x, 0, [-42, 0, 42][Math.max(0, b)]); n.visible = t > .4 && t < 6.5; }); marke(s, V(-60, 4, 88), 'Kartonseite nach oben', 'name'); mass(s, V(150, 2, 0), V(150, 118, 0), 'etwa 20 cm', V(5, 0, 0)); return s; },
+      const pkt = []; for (let i = 0; i < 90; i++) { const x = -96 + (i * 37 % 193), zz = -64 + (i * 53 % 129), b = zz < -20 ? 0 : zz < 22 ? 1 : 2; if (Math.abs(x) < 16 && zz > -10 && zz < 26) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .3, 8), stoff(0xffffff)); m.position.set(x, 1, zz); s.g.add(m); pkt.push([m, .5 + b * 2 + ((b % 2 ? 96 - x : x + 96) / 192) * 1.9]); }
+      s.u.push(t => { pkt.forEach(([m, a]) => { m.visible = t > a; }); const b = Math.min(2, Math.floor((t - .5) / 2)), w = lin(t, .5 + Math.max(0, b) * 2, 2.4 + Math.max(0, b) * 2), x = b % 2 ? 96 - 192 * w : -96 + 192 * w; d.position.set(x, 0, [-42, 0, 42][Math.max(0, b)]); n.visible = t > .4 && t < 6.5; }); marke(s, V(-60, 4, 88), 'beschriftete Seite nach oben', 'name'); mass(s, V(150, 2, 0), V(150, 118, 0), 'etwa 20 cm', V(5, 0, 0)); return s; },
     () => einbau(6, [], [['boden', .3]]),
     () => einbau(6, ['boden'], [['hinten', .3]]),
     () => einbau(6, ['boden', 'hinten'], [['vorne', .3]], { sicht: { ...BOXSICHT, az: -58, el: 42 } }),
@@ -147,25 +142,25 @@
     () => { const s = einbau(10, [...alle, ...PF], [], { sicht: HINTEN, nie: ['hinten'] }), w = werkzeug('stift', M(.35, -1, .35)); s.g.add(w); const R = K3().KLEIN.map(([x, z], i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(4.2, .8, 10, 32), stoff(F.rot)); m.position.copy(M(x, -85.8, z)); s.g.add(m); s.u.push(t => { m.visible = t > 1 + 1.15 * i; }); return M(x, -85.5, z); });
       s.u.push(t => { const i = Math.min(6, Math.max(0, Math.floor((t - .5) / 1.15))), q = t - .5 - 1.15 * i; w.visible = t > .4 && t < 8.7; const e = Math.max(-1, 1 - 3.2 * weich(q / .5)) * (q < .65 ? 1 : 1) + r(q, .65, 1.05) * 2; w.position.copy(R[i]).add(M(0, -14 * Math.max(-.35, e), 0)); }); marke(s, M(40, -86, 118), '7 kleine Löcher von außen', 'name'); return s; },
     () => { const s = einbau(11, [...alle, ...PF], [], { sw: true, sicht: { ...BOXSICHT, el: 48 } }), v = new THREE.Group(), k = quader(146.9, 40, 90.7, 0xe6e6e1); k.position.y = 20; v.add(k); s.g.add(v); s.u.push(t => { v.position.y = .3 + 190 * (1 - r(t, 5, 7.6)); klar(v, r(t, 4.6, 5)); });
-      marke(s, M(0, 0, 3), 'Feld fürs SpectroVis: blank', 'name', .3, 4.6); marke(s, M(92, 20, 3), '3 Felder blank', 'name', .3, 4.6); marke(s, M(33, 60, 3), 'Schlitz für P12', 'name', .3, 4.6); marke(s, M(60, -80, 96), '2 Löcher frei', 'name', .3, 4.6); marke(s, M(0, 0, 44), 'SpectroVis passt ohne Kraft', 'name', 7.7); return s; },
+      marke(s, M(0, 0, 3), 'Feld fürs SpectroVis: blank', 'name', .3, 4.6); marke(s, M(92, 20, 3), '3 Felder blank', 'name', .3, 4.6); marke(s, M(60, -80, 96), '2 Löcher frei', 'name', .3, 4.6); marke(s, M(0, 0, 44), 'SpectroVis passt ohne Kraft', 'name', 7.7); return s; },
   ];
   let zusatz; const SZENEN = id => id === 'k3' ? AUS : (zusatz = zusatz || window.B3SZENEN({ V, r, lin, klar, stoff, quader, neu, matte, marke, mass, TISCH, schnitt, werkzeug, kreis, platte, lage, stab, strecke, modell, F }))[id];
   function bodenSchritt(n) {
-    const k = K3(), [B, H] = k.BO, s = neu([9, 13, 10][n - 1], TISCH(160)), f = farben(), y = 2.6, X = (u, v, h = 1.2) => V(u - B / 2, h, v - H / 2), kante = P => P.map(([u, v]) => X(u, v)), aus = P => { const o = platte(bp(P), [], velour(f)); tisch(o, 0); s.g.add(o); return o; }, leg = (P, L) => { const o = boden(P, L); tisch(o, 0); s.g.add(o); return o; };
+    const k = K3(), [B, H] = k.BO, s = neu([9, 13, 8][n - 1], n === 3 ? TISCH(172, 60, V(20, 0, 0)) : TISCH(160)), f = farben(), y = 2.6, X = (u, v, h = 1.2) => V(u - B / 2, h, v - H / 2), kante = P => P.map(([u, v]) => X(u, v)), aus = P => { const o = platte(bp(P), [], ton(f)); tisch(o, 0); s.g.add(o); return o; }, leg = (P, L) => { const o = boden(P, L); tisch(o, 0); s.g.add(o); return o; };
     matte(s); marke(s, V(0, 3, -H / 2 - 16), 'hinten', 'name'); marke(s, V(0, 3, H / 2 + (n === 1 ? 34 : 16)), 'vorne', 'name');
     const m = (u1, v1, u2, v2, t) => mass(s, X(u1, v1, y), X(u2, v2, y), t + ' mm');
     if (n === 1) {
       leg(k.AUSSEN, []); const R = eck(0, 0, B, H), ra = leg([[-20, -16], [B + 20, -16], [B + 20, H + 16], [-20, H + 16]], [R]), e = k.ECK; s.u.push(schnitt(s.g, kante(R), true, .4, 4)); s.u.push(raus(ra, 4.1, 0, 0, 28));
       [[0, 0], [B - e, 0], [B - e, H - e], [0, H - e]].forEach(([u, v], i) => { const o = aus(eck(u, v, u + e, v + e)), a = 4.6 + .9 * i, iu = u ? u : e, iv = v ? v : e; s.u.push(schnitt(s.g, kante([[iu, v ? H : 0], [iu, iv], [u ? B : 0, iv]]), false, a, a + .7)); s.u.push(raus(o, a + .75, (u ? 1 : -1) * 14, (v ? 1 : -1) * 14, 24)); });
-      m(0, H + 26, B, H + 26, B); m(-28, 0, -28, H, H); marke(s, X(30, 22, 3), 'Ecken 10 × 10 mm', 'name', 4.6); marke(s, X(B / 2, H / 2, 3), 'Velour, glatte Rückseite oben', 'name');
+      m(0, H + 26, B, H + 26, B); m(-28, 0, -28, H, H); marke(s, X(30, 22, 3), 'Ecken 10 × 10 mm', 'name', 4.6); marke(s, X(B / 2, H / 2, 3), 'Tonkarton, Unterseite oben', 'name');
     } else if (n === 2) {
-      const [a, b, c, d] = k.SV, R = eck(a, b, c, d), INNEN = k.INNEN.filter(([u, v]) => !(v > 127 && (u === k.P12[0] || u === k.P12[2]))); leg(k.AUSSEN, [INNEN]); const mi = aus(R); s.u.push(schnitt(s.g, kante(R), true, .5, 4)); s.u.push(raus(mi, 4.2, 0, 0, 60));
+      const [a, b, c, d] = k.SV, R = eck(a, b, c, d), INNEN = k.INNEN; leg(k.AUSSEN, [INNEN]); const mi = aus(R); s.u.push(schnitt(s.g, kante(R), true, .5, 4)); s.u.push(raus(mi, 4.2, 0, 0, 60));
       k.KERB.forEach(([u1, v1, u2, v2], i) => { const o = aus(eck(u1, v1, u2, v2)), t = 5.4 + 1.05 * i, P = v2 <= b ? [[u1, v2], [u1, v1], [u2, v1], [u2, v2]] : v1 >= d ? [[u1, v1], [u1, v2], [u2, v2], [u2, v1]] : u2 <= a ? [[u2, v1], [u1, v1], [u1, v2], [u2, v2]] : [[u1, v1], [u2, v1], [u2, v2], [u1, v2]]; s.u.push(schnitt(s.g, kante(P), false, t, t + .8)); s.u.push(raus(o, t + .85, 0, 0, 26)); });
       m(a, 66, c, 66, c - a); m(125, b, 125, d, d - b); m(0, 66, a, 66, a); m(c, 66, B, 66, B - c); m(84, 0, 84, b, b); m(84, d, 84, H, H - d); m(0, 14, k.KERB[0][0], 14, k.KERB[0][0]); m(0, H - 14, k.KERB[2][0], H - 14, k.KERB[2][0]); m(k.KERB[1][2], 14, B, 14, B - k.KERB[1][2]); m(k.KERB[3][2], H - 14, B, H - 14, B - k.KERB[3][2]); marke(s, X(80, 100, 3), 'Kerben: 8 breit, 7 tief', 'name', 5.4);
     } else {
-      leg(k.AUSSEN, [k.INNEN, ...k.FELD.map(q => eck(...q))]); const [a, b, c, d] = k.P12, o = aus(eck(a, b, c, d)); s.u.push(schnitt(s.g, kante([[a, b], [a, d], [c, d], [c, b]]), false, .6, 2.2)); s.u.push(raus(o, 2.3));
-      k.FELD.forEach((q, i) => { const e = aus(eck(...q)), t = 2.9 + 1.9 * i; s.u.push(schnitt(s.g, kante(eck(...q)), true, t, t + 1.6)); s.u.push(raus(e, t + 1.65)); }); let v = 0; const x = B + 12, W = [0, ...k.FELD.flatMap(q => [q[1], q[3]]), H]; for (let i = 1; i < W.length; i++) m(x + (i % 2 ? 0 : 0), W[i - 1], x, W[i], W[i] - W[i - 1]);
-      m(c, H - 9, B, H - 9, B - c); m(a, H - 9, c, H - 9, c - a); m(a - 9, b, a - 9, d, d - b); m(k.FELD[0][0], 22, k.FELD[0][2], 22, 22); marke(s, X(B / 2, H / 2, 3), 'Feld fürs SpectroVis', 'name'); marke(s, X(a - 45, d - 6, 3), 'Schlitz für Halter P12', 'name');
+      leg(k.AUSSEN, [k.INNEN, ...k.FELD.map(q => eck(...q))]);
+      k.FELD.forEach((q, i) => { const e = aus(eck(...q)), t = .6 + 1.9 * i; s.u.push(schnitt(s.g, kante(eck(...q)), true, t, t + 1.6)); s.u.push(raus(e, t + 1.65)); }); let v = 0; const x = B + 26, W = [0, ...k.FELD.flatMap(q => [q[1], q[3]]), H]; for (let i = 1; i < W.length; i += 2) m(x + (i % 2 ? 0 : 0), W[i - 1], x, W[i], W[i] - W[i - 1]);
+      m(k.FELD[0][2], -8, B, -8, B - k.FELD[0][2]); m(k.FELD[0][0], -8, k.FELD[0][2], -8, 22); marke(s, X(B / 2, H / 2, 3), 'Feld fürs SpectroVis', 'name');
     }
     return s;
   }
@@ -247,13 +242,13 @@
   }
 
   // ---------------------------------------------------------------- Seite
-  const FARBE = [['karton', 'Fotokarton'], ['weich', 'Velour, weiche Seite'], ['rueck', 'Velour, glatte Rückseite']];
+  const FARBE = [['karton', 'Fotokarton'], ['weich', 'Tonkarton']];
   const GES = D.karten.reduce((a, k) => a + k.s.length, 0), merke = x => { try { localStorage.setItem('mb-b3-schritt', x); } catch (e) { } };
   async function geh() {
     const [id, x] = location.hash.slice(1).split('-'), k = D.karten.find(q => q.id === id); $('#wahl').hidden = !!k; $('#spieler').hidden = !k; if (!k) { if (szene) { buehne.remove(szene.g); weg(szene.g); szene = null; } lauf++; return wahl(); }   // 24.12.: sonst blieb das alte Modell liegen
     const wechsel = karte !== k; nr = Math.min(k.s.length, Math.max(1, parseInt(x, 10) || 1)) - 1; const st = k.s[nr], letzter = nr === k.s.length - 1, m = ++lauf;
     document.title = `${st.t} · ${k.t}`; const alle = GES, zahl = k.ab + nr, ende = zahl === alle; merke(k.id + '-' + (nr + 1));
-    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (st.p ? `<h2>${st.h ? 'Welches Papier wofür' : 'Dieses Papier nimmst du'}</h2><ul class="b3-was papier">${st.p.map(([b, n, x]) => `<li><img src="${b}?v=${D.v}" alt="" width="800" height="600"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + (st.h ? `<div class="warnung"><b>${esc(st.h[0])}</b>${esc(st.h[1])}</div>` : '') + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
+    $('#inhalt').innerHTML = `${k.te ? `<span class="b-test">${esc(k.te)}</span>` : ''}<small class="b3-zahl">Schritt ${zahl} von ${alle}</small><progress max="${alle}" value="${zahl}" aria-label="Fortschritt"></progress><small class="karte-name">${esc(k.t)}${k.s.length > 1 ? ` (${nr + 1} von ${k.s.length})` : ''}</small><h1>${esc(st.t)}</h1><p>${esc(st.x)}</p>` + (st.p ? `<h2>${st.p.length > 1 ? 'Welches Papier wofür' : 'Dieses Papier nimmst du'}</h2><ul class="b3-was papier">${st.p.map(([b, n, x]) => `<li><img src="${b}?v=${D.v}" alt="" width="800" height="600"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + (st.h ? `<div class="warnung"><b>${esc(st.h[0])}</b>${esc(st.h[1])}</div>` : '') + (nr === 0 && k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : '') + (letzter ? `<div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}${k.w ? `<br>Danach warten: ${esc(k.w)}.` : ''}</div>` : '')
       + (st.m.length ? `<h2>Das ist gemeint</h2><ul class="b3-was">${st.m.map(([b, n, x]) => `<li><img src="heute/${b}.webp?v=${D.hv}" alt="" width="800" height="600" loading="lazy"><span><b>${esc(n)}</b>${esc(x)}</span></li>`).join('')}</ul>` : '') + `<p class="detail"><a href="index.html#bau-${k.id}">Alle Teile und Tabellen zu diesem Abschnitt</a></p>`
       + (k.m ? `<ul class="b3-farben">${FARBE.map(([f, n]) => `<li><i style="background:#${F[f].toString(16).padStart(6, '0')}"></i>${n}</li>`).join('')}</ul><p class="detail" style="margin-top:8px">Die Farben sind nur zum Unterscheiden. In echt ist alles schwarz.</p>` : k.teil ? '<p class="detail">Hier siehst du das wichtigste Teil dieser Karte zum Drehen.</p>' : '');
     $('#vor').disabled = zahl === 1; $('#weiter').textContent = ende ? 'Box ist fertig' : 'Weiter →'; $('#punkte').innerHTML = k.s.map((s, i) => `<a href="#${k.id}-${i + 1}" title="${esc(s.t)}" aria-label="Schritt ${k.ab + i}: ${esc(s.t)}"${i === nr ? ' aria-current="step"' : ''}>${k.ab + i}</a>`).join('');
