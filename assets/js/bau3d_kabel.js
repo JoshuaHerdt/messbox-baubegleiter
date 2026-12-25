@@ -49,7 +49,8 @@ window.B3SZENEN = H => {
     const g = new THREE.Group(), h = gehaeuse(n), hx = x + seite * lang; if (seite < 0) { h.rotation.z = Math.PI; h.position.y = 6.8; } h.position.x = hx; g.add(h); const y = seite > 0 ? 2.9 : 3.9;
     for (let i = 0; i < n; i++) { const z = mitte(i, n), e = V(x, 1.3, z * W); rohr(g, [V(hx + seite, y, z * 2.5), V(hx - seite * 3, y, z * 2.5), V(hx - seite * lang * .5, 1.9, z * (W + 2.5) / 2), V(x + seite * 5, 1.3, z * W), e], 1.6, farbe); g.add(zyl(e, V(x - seite * 5, 1.3, z * W), .8, ZINN, STAHL)); } return g;
   }
-  const schild = (s, x, z, b, t, a, y = 0) => { const f = grp(box(x - 5, y - .1, z - b / 2, x + 5, y + 3.4, z + b / 2, 0xfffdf0)); if (a === undefined) s.g.add(f); else da(s, f, a); marke(s, V(x, y + 4, z), t, '', a === undefined ? 0 : a + .2); };
+  const SCHILDW = Math.PI / 2;      // Schrift auf dem Klebeband läuft quer zum Kabel
+  const schild = (s, x, z, b, t, a, y = 0) => { const f = grp(box(x - 5, y - .1, z - b / 2, x + 5, y + 3.4, z + b / 2, 0xfffdf0)); const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * 10 / b); const c = cv.getContext('2d'); c.fillStyle = '#fffdf0'; c.fillRect(0, 0, 256, cv.height); c.fillStyle = '#14181c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.min(cv.height * .7, 420 / t.length)}px sans-serif`; c.fillText(t, 128, cv.height / 2); const m = new THREE.Mesh(new THREE.PlaneGeometry(b, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), toneMapped: false })); m.position.set(x, y + 3.45, z); m.rotation.set(-Math.PI / 2, 0, SCHILDW); f.add(m); if (a === undefined) s.g.add(f); else da(s, f, a); marke(s, V(x, y + 4, z), t, '', a === undefined ? 0 : a + .2); s.L[s.L.length - 1].weit = true; };
   const PUNKTE = (s, t) => { for (const [text, a, b, p] of t) marke(s, p, text, '', a, b); };
 
   /** Litzen auf Länge schneiden und an den Enden abisolieren */
@@ -178,10 +179,10 @@ window.B3SZENEN = H => {
 
   // ------------------------------------------------------------ Reed-Kontakt
   function reedSzene() {
-    const s = neu(9.6, { az: -90, el: 52, c: V(-17, 2, 3), r: 28, b: 38 }); matte(s, 200, 140); reedTeil(s, 1.1); mass(s, V(5, 3, 6.5), V(5, 3, 10), '3 mm', V(1, 0, 0));
+    const s = neu(10.6, { az: -90, el: 52, c: V(-17, 2, 3), r: 28, b: 38 }); matte(s, 200, 140); reedTeil(s, 1.1); mass(s, V(5, 3, 6.5), V(5, 3, 10), '3 mm', V(1, 0, 0));
     for (const i of [-1, 1]) { const zg = grp(box(-2, 1.5, i * 8.4 - 1, 2, 9, i * 8.4 + 1, 0x9aa3ad, STAHL), box(-1.6, 9, i * 8.4 - 1.6, 1.6, 34, i * 8.4 + 1.6, F.rot)); s.g.add(zg); s.u.push(t => { zg.visible = t > .3 && t < 3.6; zg.position.y = 25 * (1 - r(t, .3, .9)) + 30 * r(t, 3, 3.5); }); }
-    [[BRAUN, -1, 'Braun'], [WEISS, 1, 'Weiß']].forEach(([f, i, n]) => { rohr(s.g, [V(-70, 1.2, i * 3), V(-45, 1.2, i * 4), V(-26, 2.4, i * 10), V(-11, 3, i * 10)], 1.4, f, {}, 3.4, 4.6, s); N(s, V(-38, 3, i * 12), n, 4.2); schrumpf(s, V(-16, 3, i * 10), V(-3, 3, i * 10), V(-13, 0, 0), 7.4 + .5 * (i + 1), 2.2); });
-    loeten(s, [[V(-11.5, 3, -10), 5], [V(-11.5, 3, 10), 6.1]], 1.7, V(.2, 1, -.8)); PUNKTE(s, [['1. Bein festhalten und biegen', .2, 3.3, V(-14, 2, 25)], ['2. Adern anlöten', 3.32, 7, V(-14, 2, 25)], ['3. Schrumpfschlauch darüber', 7.02, 1e9, V(-14, 2, 25)]]); N(s, V(11, 5, 0), 'Glas'); return s;
+    [[BRAUN, -1, 'Braun'], [WEISS, 1, 'Weiß']].forEach(([f, i, n]) => { rohr(s.g, [V(-70, 1.2, i * 3), V(-45, 1.2, i * 4), V(-26, 2.4, i * 10), V(-11, 3, i * 10)], 1.4, f, {}, 3.4, 4.6, s); N(s, V(-38, 3, i * 12), n, 4.2); const h = zyl(V(-16, 3, i * 10), V(-3, 3, i * 10), 2.2, SCHL), m0 = h.position.clone(), a = 8 + .5 * (i + 1); s.g.add(h); s.u.push(t => { const w = r(t, a, a + .7), k = 1.7 - .7 * r(t, a + .8, a + 1.2); h.position.set(m0.x - 17 * (1 - w), m0.y - .4 * (1 - w), m0.z - i * .6 * (1 - w)); h.scale.set(k, 1, k); klar(h, r(t, 4.7, 5)); }); });
+    loeten(s, [[V(-11.5, 3, -10), 5.7], [V(-11.5, 3, 10), 6.8]], 1.7, V(.2, 1, -.8)); PUNKTE(s, [['1. Bein festhalten und biegen', .2, 3.3, V(-14, 2, 25)], ['2. Schrumpfschlauch zuerst auf die Adern schieben', 3.32, 5.5, V(-14, 2, 25)], ['3. Adern anlöten', 5.52, 8, V(-14, 2, 25)], ['4. Schlauch über die Lötstelle, warm machen', 8.02, 1e9, V(-14, 2, 25)]]); N(s, V(11, 5, 0), 'Glas'); return s;
   }
   function reedTeil(s, a, z0 = 0) {                                               // Glas längs z, Beine klappen nach −x
     const g = new THREE.Group(), y = 3; g.position.set(0, y, z0); const gl = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 11.4, 8, 20), stoff(0x9fd9b4, { transparent: true, opacity: .5, roughness: .1 })); gl.userData.o = .5; gl.rotation.x = Math.PI / 2; g.add(gl, box(-.5, .02, -6, .5, .18, 1.2, 0xb9c0c8, STAHL), box(-.5, -.2, -1.2, .5, -.04, 6, 0xb9c0c8, STAHL));
@@ -244,9 +245,11 @@ window.B3SZENEN = H => {
     W8.forEach((_, i) => { const z = mitte(i, 6) * 2.5, z1 = mitte(i, 6) * 6.4, a = .5 + 1.1 * i, w = t => r(t, a, a + .9), p = t => V(-14 + 28 * w(t), 1.4 + 1.5 * w(t), z1 + (z - z1) * r(t, a, a + .5)); lebend(s, t => { const e = p(t); return [V(-90, 1.4, z1), V(-45, 1.4, z1), V(-30 + 14 * w(t), 1.4, z1 + (e.z - z1) * .5), V(e.x - 5, e.y, e.z), e]; }, 1.6, EGAL); const k = grp(box(-.5, -.8, -.8, 6, .8, .8, 0xc9a13a, STAHL), box(3, .8, -.3, 4.6, 1.5, .3, 0xc9a13a, STAHL)); s.g.add(k); s.u.push(t => k.position.copy(p(t))); });
     N(s, V(18, 9, -13), 'leeres 6-poliges Gehäuse'); PF(s, V(-8, 2, 26), 'einschieben, bis es klickt'); return s;
   }
+  /** Im Modell „microsd“ liegt die Speicherkarte neben dem Modul (z > 1). Sie wird hier weggelassen und einzeln eingeschoben */
+  function ohneKarte(o) { o.updateMatrixWorld(true); const v = V(0, 0, 0); o.traverse(q => { if (!q.isMesh) return; const g = q.geometry, p = g.attributes.position, ix = g.index ? [...g.index.array] : [...Array(p.count).keys()], K = []; for (let i = 0; i < ix.length; i += 3) if (v.fromBufferAttribute(p, ix[i]).applyMatrix4(q.matrixWorld).z <= 1) K.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(K); }); return o; }
   async function sdModul() {
-    const s = neu(8, { az: -90, el: 56, c: V(-24, 2, 3), r: 36, b: 54 }); matte(s, 220, 150); const m = await teil('microsd'); s.g.add(m); W8.forEach(([f, b, n], i) => { const z = -17.65 + 2.54 * i, zl = -11.3 + mitte(i, 6) * 9, a = .5 + 1.1 * i, g = grp(box(-14, -1.25, -1.2, 0, 1.25, 1.2, 0x202226)); rohr(g, [V(-13, 0, 0), V(-19, 0, 0), V(-30, -.6, (zl - z) * .8), V(-40, -1.4, zl - z), V(-100, -1.4, zl - z)], 1.6, f); g.position.set(-17.6, 2.8, z); gleit(s, g, V(-22, 0, 0), a, a + .9); N(s, V(-62, 4, zl), `${n}: ${b}`, a); });
-    N(s, V(12, 5, -29), 'Speicherkarten-Modul'); PF(s, V(-24, 2, 31), 'nach dem Aufdruck gehen'); return s;
+    const s = neu(8, { az: -90, el: 56, c: V(-24, 2, 3), r: 36, b: 54 }); matte(s, 220, 150); const m = await teil('microsd'); ohneKarte(m); s.g.add(m); W8.forEach(([f, b, n], i) => { const z = -17.65 + 2.54 * i, zl = -11.3 + mitte(i, 6) * 9, a = .5 + 1.1 * i, g = grp(box(-14, -1.25, -1.2, 0, 1.25, 1.2, 0x202226)); rohr(g, [V(-13, 0, 0), V(-19, 0, 0), V(-30, -.6, (zl - z) * .8), V(-40, -1.4, zl - z), V(-100, -1.4, zl - z)], 1.6, f); g.position.set(-17.6, 2.8, z); gleit(s, g, V(-22, 0, 0), a, a + .9); N(s, V(-62, 4, zl), `${n}: ${b}`, a); });
+    N(s, V(12, 5, -29), 'Speicherkarten-Modul'); PF(s, V(-24, 2, 31), 'nach dem Aufdruck gehen', .2, 7.4); s.T = 10; { const k = grp(box(-7, -.5, -5.5, 7, .5, 5.5, 0x14181c), box(-1, .5, -3.6, 6, .56, 3.6, 0xf4f6f8)); s.g.add(k); s.u.push(t => k.position.set(23 + 26 * (1 - r(t, 7.8, 9.2)), 2.6, -11.3)); PF(s, V(16, 4, 6), 'microSD-Karte einschieben', 7.6); } return s;
   }
   async function pumpeLoeten() {
     const s = neu(9.6, { az: -118, el: 34, c: V(-36, 13, 2), r: 34, b: 46 }); matte(s, 260, 160); const p = await teil('pumpe'); p.rotation.y = Math.PI / 2; s.g.add(p); const A = V(-33, 20.95, -6.5), B = V(-33, 5.95, 6.5); s.g.add(kugel(V(-31.4, 23, -8), 2.6, ROT));
@@ -335,8 +338,11 @@ window.B3SZENEN = H => {
       const q = V(34, 0, 27); PUNKTE(s, [['1. Enden festkleben, dann Netzteil in die Steckdose', .2, 2.3, q], ['2. Rot an Rot, Schwarz an Schwarz: 12 Volt ohne Minus', 2.32, 6.4, q], ['3. Netzteil aus der Steckdose ziehen', 6.42, 1e9, q]]); return s; },
   ];
 
+  /** Bausteine für die eigenen Szenen in bau3d_neu.js */
+  const hilfen = { N, PF, zyl, kugel, box, kurve, rohr, lebend, gleit, da, grp, loeten, schrumpf, zange, gehaeuse, fertig, schild, PUNKTE, stecker, strang, sensorTeil, tasterTeil, mutter, lampe, haus, teil, spitze, tippt, buehne2, reedFertig, mantelstueck, ohneKarte, mitte,
+    f: { ROT, SCHWARZ, GELB, GRUEN, BLAU, BRAUN, WEISS, ORANGE, GRAU, ROSA, ZINN, CREME, STAHL, EGAL, SCHL, MR, SW, GN, RT } };
   return {
-    w1b: W1B,
+    hilfen, w1b: W1B,
     l8: [ganzW3, () => mantelSchneiden(F6, 65, '6-adriges graues Kabel'), () => mantelAb(F6, { l: 130, text: '35 cm', kurz: [4, 5], kx: 92, ktext: 'Braun und Weiß: 33 cm', namen: ['Rosa', 'Grau', 'Gelb', 'Grün', 'Braun', 'Weiß'] }), fuer(1, leisteBeschriften), () => sensorLoeten(S3, ['Rosa', 'Grau', 'Grün', 'Gelb']), fuer(1, () => sensorBruecken(S3)), reedSzene],
     l9: [ganzW2, () => schneiden(W2.map(a => a[0]), 85, 'Rot, Schwarz, Gelb, Blau'), () => pinEins(4, 'J2', 'LED-MODUL'), () => eineAder(ROT), () => stecker(W2, 4, '', 'zur Platine (J2)'), () => stecker(W2, 4, '', 'zum LED-Modul', -1), w2Pruefen],
     l10: [ganzW67, () => schneiden([GELB, ORANGE, SCHWARZ, SCHWARZ, GRUEN, ROT, SCHWARZ, SCHWARZ], 30, '8 Litzen aus den Steckkabeln'), tasterSchrauben, tasterEinsetzen, () => stecker([[GELB, 'Gelb', 'WECHSEL', 1], [ORANGE, 'Orange', 'STOPP', 2], [SCHWARZ, 'Schwarz', '', 3], [SCHWARZ, 'Schwarz', '', 3]], 3, 'W6', 'für J11 auf der Platine'), lampeLoeten, lampeEinsetzen, () => stecker([[GRUEN, 'Grün', '', 1], [ROT, 'Rot', '', 2], [SCHWARZ, 'Schwarz', '', 3], [SCHWARZ, 'Schwarz', '', 3]], 3, 'W7', 'für J12 auf der Platine')],

@@ -145,6 +145,7 @@
       marke(s, M(0, 0, 3), 'Feld fürs SpectroVis: blank', 'name', .3, 4.6); marke(s, M(92, 20, 3), '3 Felder blank', 'name', .3, 4.6); marke(s, M(60, -80, 96), '2 Löcher frei', 'name', .3, 4.6); marke(s, M(0, 0, 44), 'SpectroVis passt ohne Kraft', 'name', 7.7); return s; },
   ];
   let zusatz; const SZENEN = id => id === 'k3' ? AUS : (zusatz = zusatz || window.B3SZENEN({ V, r, lin, klar, stoff, quader, neu, matte, marke, mass, TISCH, schnitt, werkzeug, kreis, platte, lage, stab, strecke, modell, F }))[id];
+  let eigen; const NEU = () => eigen = eigen || window.B3NEU({ V, r, lin, klar, stoff, quader, neu, matte, marke, mass, TISCH, schnitt, werkzeug, kreis, platte, lage, stab, strecke, modell, F }, SZENEN('hilfen'));
   function bodenSchritt(n) {
     const k = K3(), [B, H] = k.BO, s = neu([9, 13, 8][n - 1], n === 3 ? TISCH(172, 60, V(20, 0, 0)) : TISCH(160)), f = farben(), y = 2.6, X = (u, v, h = 1.2) => V(u - B / 2, h, v - H / 2), kante = P => P.map(([u, v]) => X(u, v)), aus = P => { const o = platte(bp(P), [], ton(f)); tisch(o, 0); s.g.add(o); return o; }, leg = (P, L) => { const o = boden(P, L); tisch(o, 0); s.g.add(o); return o; };
     matte(s); marke(s, V(0, 3, -H / 2 - 16), 'hinten', 'name'); marke(s, V(0, 3, H / 2 + (n === 1 ? 34 : 16)), 'vorne', 'name');
@@ -192,6 +193,7 @@
   async function ausModell(k, n) {
     if (k.s[n].mg) return messgeraet(k.s[n]);
     if (k.s[n].sz !== undefined) return SZENEN('w1b')[k.s[n].sz]();
+    if (k.s[n].e) return NEU()[k.s[n].e]();                                  // eigene Szene aus bau3d_neu.js
     const q = await modell(k.glb), s = neu(5, null), o = q.clone(true), st = k.s[n], G = {}; o.scale.setScalar(1000); s.g.add(o); if (!passt(k, o)) return new Promise(() => { });
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = m.receiveShadow = true; m.userData.f = m.material.color.clone(); m.userData.o = m.material.opacity; } });
     for (const c of [...o.children]) { const na = c.userData.name || c.name; if (k.fb && na in k.fb) G[na] = { c, v: c.position.clone() }; }
@@ -211,6 +213,7 @@
     if (unten) { kasten.makeEmpty(); dran.forEach(d => kasten.expandByObject(d.c)); const m = kasten.getCenter(V(0, 0, 0)); m.y = kasten.max.y; kasten.setFromCenterAndSize(m, V(40, 6, 30)); }      // Messen auf der Unterseite: nah an die Lötstellen
     else if (k.te && st.zus) kasten.max.y -= Math.max(0, kasten.max.y - kasten.min.y - 48);      // Messspitzen dürfen oben hinausragen, die Platine bleibt groß
     if (st.alt && dran.length) { kasten.setFromObject(dran[0].c); kasten.expandByScalar(9); }      // Alternativ-Schritt: nah heran
+    if (st.gross && dran.length) { kasten.makeEmpty(); dran.forEach(d => kasten.expandByObject(d.c)); kasten.expandByScalar(7); }      // gross: nah an das neue Teil, der Rest der Platine bleibt als Umgebung
     const c = kasten.getCenter(V(0, 0, 0)), [az, el] = st.b || k.b; const gr = kasten.getSize(V(0, 0, 0)); s.sicht = { az, el, c, r: gr.length() / 2 * (gr.y > 1.4 * Math.max(gr.x, gr.z) ? 1.16 : 1.05) };   // hohe Teile: etwas weiter weg, sonst fehlt oben ein Stück
     dran.forEach((d, i) => { const a = .4 + (st.zus ? 0 : i * .3); s.u.push(t => { if (d.weg) { const w = 1 - r(t, a + .3, a + 2.2); d.c.position.copy(d.v).multiplyScalar(w); klar(d.c, r(t, a - .2, a + .2)); } const p = d.weg ? r(t, a + 2.1, a + 2.4) * (1 - r(t, a + 2.6, a + 3.1)) : .5 - .5 * Math.cos(t * Math.PI * 2 / 1.6); d.c.traverse(m => { if (m.isMesh && m.material.emissive) { m.material.emissive.copy(m.userData.f); m.material.emissiveIntensity = p * (d.weg ? .5 : .75); } }); }); });
     dran.forEach(d => {
@@ -218,12 +221,12 @@
       if (unten) { const z = V(0, -1e9, 0), v = V(0, 0, 0); d.c.traverse(m => { if (m.isMesh) { const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) if (v.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).y > z.y) z.copy(v); } });      // Ring um die Lötstelle, Name erst am Griff
         const ri = new THREE.Mesh(new THREE.TorusGeometry(1.45, .22, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ri.rotation.x = Math.PI / 2; ri.position.copy(z); s.g.add(ri); marke(s, z.clone().lerp(p, .62), nam(na).replace(/^(\S+) Spitze an /, '$1: ').replace(/ \(.*/, ''), 'name', .2); return; }
       if (k.te && !/Spitze an/.test(na)) { const z = p.clone(); z.y = b.max.y; p.y = b.max.y + s.sicht.r * .3; marke(s, p, nam(na), 'name', an); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); s.u.push(t => { l.visible = t >= an; }); return; }     // Name mit Strich darüber, damit der kleine Stecker frei bleibt
-      if (H.length < 2 || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, nam(na), 'name', an); return; }
-      p.y = b.max.y + s.sicht.r * .22; marke(s, p, nam(na), 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
+      if (H.length < 2 && !st.gross || /^(Schläuche|Kabel)/.test(na)) { p.y = b.max.y + 3; marke(s, p, nam(na), 'name', an); return; }
+      p.y = b.max.y + s.sicht.r * (st.gross ? .62 : .22); marke(s, p, nam(na), 'name', an);                                                  // mehrere Stücke: Linien vom Namen zu jedem Stück
       const L = H.map(h => { const z = h.getCenter(V(0, 0, 0)); z.y = h.max.y; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, z]), new THREE.LineBasicMaterial({ color: 0x22262d })); s.g.add(l); return l; }); s.u.push(t => L.forEach(l => { l.visible = t >= an; }));
     });
     if (st.nah) for (const [na, { c }] of Object.entries(G)) if (st.g.includes('~' + na) && k.s.findIndex(x => x.g.includes('~' + na)) === n) { const b = new THREE.Box3().setFromObject(c), p = b.getCenter(V(0, 0, 0)); p.y = b.max.y + 2; marke(s, p, nam(na), 'name', .2); }
-    if (!dran.length) s.T = 60; return s;
+    if (!dran.length) s.T = 60; if (st.plus) await NEU()[st.plus](s, G, o); return s;                                  // plus: Modell mit eigenen Zusätzen
   }
 
   // ---------------------------------------------------------------- Multimeter VC-23 (25.12.2026, nach Joshis Foto gezeichnet; Anzeige sinngemäß)
