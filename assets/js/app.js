@@ -456,6 +456,7 @@
     return `
       <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab X1 Carbon und A1 mini · Stand ${esc(P.stand05 || P.stand)}</p><h1>Druckdateien</h1>
         <p class="unter">Teil 1: die Platten 1–7 hängen nicht von Maßen ab. Teil 2: Kammerteile – jetzt EINE X1C-Platte mit Klappe und Lichtkopfteilen, der Deckel erst nach der P7-Prüfung. Teil 3: ${P.platten04.length} Platten nach Helenas Maßen vom 04.12.</p></div></header>
+      <div class="warnung"><b>Ihr druckt mit dem P3C?</b>Dann nehmt nur die Dateien von der Karte <a href="#bau-d2">Fehlende Druckteile drucken</a>. Die Dateien auf dieser Seite sind für den X1C und den A1 mini.</div>
       <nav class="sprung"><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-05">Kammerteile <span class="pille gut">${P.kammer05.length}</span></a><a href="#druck-04">Nach Maßen 05.12. <span class="pille gut">${P.platten04.length}</span></a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}${wartet.length ? '<a href="#druck-wartet">Wartet</a>' : ''}</nav>
       ${P.stand_foto ? `<div class="pruefen"><b>Stand laut Fotos vom ${esc(P.stand_foto.datum)}</b>
         <p><b>Gedruckt:</b> ${esc(P.stand_foto.gedruckt)}</p><p><b>Nacharbeit:</b> ${esc(P.stand_foto.nacharbeit)}</p>
