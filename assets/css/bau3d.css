@@ -71,3 +71,7 @@
   .b3-marken span { font-size: 12px; padding: 1px 6px; }
   .b3-werkzeug { bottom: 8px; left: 8px; right: 8px; gap: 6px; } .b3-werkzeug button { padding: 0 11px; font-size: 14px; } .b3-zurueck { left: 8px; top: 8px; }
 }
+/* nur die Bühne, eingebettet in „Für Helena“ */
+.b3-nur .b3-text, .b3-nur .b3-zurueck { display: none; }
+.b3-nur .b3-spieler { display: block; height: 100vh; height: 100dvh; } .b3-nur .b3-buehne { position: absolute; inset: 0; height: auto; }
+@media (max-width: 700px) { .b3-nur .b3-werkzeug { left: 10px; right: auto; bottom: auto; top: 10px; gap: 6px; } .b3-nur #blick { display: none; } .b3-nur .b3-werkzeug button { min-height: 44px; padding: 0 12px; } }

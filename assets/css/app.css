@@ -773,3 +773,36 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .b-tests a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 12px 14px; border: 2px solid #e0a200; border-radius: var(--r); background: var(--flaeche); color: var(--text); text-decoration: none; }
 .b-tests a:hover { border-color: var(--akzent); } .b-tests small { grid-column: 2; color: var(--text-2); font-size: .95rem; }
 .b-tests svg { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; fill: none; stroke: var(--gut); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Für Helena: Maße nehmen (26.12.2026) ---------- */
+[data-ziel="helena"] main { max-width: 1500px; }
+.he { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.he-buehne { position: sticky; top: 24px; height: min(76vh, 760px, 44vw); border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; background: #ece9e1; }
+.he-buehne iframe { display: block; width: 100%; height: 100%; border: 0; }
+.he-text h1 { margin: 4px 0 10px; font-size: 1.7rem; } .he-text > p { margin: 0 0 14px; line-height: 1.55; } .he-text h2 { margin: 26px 0 6px; font-size: 1.1rem; }
+.he-zahl { color: var(--text-2); font-size: .95rem; }
+.he-los .knopf { width: 100%; }
+.he-legen { margin: 0 0 8px; padding-left: 20px; line-height: 1.6; }
+.he-gruppe ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.he-gruppe li a { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: center; min-height: 56px; padding: 8px 0; color: var(--text); text-decoration: none; border-top: 1px solid var(--linie); }
+.he-gruppe li a:hover b { color: var(--akzent); }
+.he-gruppe li b { font-weight: 600; } .he-gruppe li span { grid-column: 2; color: var(--text-2); font-size: .92rem; }
+.he-punkt { grid-row: span 2; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--linie); border-radius: 50%; font-style: normal; font-weight: 600; }
+.he-gruppe .ok .he-punkt { background: var(--gut); border-color: transparent; color: var(--akzent-text); }
+.he-feld { margin: 18px 0; } .he-feld label { display: block; margin-bottom: 6px; font-weight: 600; }
+.he-ein { display: flex; align-items: center; gap: 10px; } .he-ein input { width: 100%; min-width: 0; min-height: 58px; padding: 0 16px; border: 1.5px solid var(--text-2); border-radius: 10px; background: var(--flaeche); color: var(--text); font: 600 1.6rem var(--sans); font-variant-numeric: tabular-nums; }
+.he-ein input:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.he-st { display: block; min-height: 1.5em; margin-top: 6px; line-height: 1.4; font-size: .95rem; } .he-st.gut { color: var(--gut); } .he-st.pruef { color: var(--warn); } .he-st.falsch { color: var(--stopp); }
+.he-foto { width: 100%; margin: 6px 0 16px; } .he-foto[aria-pressed="true"] { border-color: var(--gut); color: var(--gut); }
+.he-nav { display: flex; gap: 10px; margin-top: 22px; } .he-nav .gross { flex: 1; } .he-nav .knopf { min-height: 56px; }
+.he-ende { margin-top: 24px !important; }
+@media (max-width: 1100px) { .he { grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; } }
+@media (max-width: 899px) {
+  .b-weiche a:nth-child(3) { grid-column: 1 / -1; }
+  .he { display: block; } .he-buehne { top: 0; z-index: 5; height: 46vh; height: 46dvh; margin: 0 -16px 18px; border-width: 1px 0; border-radius: 0; }
+  .he-nav { position: sticky; bottom: 0; margin: 22px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg, var(--flaeche)); border-top: 1px solid var(--linie); }
+}
+@media (min-width: 900px) { .b-weiche { grid-template-columns: repeat(3, 1fr); } [data-ziel="helena"] .b-weiche { display: none; } }
+.b-weiche small:empty { display: none; }
+.b-weiche[hidden] { display: none; }
+@media (max-width: 899px) { .he-start .he-buehne { position: relative; } .he-ein input { scroll-margin: 50vh 0 100px; } }

@@ -49,6 +49,8 @@
       Z.notizen = g.notizen; Z.bestueckt = g.bestueckt;
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
       navZahlen(); try { feiern(); } catch (e) { }
+      Object.assign(Z.masse, heWartet);
+      if (ansicht === 'helena') { heStand(); return; }
       if (ansicht === 'heute') { heuteStand(); return; }
       if (ansicht === 'anleitung') { bauStand(); return; }
       const fokus = document.activeElement;
@@ -56,7 +58,7 @@
       const y = window.scrollY; zeige(); window.scrollTo(0, y);
     }
   };
-  let offenRender = false;
+  let offenRender = false, heWartet = {};      // heWartet: Maße, die vor dem Anmelden eingetippt wurden
   let META = {};
   const NAMEN = ['Joshi', 'Max', 'Helena'];
   const FARBE = { Joshi: 'akz', Max: 'gut', Helena: 'warn' };
@@ -652,7 +654,7 @@
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
   let bKarte = null;
-  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a></div>`;
+  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a><a href="#helena" ${an === 'helena' ? 'aria-current="page"' : ''}><b>Für Helena</b><small id="b-z3">Maße nehmen</small></a></div>`;
   function bZahl() {
     const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
     const ok = HT.filter(hOk).length, f = BK.filter(bDa).length, g = BK.filter(k => bLage(k) === 'geht' && !k.m).length;
@@ -788,6 +790,49 @@
   }
   window.__mbMasseText = masseText;
 
+  // ---------------------------------------------------------------- Für Helena: Maße nehmen (26.12.2026)
+  const HE = D.helena, heFelder = q => q.f.map(f => f.k).concat(q.foto ? [q.foto] : []), heGut = k => { const w = Z.masse[k]; return w != null && w !== '' && (w === 'ja' || !isNaN(lies(w))); };
+  const heFertig = q => heFelder(q).every(heGut), hePflicht = HE.s.filter(q => q.g < 3);
+  let heNr = 0;
+  const heOffen = ab => { const n = HE.s.length; for (let i = 0; i < n; i++) { const j = (ab + i) % n; if (!heFertig(HE.s[j]) && HE.s[j].g < 3) return j + 1; } return 0; };
+  const heWerte = q => q.f.filter(f => heGut(f.k)).map(f => `${q.f.length > 1 ? f.n + ' ' : ''}${esc(String(Z.masse[f.k]).replace('.', ','))} mm`).concat(q.foto && heGut(q.foto) ? ['Foto geschickt'] : []).join(', ');
+  const heListe = () => Object.entries(HE.gruppen).map(([g, [t, x]]) => `<section class="he-gruppe"><h2>${esc(t)}</h2>${x ? `<p class="detail">${esc(x)}</p>` : ''}<ol>${HE.s.map((q, i) => q.g == g ? `<li><a href="#helena-${i + 1}" data-hez="${i}"><i class="he-punkt">${i + 1}</i><b>${esc(q.t)}</b><span></span></a></li>` : '').join('')}</ol></section>`).join('');
+  function heText(n) {
+    if (!n) return `<h1>${esc(HE.start.t)}</h1><p>${esc(HE.start.x)}</p><p class="he-los"><a class="knopf gross" id="he-los" href="#helena-1">Los geht’s</a></p><h2>Leg dir das hin</h2><ul class="he-legen">${HE.legen.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="detail">Das SpectroVis ist geliehen. Nicht aufschrauben und nichts daran festkleben.</p>${heListe()}<p class="he-ende"><button type="button" class="knopf zweit" id="he-kopieren">Alle Werte kopieren</button></p>`;
+    const q = HE.s[n - 1];
+    return `<small class="he-zahl">Messung ${n} von ${HE.s.length}</small><h1>${esc(q.t)}</h1><p>${esc(q.x)}</p>
+      ${q.f.map(f => `<div class="he-feld"><label for="he-${f.k}">${esc(f.n)}</label><span class="he-ein"><input id="he-${f.k}" data-he="${f.k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="hs-${f.k}"><b>mm</b></span><span class="he-st" id="hs-${f.k}" aria-live="polite"></span></div>`).join('')}
+      ${q.foto ? `<button type="button" class="knopf zweit he-foto" data-hefoto="${q.foto}" aria-pressed="false"></button>` : ''}
+      <p class="detail">Die Zahlen im Bild sind nur ein Beispiel. Trag ein, was du misst.</p>
+      <div class="he-nav"><a class="knopf zweit" href="#helena${n > 1 ? '-' + (n - 1) : ''}">← Zurück</a><a class="knopf gross" href="#helena${n < HE.s.length ? '-' + (n + 1) : ''}">${n < HE.s.length ? 'Weiter →' : 'Zur Übersicht'}</a></div>`;
+  }
+  V.helena = n => { heNr = n; return `${bWeiche('helena')}<div class="he"><div class="he-buehne"><iframe id="he-rahmen" src="bau3d.html?nur=1#helena-${n + 1}" title="3D-Bild: so wird gemessen"></iframe></div><div class="he-text" id="he-text">${heText(n)}</div></div>
+      <p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`; };
+  function heWechsel(n) { heNr = n; $('#he-text').innerHTML = heText(n); const w = $('#he-rahmen').contentWindow; try { w.location.replace(w.location.href.split('#')[0] + '#helena-' + (n + 1)); } catch (e) { $('#he-rahmen').src = 'bau3d.html?nur=1#helena-' + (n + 1); } heStand(); window.scrollTo(0, 0); }
+  function heStand() {      // Werte und Haken auffrischen, ohne das 3D-Bild neu zu laden
+    if (!$('#he-text')) return;
+    $('.b-weiche').hidden = heNr > 0;
+    $('.he').classList.toggle('he-start', !heNr);
+    const da = hePflicht.filter(heFertig).length, kl = $('#b-z3'); if (kl) kl.textContent = da === hePflicht.length ? 'alles gemessen' : `${da} von ${hePflicht.length} gemessen`;
+    if (!heNr) {
+      $$('[data-hez]').forEach(a => { const q = HE.s[+a.dataset.hez], ok = heFertig(q), p = $('.he-punkt', a); a.classList.toggle('ok', ok); p.textContent = ok ? '✓' : +a.dataset.hez + 1; $('span', a).textContent = heWerte(q) || 'offen'; });
+      const n = heOffen(0), l = $('#he-los'); l.href = '#helena-' + (n || 1); l.textContent = !n ? 'Alles gemessen, danke! Werte ansehen' : da ? 'Weitermessen' : 'Los geht’s'; return;
+    }
+    const q = HE.s[heNr - 1];
+    for (const f of q.f) {
+      const i = $('#he-' + f.k), w = Z.masse[f.k] || ''; if (document.activeElement !== i && i.value !== w) i.value = w;
+      const v = lies(i.value), st = $('#hs-' + f.k), art = v == null ? '' : isNaN(v) ? 'falsch' : v < f.a || v > f.b ? 'pruef' : 'gut';
+      const cm = art === 'pruef' && v * 10 >= f.a && v * 10 <= f.b;
+      st.className = 'he-st ' + art; st.textContent = { '': '', falsch: 'Bitte nur die Zahl, zum Beispiel 12,3', pruef: cm ? 'Sind das Zentimeter? Bitte in Millimetern eintragen.' : 'Das ist ungewöhnlich. Miss bitte noch einmal. Stimmt es wieder, lass den Wert stehen.', gut: 'Eingetragen ✓' }[art];
+    }
+    const b = $('[data-hefoto]'); if (b) { const an = Z.masse[b.dataset.hefoto] === 'ja'; b.setAttribute('aria-pressed', an); b.textContent = an ? '✓ Foto ist bei Joshi' : (q.f.length ? 'Beide Fotos' : 'Foto') + ' an Joshi geschickt'; }
+  }
+  function heSetzen(k, w) { if (w) Z.masse[k] = w; else delete Z.masse[k]; if (!window.MBTEAM || ICH()) team('masse', k, w); else heWartet[k] = w; speichern(); heStand(); }
+  function heKopieren(t) {
+    const txt = ['Maße von Helena (' + new Date().toLocaleDateString('de-DE') + ')'].concat(HE.s.map((q, i) => `${i + 1}. ${q.t}: ${heWerte(q) || 'offen'}`)).join('\n').replace(/&amp;/g, '&');
+    navigator.clipboard.writeText(txt).then(() => { t.textContent = 'Kopiert ✓'; }, () => { t.textContent = 'Kopieren ging nicht'; }).then(() => setTimeout(() => { t.textContent = 'Alle Werte kopieren'; }, 1800));
+  }
+
   // ---------------------------------------------------------------- Router
   let ansicht = '';
   function mehrZeigen(an) { document.body.classList.toggle('alles', an); const k = $('#mehr'); k.setAttribute('aria-expanded', an); k.textContent = an ? 'Weitere Seiten ausblenden' : 'Weitere Seiten'; }
@@ -801,6 +846,7 @@
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
+    else if (/^helena(-\d+)?$/.test(h)) { const n = Math.min(HE.s.length, parseInt(h.slice(7), 10) || 0); ziel = 'helena'; if (ansicht === 'helena' && $('#he-text')) { heWechsel(n); document.title = $('#he-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = V.helena(n); }
     else if (h === 'anleitung') html = V.anleitung();
     else if (h.startsWith('bau-') && BID[h.slice(4)]) { ziel = 'anleitung'; html = V.baukarte(h.slice(4)); }
     else if (h.startsWith('freitag')) { ziel = 'heute'; html = V.heute(); }
@@ -808,11 +854,12 @@
     else if (['heute', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = (ziel === 'heute' || ziel === 'anleitung' ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
-    if (ansicht !== ziel && (ziel === 'heute' || ziel === 'anleitung' || window.innerWidth < 900)) mehrZeigen(false);
+    main.innerHTML = (['heute', 'anleitung', 'helena'].includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    if (ansicht !== ziel && (['heute', 'anleitung', 'helena'].includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
     document.body.dataset.ziel = ziel; ansicht = ziel;
     $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (ziel === 'heute') heuteStand();
+    if (ziel === 'helena') heStand();
     if (ziel === 'anleitung') bauStand();
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
@@ -832,6 +879,7 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.id === 'suche') { teilFilter.q = t.value; teilFilter.hervor = null; teileListe(); }
+    if (t.dataset.he) heSetzen(t.dataset.he, t.value.trim().slice(0, 12));
     if (t.dataset.mass) {
       const m = MASS[t.dataset.mass], k = m.key || m.id;
       if (t.value.trim() === '') delete Z.masse[k]; else Z.masse[k] = t.value.trim();
@@ -853,6 +901,7 @@
   });
   document.addEventListener('change', e => {
     const t = e.target;
+    if (t.dataset.he && t.value.trim() && window.MBTEAM && !ICH()) anmeldung(true);
     if (t.dataset.teil) { if (t.checked) Z.vorhanden[t.dataset.teil] = true; else delete Z.vorhanden[t.dataset.teil]; team('vorhanden', t.dataset.teil, t.checked); speichern(); if (teilFilter.fehlt) teileListe(); }
     if (t.id === 'nur-fehlt') { teilFilter.fehlt = t.checked; teileListe(); }
     if (t.id === 'h-offene') { hNurOffene = t.checked; $('.h-bereiche').classList.toggle('nur-offen', t.checked); }
@@ -878,6 +927,7 @@
     if (t.dataset.ich !== undefined) {
       try { if (t.dataset.ich) localStorage.setItem('mb-bb-ich', t.dataset.ich); else localStorage.setItem('mb-bb-ich', 'gast'); } catch (err) { }
       const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip();
+      if (ansicht === 'helena') { if (ICH()) { const w = heWartet; heWartet = {}; Object.entries(w).forEach(([k, v]) => team('masse', k, v)); } heStand(); return; }
       if (ansicht === 'heute') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(...w); } hWartet = null; return; }
       zeige(); return;
     }
@@ -893,6 +943,8 @@
       if (r.roh != null && !isNaN(r.roh)) { Z.masse[m.key] = zahlDe(r.roh); team('masse', m.key, Z.masse[m.key]); speichern(); const y = window.scrollY; zeige(); window.scrollTo(0, y); }
       return;
     }
+    if (t.dataset.hefoto) { heSetzen(t.dataset.hefoto, Z.masse[t.dataset.hefoto] === 'ja' ? '' : 'ja'); if (window.MBTEAM && !ICH()) anmeldung(true); return; }
+    if (t.id === 'he-kopieren') { heKopieren(t); return; }
     if (t.dataset.bfertig) { bauFertig(t.dataset.bfertig); return; }
     if (t.dataset.balle) { bauAlleDa(t.dataset.balle); return; }
     if (t.id === 'b-drei') { bauDrei(t); return; }
