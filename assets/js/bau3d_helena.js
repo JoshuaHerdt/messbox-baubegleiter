@@ -3,7 +3,7 @@
 window.B3HELENA = (H, K, W) => {
   'use strict';
   const { V, r, stoff, neu, matte, klar, platte, lage, quader, modell } = H, { N, PF, zyl, box, lebend, grp, da } = K, { STAHL } = K.f, { schrift, ring, pfeil, LEISTE, flach } = W;
-  const GELB = 0xffc72e, DUNKEL = 0x26282c, SV = { L: 146.87, T: 90.67, F: 14, H: 40.07 };
+  const GELB = 0xffc72e, DUNKEL = 0x26282c, SV = { L: 147.07, T: 86.27, F: 15, H: 40.07 };
   const zahl = w => w.toFixed(1).replace('.', ',');
   const bild = (b, h, q, malen) => { const cv = document.createElement('canvas'); cv.width = b * q; cv.height = h * q; const c = cv.getContext('2d'); c.scale(q, q); malen(c); const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
   const tafel = (b, h, tx, p, n, oben) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshStandardMaterial({ map: tx, roughness: .6, transparent: true })), u = oben.clone(); lage(m, u.clone().cross(n), u, n, p); return m; };
