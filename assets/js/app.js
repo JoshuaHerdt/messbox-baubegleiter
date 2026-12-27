@@ -50,6 +50,7 @@
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
       navZahlen(); try { feiern(); } catch (e) { }
       Object.assign(Z.masse, heWartet);
+      if (ansicht === 'joshi') return;      // Antworten liegen nur im Browser (joshi.js)
       if (ansicht === 'helena') { heStand(); return; }
       if (ansicht === 'heute') { heuteStand(); return; }
       if (ansicht === 'anleitung') { bauStand(); return; }
@@ -654,7 +655,7 @@
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
   let bKarte = null;
-  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a><a href="#helena" ${an === 'helena' ? 'aria-current="page"' : ''}><b>Für Helena</b><small id="b-z3">Maße nehmen</small></a></div>`;
+  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a><a href="#helena" ${an === 'helena' ? 'aria-current="page"' : ''}><b>Für Helena</b><small id="b-z3">Maße nehmen</small></a><a href="#joshi" ${an === 'joshi' ? 'aria-current="page"' : ''}><b>Für Joshi</b><small>Fehler auf der Platine finden</small></a></div>`;
   function bZahl() {
     const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
     const ok = HT.filter(hOk).length, f = BK.filter(bDa).length, g = BK.filter(k => bLage(k) === 'geht' && !k.m).length;
@@ -840,13 +841,14 @@
     let h = location.hash.slice(1);
     try { h = decodeURIComponent(h); } catch (e) { }
     h = h || 'heute';
-    let ziel = h, html;
+    let ziel = h, html, jNr = 0;
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
     else if (h.startsWith('mass-') && MASS[h.slice(5)]) { ziel = 'masse'; massFilter = 'alle'; html = V.masse(); }
     else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (/^helena(-\d+)?$/.test(h)) { const n = Math.min(HE.s.length, parseInt(h.slice(7), 10) || 0); ziel = 'helena'; if (ansicht === 'helena' && $('#he-text')) { heWechsel(n); document.title = $('#he-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = V.helena(n); }
+    else if (/^joshi(-\d+)?$/.test(h)) { const n = Math.min(MBJOSHI.anzahl(), parseInt(h.slice(6), 10) || 0); ziel = 'joshi'; if (ansicht === 'joshi' && $('#jo-text')) { MBJOSHI.zeige(n); window.scrollTo(0, 0); document.title = $('#jo-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = bWeiche('joshi') + MBJOSHI.html(n); jNr = n; }
     else if (h === 'anleitung') html = V.anleitung();
     else if (h.startsWith('bau-') && BID[h.slice(4)]) { ziel = 'anleitung'; html = V.baukarte(h.slice(4)); }
     else if (h.startsWith('freitag')) { ziel = 'heute'; html = V.heute(); }
@@ -854,12 +856,13 @@
     else if (['heute', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = (['heute', 'anleitung', 'helena'].includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
-    if (ansicht !== ziel && (['heute', 'anleitung', 'helena'].includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
+    main.innerHTML = (['heute', 'anleitung', 'helena', 'joshi'].includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    if (ansicht !== ziel && (['heute', 'anleitung', 'helena', 'joshi'].includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
     document.body.dataset.ziel = ziel; ansicht = ziel;
     $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (ziel === 'heute') heuteStand();
     if (ziel === 'helena') heStand();
+    if (ziel === 'joshi') MBJOSHI.zeige(jNr);
     if (ziel === 'anleitung') bauStand();
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();

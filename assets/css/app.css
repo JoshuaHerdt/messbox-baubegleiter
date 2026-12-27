@@ -775,7 +775,7 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .b-tests svg { width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; fill: none; stroke: var(--gut); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Für Helena: Maße nehmen (26.12.2026) ---------- */
-[data-ziel="helena"] main { max-width: 1500px; }
+[data-ziel="helena"] main, [data-ziel="joshi"] main { max-width: 1500px; }
 .he { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
 .he-buehne { position: sticky; top: 24px; height: min(76vh, 760px, 44vw); border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; background: #ece9e1; }
 .he-buehne iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -798,11 +798,23 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .he-ende { margin-top: 24px !important; }
 @media (max-width: 1100px) { .he { grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; } }
 @media (max-width: 899px) {
-  .b-weiche a:nth-child(3) { grid-column: 1 / -1; }
-  .he { display: block; } .he-buehne { top: 0; z-index: 5; height: 46vh; height: 46dvh; margin: 0 -16px 18px; border-width: 1px 0; border-radius: 0; }
+    .he { display: block; } .he-buehne { top: 0; z-index: 5; height: 46vh; height: 46dvh; margin: 0 -16px 18px; border-width: 1px 0; border-radius: 0; }
   .he-nav { position: sticky; bottom: 0; margin: 22px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg, var(--flaeche)); border-top: 1px solid var(--linie); }
 }
-@media (min-width: 900px) { .b-weiche { grid-template-columns: repeat(3, 1fr); } [data-ziel="helena"] .b-weiche { display: none; } }
+@media (min-width: 900px) { .b-weiche { grid-template-columns: repeat(4, 1fr); } [data-ziel="helena"] .b-weiche, [data-ziel="joshi"] .b-weiche { display: none; } }
 .b-weiche small:empty { display: none; }
 .b-weiche[hidden] { display: none; }
 @media (max-width: 899px) { .he-start .he-buehne { position: relative; } .he-ein input { scroll-margin: 50vh 0 100px; } }
+
+/* ---------- Für Joshi: Fehlersuche an der Platine (27.12.2026) ---------- */
+.jo-buehne { display: flex; flex-direction: column; color: #22262d; } .jo-buehne canvas { flex: 1; min-height: 0; width: 100%; display: block; }
+.jo-leiste { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; border-top: 1px solid #ddd5c4; background: #fffdf8; } .jo-leiste p { flex: 1; margin: 0; font-weight: 600; line-height: 1.3; }
+.jo-leiste button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: #2c5d8f; font-size: 1rem; } .jo-leiste button:hover { background: #e2ebf4; }
+.jo-soll { font-size: 1.05rem; } .he-text .jo-ant { margin: 14px 0; padding: 12px 14px; border-radius: 10px; line-height: 1.45; }
+.jo-ant.gruen { background: var(--gut-hell); } .jo-ant.rot { background: var(--stopp-hell); } .jo-ant.gelb { background: var(--warn-hell); }
+.jo-wahl { display: grid; gap: 10px; } .jo-wahl button { min-height: 54px; padding: 8px 16px; border: 2px solid var(--linie); border-radius: 10px; background: var(--flaeche); color: var(--text); font: 600 1rem/1.3 var(--sans); text-align: left; }
+.jo-wahl button:hover { border-color: var(--akzent); } .jo-wahl button[aria-pressed="true"] { border-color: var(--akzent); background: var(--akzent-hell); }
+#jo-weiter[aria-disabled] { opacity: .45; }
+.jo-liste { list-style: none; margin: 0; padding: 0; } .jo-liste li { display: grid; grid-template-columns: 14px 1fr; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--linie); } .jo-liste i { width: 12px; height: 12px; border-radius: 50%; background: var(--warn); } .jo-liste .rot i { background: var(--stopp); } .jo-liste .gruen i { background: var(--gut); } .jo-liste b { display: block; } .jo-liste span { color: var(--text-2); font-size: .95rem; } .jo-liste b { color: var(--text); font-size: 1rem; }
+.he-gruppe li a.nein .he-punkt { background: var(--stopp); border-color: transparent; color: var(--akzent-text); }
+@media (max-width: 899px) { [data-ziel="joshi"] .he-nav { z-index: 6; } .jo-leiste { min-height: 46px; } }
