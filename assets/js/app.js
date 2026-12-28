@@ -552,7 +552,7 @@
     vorherOk = jetzt;
   }
   function toast(text) {
-    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    $$('.toast').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
     el.innerHTML = `<span class="konfetti" aria-hidden="true">${'<i></i>'.repeat(14)}</span><b>🎉 ${esc(text)}</b>`;
     document.body.append(el); setTimeout(() => el.classList.add('weg'), 3200); setTimeout(() => el.remove(), 3800);
   }
@@ -700,7 +700,7 @@
   function druckSetzen(i) { if (ohneNamen(() => druckSetzen(i))) return; const an = !dDa(i); FT.setzeDruck(Z, i, an, team); speichern(); allesNeu(); if (an) toast(DNAME(i) + ' ist gedruckt'); }
   const ohneNamen = nochmal => { if (teamAktiv() && !ICH()) { pWartet = nochmal; anmeldung(true); return true; } return false; };
   const allesNeu = () => { if (PSEITEN.includes(ansicht)) planStand(); else if (ansicht === 'druck') setzeD(); else bauStand(); };
-  const setzeD = () => { const el = $('#d-liste'); if (el) el.innerHTML = bDruckHtml(); };
+  const setzeD = () => { const el = $('#d-liste'); if (!el) return; const z = el.querySelector('details'), auf = z && z.open; el.innerHTML = bDruckHtml(); if (auf && el.querySelector('details')) el.querySelector('details').open = true; };
   // ein einzelner Schritt der Karte
   function schrittSetzen(k, n) {
     if (ohneNamen(() => schrittSetzen(k, n))) return; const K = BID[k], an = !FT.schritt(Z.ft, k, K.tt[n]), alle = FT.setze(Z.ft, k, K.tt, n, an, (q, w) => team('ft', q, w)); speichern(); allesNeu(); if (an && alle) toast('Karte fertig: ' + K.t);
@@ -755,7 +755,8 @@
   // ---------------------------------------------------------------- Heute: ein Plan je Person (plan.js)
   const PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
   const PA = Object.fromEntries(Object.entries(PL.wer).flatMap(([w, p]) => p.liste.map(a => [a.id, { ...a, wer: w }])));
-  let pWartet = null, pAuf = {};
+  let pWartet = null, pAuf = {}, pTipp = null;
+  document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('#p-plan details[data-pa]'); if (d) pTipp = { id: d.dataset.pa, zeit: Date.now() }; }, true);
   const pTeile = a => [...(a.k || []).map(k => bDa(BID[k])), ...(a.s || []).map(([k, n]) => FT.schritt(Z.ft, k, BID[k].tt[n - 1])), ...(a.d || []).map(dDa)];
   const pDa = a => { const q = pTeile(a); return q.length ? q.every(Boolean) : !!Z.ft['h28-' + a.id]; }, pVor = a => (a.v || []).map(i => PA[i]).filter(x => !pDa(x));
   const pJetzt = w => { const L = PL.wer[w].liste; return L.find(a => !pDa(a) && !pVor(a).length) || L.find(a => !pDa(a)); }, pRest = w => PL.wer[w].liste.filter(a => !pDa(a)).reduce((q, a) => q + a.z, 0);
@@ -780,7 +781,11 @@
   V.person = h => `${bWeiche(h)}<header class="seitenkopf h-kopf"><h1>Für ${PNAME[h]}</h1><p class="unter">${esc(PL.wer[PNAME[h]].kopf)}</p></header><div id="p-plan"></div>${bTeam()}`;
   function planStand() {      // nur neu zeichnen, wenn sich etwas geändert hat; was aufgeklappt ist, bleibt offen
     const el = $('#p-plan'), html = el && pHtml(ansicht); if (!el || el._h === html) return;
-    const f = document.activeElement, d = f && el.contains(f) ? Object.entries(f.dataset)[0] : null; el.innerHTML = html; el._h = html;
+    const f = document.activeElement, d = f && el.contains(f) ? Object.entries(f.dataset)[0] : null; 
+    // was man gerade sieht, bleibt an seiner Stelle
+    const li = i => { const x = i && el.querySelector(`details[data-pa="${i}"]`); return x && x.parentNode; }, auf = pTipp && Date.now() - pTipp.zeit < 1500 && li(pTipp.id) && li(pTipp.id).firstElementChild || $$('details[data-pa]', el).find(x => x.getBoundingClientRect().bottom > 0), aid = auf && auf.dataset.pa, vorher = auf ? auf.getBoundingClientRect().top : 0;
+    el.innerHTML = html; el._h = html;
+    if (aid && li(aid) && scrollY > 0) scrollBy({ top: li(aid).getBoundingClientRect().top - Math.max(12, vorher), behavior: 'instant' });
     $$('details[data-pa] > summary', el).forEach(x => x.addEventListener('click', () => { pAuf[x.parentNode.dataset.pa] = !x.parentNode.open; }));
     if (d) { const x = [...el.querySelectorAll('button,summary')].find(b => b.dataset[d[0]] === d[1]); if (x) x.focus({ preventScroll: true }); }
   }
