@@ -20,11 +20,10 @@ window.MBPLAN = {
         { id: 'gestern', t: 'Drucke von gestern ansehen', z: 10, b: 'm8.webp', x: 'Ist ein Teil flach, sauber und nicht verzogen? Dann hak es ab. Ist eins misslungen, schick Claude ein Foto.', d: ['p32_rahmen', 'p25_wechselklappe', 'p8b_fussplatte'] },
         { id: 'schacht', t: 'Rahmen prüfen und Schacht messen', z: 20, bild: 'wofuer/schacht.webp', x: 'Brich den dünnen Rand vom Rahmen P32 ab. Leg ihn mit den offenen Taschen nach unten über die sechs Schrauben in der Box, die Lücke für den USB-Stecker von vorne gesehen rechts. Setz das SpectroVis hinein, es darf nicht klemmen und kaum wackeln. Miss dann von der Kante vom Küvettenschacht bis zur Innenwand.', tab: [['Zur rechten Wand', '70,4 mm'], ['Zur hinteren Wand', '58,4 mm']], fuss: '1 mm mehr oder weniger ist in Ordnung. Sonst schick Claude die zwei Werte, bevor du den Deckel druckst.', v: ['gestern'] },
         { id: 'deckel', t: 'Deckel A6 drucken', z: 10, b: 'm2.webp', x: 'Der P3C braucht dafür 2 h 8 min. Wasch vorher die Druckplatte. Schreib Claude „P3C ist frei, Deckel drucken“, dann öffnet er die Datei.', d: ['a6_deckel'], v: ['schacht'], l: [['Schritt in 3D', 'bau3d.html#m2-1']] },
-        { id: 'fach', t: 'Modulfach P2 am H2C starten', z: 10, b: 'd2.webp', x: 'Dieser Druck dauert etwa 5 Stunden, darum früh starten. Es muss so lange jemand da sein. Schreib Claude „H2C ist frei“, er macht die Datei fertig.', d: ['p2_modulfach', 'p23_kuevettenheber'], l: [['Schritt in 3D', 'bau3d.html#d2-3']] },
         { id: 'lampen', t: 'Taster und Lämpchen verkabeln', z: 60, b: 'l10.webp', x: 'Kabel W6 und W7. Erst die LED in den schwarzen Einsatz und in die Fassung, dann löten.', k: ['l10'] },
         { id: 'w3', t: 'Kabel W3 in die Kammer', z: 45, b: 'l8.webp', x: 'Vorne sitzen der BME280 Nr. 1 und der Reed-Kontakt Nr. 1. Biege die Beine vom Reed-Kontakt nie direkt am Glas.', k: ['l8'], v: ['litzen'] },
         { id: 'probe', t: 'Deckel auflegen und prüfen', z: 25, b: 'z1.webp', x: 'Leg den neuen Deckel auf und steck eine leere Küvette von oben hindurch. Sie darf nirgends klemmen.', k: ['z1'], v: ['deckel'] },
-        { id: 'halter', t: 'Halter P12 und Pumpenhalter P30 drucken', z: 10, b: 'd2.webp', x: 'Sobald der P3C wieder frei ist. Der Druck dauert 49 min. Danach geht noch der Fachdeckel P2b mit 1 h 15 min.', d: ['p12_halter_zwilling', 'p30_pumpenhalter', 'p2b_fachdeckel'], v: ['deckel'], gut: 1 },
+        { id: 'halter', t: 'Halter P12 und Pumpenhalter P30 drucken', z: 10, b: 'd2.webp', x: 'Sobald der P3C wieder frei ist. Der Druck dauert 49 min.', d: ['p12_halter_zwilling', 'p30_pumpenhalter'], v: ['deckel'], gut: 1 },
         { id: 'module', t: 'Vier LED-Module bauen', z: 60, b: 'm5.webp', x: 'Zu zweit geht es schneller. Christian kann die Widerstände messen und sortieren, du lötest.', k: ['m5'], gut: 1 }]
     },
     Christian: {
@@ -56,6 +55,6 @@ window.MBFERTIG = (() => {
   const NEU = ['p25_wechselklappe', 'p8b_fussplatte'], druck = (Z, i) => Z.vorhanden['heute-' + i] !== 'fehlt' && !!(Z.ft['druck-' + i] || Z.vorhanden['heute-' + i] === true && !NEU.includes(i));
   function setzeDruck(Z, i, an, schreibe) { if (an) Z.ft['druck-' + i] = true; else delete Z.ft['druck-' + i]; schreibe('ft', 'druck-' + i, an); if (i === 'p32_rahmen' || !an && NEU.includes(i)) return; if (an) Z.vorhanden['heute-' + i] = true; else delete Z.vorhanden['heute-' + i]; schreibe('vorhanden', 'heute-' + i, an); }
   // Welche Druckteile zu welchem Schritt der 3D-Anleitung gehören
-  const IM3D = { 'd2-2': ['p7_adapterplatte', 'p12_halter_zwilling', 'p30_pumpenhalter', 'p31_sensorclip'], 'd2-3': ['p2_modulfach', 'p23_kuevettenheber', 'p2b_fachdeckel'], 'm2-1': ['a6_deckel'], 'm8-1': ['p25_wechselklappe'], 'm8-2': ['p8b_fussplatte'] };
+  const IM3D = { 'd2-2': ['p7_adapterplatte', 'p12_halter_zwilling', 'p30_pumpenhalter', 'p31_sensorclip'], 'd2-3': ['p23_kuevettenheber'], 'k9-1': ['p2_modulfach'], 'k9-2': ['p2b_fachdeckel'], 'm2-1': ['a6_deckel'], 'm8-1': ['p25_wechselklappe'], 'm8-2': ['p8b_fussplatte'] };
   return { key, karte, schritt, setze, druck, setzeDruck, IM3D };
 })();

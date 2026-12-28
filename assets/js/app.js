@@ -643,9 +643,9 @@
   // ---------------------------------------------------------------- Anleitung: Karten sortieren sich nach den Haken von „Heute“
   // Fertig = Z.ft['bau-<id>']; Teile = Z.vorhanden['heute-<id>']
   const B = D.anleitung, BK = B.karten, BID = Object.fromEntries(BK.map(k => [k.id, k]));
-  const bKey = id => 'bau-' + id, bDa = k => !!Z.ft[bKey(k.id)], hName = id => HTEIL[id].n;
+  const bKey = id => 'bau-' + id, bDa = k => !!(Z.ft[bKey(k.id)] || k.tt && k.tt.length && k.tt.every(t => FT.schritt(Z.ft, k.id, t))), hName = id => HTEIL[id].n;
   const bFehlt = k => k.br.filter(i => hFehlt(HTEIL[i])), bOffen = k => k.br.filter(i => !hOk(HTEIL[i])), bVor = k => k.nach.filter(i => !bDa(BID[i]));
-  const bDruckOffen = () => B.druck.flatMap(d => d.t).filter(i => !FT.druck(Z, i)).length;
+  const bDruckOffen = () => B.druck.filter(d => !d.sp).flatMap(d => d.t).filter(i => !FT.druck(Z, i)).length;
   const bLage = k => bDa(k) ? 'fertig' : bFehlt(k).length ? 'fehlt' : k.halt || bVor(k).length ? 'wartet' : bOffen(k).length || k.dr && bDruckOffen() ? 'offen' : 'geht';
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
