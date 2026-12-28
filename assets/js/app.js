@@ -679,7 +679,7 @@
   V.anleitung = () => {
     bKarte = null;
     return `${bWeiche('anleitung')}${bUnter('anleitung')}<header class="seitenkopf h-kopf"><h1>Bauplan</h1><p class="unter">Die Karten stehen in der Reihenfolge, in der gebaut wird. Was schon fertig ist, hat einen Haken. Seid ihr zu zweit, könnt ihr alles gleichzeitig machen, wo „Jetzt“ oder „Geht auch schon“ steht.</p><p><a class="knopf zweit" href="bau3d.html">Bauanleitung in 3D</a></p></header>
-      <div id="b-liste" class="b-weg">${bListeHtml()}</div>${bTeam()}`;
+      <div id="b-liste" class="b-weg">${bListeHtml()}</div><div id="b-fotos"></div>${bTeam()}`;
   };
   const bTeam = () => `<p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
   function bTeileHtml(k) {
@@ -698,6 +698,8 @@
     return `<h2>Druckteile einzeln abhaken</h2><p class="b-grund">${X.reduce((q, d) => q + d.n, 0)} von ${alle} Teilen sind gedruckt. Teile auf derselben Platte stehen zusammen.</p>${offen.map(platte).join('')}${zu.length ? `<details class="d-zu"><summary>Schon gedruckt</summary>${zu.map(platte).join('')}</details>` : ''}`;
   }
   function druckSetzen(i) { if (ohneNamen(() => druckSetzen(i))) return; const an = !dDa(i); FT.setzeDruck(Z, i, an, team); speichern(); allesNeu(); if (an) toast(DNAME(i) + ' ist gedruckt'); }
+  function fotoSetzen(n) { if (ohneNamen(() => fotoSetzen(n))) return; const an = FO.setze(Z.ft, n, team); speichern(); allesNeu(); const b = $(`[data-foto="${n}"]`); if (b && document.activeElement === document.body) b.focus({ preventScroll: true }); if (an) toast(`Foto ${n} ist gemacht`); }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-foto]'); if (b) fotoSetzen(+b.dataset.foto); });
   const ohneNamen = nochmal => { if (teamAktiv() && !ICH()) { pWartet = nochmal; anmeldung(true); return true; } return false; };
   const allesNeu = () => { if (PSEITEN.includes(ansicht)) planStand(); else if (ansicht === 'druck') setzeD(); else bauStand(); };
   const setzeD = () => { const el = $('#d-liste'); if (!el) return; const z = el.querySelector('details'), auf = z && z.open; el.innerHTML = bDruckHtml(); if (auf && el.querySelector('details')) el.querySelector('details').open = true; };
@@ -713,7 +715,7 @@
       <div class="b-karte"><div class="b-sicht">${k.d3 ? `<a class="b-buehne b-weg3" href="bau3d.html#${id}-1" aria-label="Schritt für Schritt in 3D ansehen">` : '<div class="b-buehne" id="b-buehne">'}<img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900">${k.d3 ? '<span>In 3D ansehen</span></a>' : '</div>'}
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
         ${k.d3 ? `<a class="knopf gross b-start3" href="bau3d.html#${id}-1">Schritt für Schritt in 3D</a>` : k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
-      <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2>${k.st ? `<ol class="b-schritte">${k.st.map((s, i) => `<li><a href="bau3d.html#${id}-${i + 1}" aria-label="Schritt ${i + 1} in 3D ansehen"><img src="anleitung/${id}-${i + 1}.webp?v=${B.v}" alt="Bild zu: ${esc(s[0])}" width="960" height="680" loading="lazy"><span>3D</span></a><h3><i>${i + 1}</i>${esc(s[0])}</h3><p>${esc(s[1])}</p><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button></li>`).join('')}</ol>` : `<ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${k.tt ? `<h3>Schritte einzeln abhaken</h3><ul class="p-einzeln">${k.tt.map((t, i) => `<li><a href="bau3d.html#${id}-${i + 1}">${esc(t)}</a><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button></li>`).join('')}</ul>` : ''}`}
+      <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2>${k.st ? `<ol class="b-schritte">${k.st.map((s, i) => `<li><a href="bau3d.html#${id}-${i + 1}" aria-label="Schritt ${i + 1} in 3D ansehen"><img src="anleitung/${id}-${i + 1}.webp?v=${B.v}" alt="Bild zu: ${esc(s[0])}" width="960" height="680" loading="lazy"><span>3D</span></a><h3><i>${i + 1}</i>${esc(s[0])}</h3><p>${esc(s[1])}</p><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button><div data-fotipp="${id}|${i + 1}"></div></li>`).join('')}</ol>` : `<ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${(k.tt || []).map((t, i) => `<div data-fotipp="${id}|${i + 1}"></div>`).join('')}${k.tt ? `<h3>Schritte einzeln abhaken</h3><ul class="p-einzeln">${k.tt.map((t, i) => `<li><a href="bau3d.html#${id}-${i + 1}">${esc(t)}</a><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button></li>`).join('')}</ul>` : ''}`}
         ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei laden</a></p>` : ''}
         ${k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : ''}${k.tab ? `<div class="b-tab">${k.tab}</div>` : ''}${k.dr ? `<div id="b-druck">${bDruckHtml()}</div>` : ''}
         <div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>
@@ -723,7 +725,8 @@
   function bauStand() {
     const setze = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
     if (bKarte) { const k = BID[bKarte]; setze($('#b-teile'), bTeileHtml(k)); setze($('#b-fuss'), bFuss(k)); $$('[data-sfertig]').forEach(b => { const an = FT.schritt(Z.ft, k.id, k.tt[+b.dataset.sfertig.split('|')[1]]); b.setAttribute('aria-pressed', an); b.innerHTML = (an ? hHaken : '') + 'Fertig'; }); if (k.dr) { const auf = $('#b-druck details'), war = auf && auf.open; setze($('#b-druck'), bDruckHtml()); if (war) $('#b-druck details').open = true; } }
-    else { setze($('#b-liste'), bListeHtml()); bZahl(); }
+    else { setze($('#b-liste'), bListeHtml()); setze($('#b-fotos'), FO.ende(Z.ft)); bZahl(); }
+    $$('[data-fotipp]').forEach(e => { const [k, s] = e.dataset.fotipp.split('|'); setze(e, FO.hinweis(Z.ft, k, +s)); });
     const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
   }
   function bauFertig(id) {
@@ -753,11 +756,11 @@
   }
 
   // ---------------------------------------------------------------- Heute: ein Plan je Person (plan.js)
-  const PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
+  const FO = window.MBFOTOS, PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
   const PA = Object.fromEntries(Object.entries(PL.wer).flatMap(([w, p]) => p.liste.map(a => [a.id, { ...a, wer: w }])));
   let pWartet = null, pAuf = {}, pTipp = null;
   document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('#p-plan details[data-pa]'); if (d) pTipp = { id: d.dataset.pa, zeit: Date.now() }; }, true);
-  const pTeile = a => [...(a.k || []).map(k => bDa(BID[k])), ...(a.s || []).map(([k, n]) => FT.schritt(Z.ft, k, BID[k].tt[n - 1])), ...(a.d || []).map(dDa)];
+  const pTeile = a => [...(a.k || []).map(k => bDa(BID[k])), ...(a.s || []).map(([k, n]) => FT.schritt(Z.ft, k, BID[k].tt[n - 1])), ...(a.d || []).map(dDa), ...(a.fo || []).map(n => FO.da(Z.ft, n))];
   const pDa = a => { const q = pTeile(a); return q.length ? q.every(Boolean) : !!Z.ft['h28-' + a.id]; }, pVor = a => (a.v || []).map(i => PA[i]).filter(x => !pDa(x));
   const pJetzt = w => { const L = PL.wer[w].liste; return L.find(a => !pDa(a) && !pVor(a).length) || L.find(a => !pDa(a)); }, pRest = w => PL.wer[w].liste.filter(a => !pDa(a)).reduce((q, a) => q + a.z, 0);
   const pBild = a => a.bild || `anleitung/${a.b}?v=${B.v}`, pZahl = w => { const L = PL.wer[w].liste, f = L.filter(pDa).length; return f === L.length ? 'Alles fertig' : `${f} von ${L.length} fertig, noch etwa ${bDauer(pRest(w))}`; };
@@ -765,8 +768,8 @@
     const vor = pVor(a), da = pDa(a), links = [...(a.l || []), ...(a.k || []).map(k => [a.k.length > 1 ? BID[k].t : 'Schritt für Schritt in 3D', `bau3d.html#${k}-1`]), ...(a.s || []).slice(0, 1).map(([k, n]) => ['Schritt in 3D ansehen', `bau3d.html#${k}-${n}`])];
     const einzeln = (a.k || []).length > 1 ? `<ul class="p-einzeln">${a.k.map(k => `<li class="${bDa(BID[k]) ? 'ok' : ''}"><b>${esc(BID[k].t)}</b><button type="button" class="f-haken" data-bfertig="${k}" aria-pressed="${bDa(BID[k])}">${bDa(BID[k]) ? hHaken : ''}Fertig</button></li>`).join('')}</ul>` : '';
     return `<div class="p-innen"><img src="${pBild(a)}" alt="" width="1200" height="900" loading="lazy"><div>${vor.length && !da ? `<p class="p-warten">Warte noch auf: ${vor.map(x => `${esc(x.t)}${x.wer !== PA[a.id].wer ? ` (${x.wer})` : ''}`).join(', ')}</p>` : ''}<p>${esc(a.x)}</p>
-      ${a.tab ? `<table class="p-tab"><tbody>${a.tab.map(z => `<tr><th scope="row">${esc(z[0])}</th><td>${esc(z[1])}</td></tr>`).join('')}</tbody></table>` : ''}${a.fuss ? `<p class="detail">${esc(a.fuss)}</p>` : ''}${a.d ? `<ul class="d-reihe">${a.d.map(dZeile).join('')}</ul>` : ''}${einzeln}
-      <div class="p-knopf">${links.map(([t, u], i) => `<a class="knopf${i ? ' zweit' : ''}" href="${u}">${esc(t)}</a>`).join('')}${a.d || einzeln ? '' : `<button type="button" class="f-haken gross" data-pfertig="${a.id}" aria-pressed="${da}">${da ? hHaken : ''}Fertig</button>`}</div></div></div>`;
+      ${a.tab ? `<table class="p-tab"><tbody>${a.tab.map(z => `<tr><th scope="row">${esc(z[0])}</th><td>${esc(z[1])}</td></tr>`).join('')}</tbody></table>` : ''}${a.fuss ? `<p class="detail">${esc(a.fuss)}</p>` : ''}${a.d ? `<ul class="d-reihe">${a.d.map(dZeile).join('')}</ul>` : ''}${a.fo ? FO.liste(Z.ft) : ''}${einzeln}
+      <div class="p-knopf">${links.map(([t, u], i) => `<a class="knopf${i ? ' zweit' : ''}" href="${u}">${esc(t)}</a>`).join('')}${a.d || a.fo || einzeln ? '' : `<button type="button" class="f-haken gross" data-pfertig="${a.id}" aria-pressed="${da}">${da ? hHaken : ''}Fertig</button>`}</div></div></div>`;
   }
   const pAufgabe = (a, i, j) => { const da = pDa(a), vor = pVor(a), q = pTeile(a), n = q.filter(Boolean).length; return `<li class="${da ? 'ok' : a === j ? 'jetzt' : vor.length ? 'wartet' : ''}"><details data-pa="${a.id}"${(pAuf[a.id] ?? a === j) ? ' open' : ''}><summary><i>${da ? hHaken : i + 1}</i><span><b>${esc(a.t)}</b><small>${da ? 'Fertig' : `${a === j ? '<em>Jetzt</em> ' : ''}etwa ${bDauer(a.z)}${q.length > 1 && n ? `, ${n} von ${q.length} fertig` : ''}${vor.length && a !== j ? ', danach dran' : ''}`}</small></span></summary>${pInnen(a)}</details></li>`; };
   function pHtml(h) {

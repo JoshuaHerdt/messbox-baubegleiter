@@ -28,6 +28,7 @@ window.MBPLAN = {
     },
     Christian: {
       kopf: 'Du baust heute an der Box und bereitest vor, was die anderen brauchen. Vorwissen brauchst du nicht.', liste: [
+        { id: 'fotos', t: 'Fotos machen', z: 15, b: 'k3.webp', x: 'Mach zuerst Foto 1, noch bevor jemand weiterbaut. So wie jetzt sieht die Box nie wieder aus. Danach kommen Foto 2 und 3. Die anderen Fotos macht ihr später beim Bauen und Messen, dort steht dann „📷 Foto machen“.', fo: [1, 2, 3] },
         { id: 'schauen', t: 'Anschauen, wofür das alles ist', z: 5, bild: 'wofuer/box.webp', x: 'Kurze Animationen. Danach weißt du, was hier gebaut wird und wem es hilft.', l: [['Ansehen', '#wofuer']] },
         { id: 'litzen', t: 'Litzen für Max und Joshi zuschneiden', z: 25, b: 'l9-2.webp', x: 'Schneide diese Kabel ab. Zieh bei den einzelnen Litzen an beiden Enden 5 mm Isolierung ab. Kleb an jedes Bündel ein Stück Klebeband mit dem Namen.', tab: [['W2: Litze rot, schwarz, gelb, blau', 'je 85 cm'], ['W4: graues Kabel mit 4 Adern', '95 cm'], ['W5: Litze rot, schwarz', 'je 35 cm'], ['W3: graues Kabel mit 6 Adern', '65 cm']], fuss: 'Kein Blau da? Dann nimm Grün. Bei W3 und W4 bleibt der graue Mantel dran.' },
         { id: 'rueckwand', t: 'Schellen an die Rückwand schrauben', z: 30, b: 'k5.webp', x: 'Sechs kleine Halter für die Kabel und eine Durchführung. Du brauchst nur Schraubendreher und Zange.', k: ['k5'] },
@@ -41,6 +42,33 @@ window.MBPLAN = {
     }
   }
 };
+/** Fotoliste für die Webseite (28.12.2026). k/s = Karte und Schritt der 3D-Anleitung, ohne k passt das Foto zu keinem Bauschritt. h = Hinweis am Schritt. Haken: ft 'foto-<n>' */
+window.MBFOTOS = (() => {
+  const L = [
+    { n: 1, g: 0, t: 'Messbox im jetzigen Zustand, einmal von vorne und einmal von oben hinein', k: 'k5', s: 1, h: 'Mach das Foto, bevor du hier anfängst. Dieser Bauzustand kommt nicht wieder.' },
+    { n: 2, g: 0, t: 'Team zu dritt, am besten an der Messbox' },
+    { n: 3, g: 0, t: 'Jeder einzeln, gleicher Hintergrund und gleicher Abstand' },
+    { n: 4, g: 1, t: 'Rote LED (660 nm) leuchtet im dunklen Raum', k: 'z4', s: 7, h: 'Schau nicht direkt in die leuchtende LED.' },
+    { n: 5, g: 1, t: 'Spektrometer mit eingesetzter Küvette, bevor der Deckel draufkommt', k: 'z5', s: 5 },
+    { n: 6, g: 1, t: 'Fertige Messbox, offen, mit Spektrometer und Lichtkopf', k: 'z6', s: 1, h: 'Mach das Foto, bevor du den Deckel auflegst. Stell den Lichtkopf neben die Box.' },
+    { n: 7, g: 1, t: 'Fertige Messbox, geschlossen', k: 'z9', s: 5, h: 'Mach das Foto, wenn alles zugeschraubt ist.' },
+    { n: 8, g: 2, t: 'Alle vier Lichtfarben (660, 590, 480, 450 nm), viermal aus genau derselben Position', k: 'z4', s: 7, h: 'Nimm ein Stativ und verändere das Licht im Raum nicht. Schau nicht direkt in die leuchtenden LEDs.' },
+    { n: 9, g: 2, t: 'Küvette mit frischer blauer Methylenblau-Lösung vor weißem Hintergrund' },
+    { n: 10, g: 2, t: 'Dieselbe Küvette vor und nach der Bestrahlung, aus genau derselben Position', h: 'Mach das Vorher-Bild, bevor die Bestrahlung startet.' },
+    { n: 11, g: 2, t: 'Team beim Messen, mit der Messkurve auf dem Laptop' }];
+  const GR = ['Vor dem Weiterbauen', 'Während des Baus', 'Beim Testen und Messen'];
+  const REGELN = ['Querformat, rundherum etwas Platz zum Zuschneiden lassen', 'Tisch vorher frei räumen', '3 bis 5 Bilder pro Motiv machen', 'Bei 8 und 10: Stativ benutzen, Licht im Raum nicht verändern', 'Kein Schulname und keine fremden Personen im Bild', 'Alle erkennbaren Personen müssen mit der Veröffentlichung einverstanden sein', 'Nicht direkt in die leuchtenden LEDs schauen', 'Fotos speichern in: Downloads/JuFo_2026-27_Fotos'];
+  const HK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>', da = (ft, n) => !!ft['foto-' + n];
+  const knopf = (ft, n) => `<button type="button" class="f-haken" data-foto="${n}" aria-pressed="${da(ft, n)}" aria-label="Foto ${n} fertig">${da(ft, n) ? HK : ''}Fertig</button>`;
+  /** Hinweis an einem Bauschritt, s ab 1 */
+  const hinweis = (ft, k, s) => L.filter(f => f.k === k && f.s === s).map(f => `<div class="foto-tipp"><div><b>📷 Foto machen</b><p>${f.t}.${f.h ? ' ' + f.h : ''}</p></div>${knopf(ft, f.n)}</div>`).join('');
+  /** ganze Liste zum Abhaken mit den Regeln */
+  const liste = ft => '<div class="warnung"><b>Wichtig</b>Foto 1 zuerst machen, dieser Bauzustand kommt nicht wieder. Foto 10 braucht das Vorher-Bild, bevor die Bestrahlung startet.</div>' + GR.map((g, i) => `<h3>${g}</h3><ul class="p-einzeln foto-liste">${L.filter(f => f.g === i).map(f => `<li class="${da(ft, f.n) ? 'ok' : ''}"><span><b>${f.n}. ${f.t}</b>${f.k ? `<a href="bau3d.html#${f.k}-${f.s}">Zum Bauschritt</a>` : ''}</span>${knopf(ft, f.n)}</li>`).join('')}</ul>`).join('') + `<h3>Regeln für alle Fotos</h3><ul class="foto-regeln">${REGELN.map(r => `<li>${r}</li>`).join('')}</ul>`;
+  /** Ende vom Bauplan: erst die Fotos ohne Bauschritt, dann alle */
+  const ende = ft => `<section class="b-gruppe foto-ende"><h2>Fotos für die Webseite</h2><p>Diese Fotos gehören zu keinem Bauschritt.</p>${L.filter(f => !f.k).map(f => `<div class="foto-tipp"><div><b>📷 Foto machen</b><p>${f.t}.${f.h ? ' ' + f.h : ''}</p></div></div>`).join('')}<h2>Alle Fotos zum Abhaken</h2><p>${L.filter(f => da(ft, f.n)).length} von ${L.length} Fotos sind gemacht.</p>${liste(ft)}</section>`;
+  const setze = (ft, n, schreibe) => { const q = 'foto-' + n, an = !ft[q]; if (an) ft[q] = true; else delete ft[q]; schreibe('ft', q, an); return an; };
+  return { L, da, hinweis, liste, ende, setze };
+})();
 /** Haken je Schritt: ft 'b3-<karte>-<titel>'. Der Titel statt der Nummer, damit nichts verrutscht, wenn ein Schritt dazukommt. */
 window.MBFERTIG = (() => {
   const kurz = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48), key = (k, t) => `b3-${k}-${kurz(t)}`, karte = k => 'bau-' + k;
