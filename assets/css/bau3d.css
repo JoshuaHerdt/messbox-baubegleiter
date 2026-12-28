@@ -75,3 +75,10 @@
 .b3-nur .b3-text, .b3-nur .b3-zurueck { display: none; }
 .b3-nur .b3-spieler { display: block; height: 100vh; height: 100dvh; } .b3-nur .b3-buehne { position: absolute; inset: 0; height: auto; }
 @media (max-width: 700px) { .b3-nur .b3-werkzeug { left: 10px; right: auto; bottom: auto; top: 10px; gap: 6px; } .b3-nur #blick { display: none; } .b3-nur .b3-werkzeug button { min-height: 44px; padding: 0 12px; } }
+
+/* Fertig-Haken je Schritt (28.12.2026) */
+.b3-nav #vor { min-width: 52px; padding: 0 12px; } .b3-nav .f-haken { flex: 1; min-height: 50px; min-width: 0; font-size: 1.02rem; } .b3-nav .gross { min-width: 0; padding: 0 12px; }
+.b3-punkte a.ok { border-color: var(--gut); background: var(--gut-hell); color: var(--gut); } .b3-punkte a.ok[aria-current] { background: var(--gut); color: var(--akzent-text); }
+.b3-kf { padding: 10px 14px; border-radius: 10px; background: var(--gut-hell); color: var(--gut); font-weight: 600; } #druckteile { margin-bottom: 14px; }
+.b3-wahl .b3-st { display: block; padding: 0 12px 12px; color: var(--gut); font-weight: 600; font-size: .92rem; } .b3-wahl .b3-st:empty { display: none; } .b3-wahl li.ok a { border-color: var(--gut); }
+.b3-nur .f-haken { display: none; }

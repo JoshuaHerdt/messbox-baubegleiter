@@ -50,9 +50,10 @@
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
       navZahlen(); try { feiern(); } catch (e) { }
       Object.assign(Z.masse, heWartet);
-      if (ansicht === 'joshi') return;      // Antworten liegen nur im Browser (joshi.js)
+      if (ansicht === 'platine' || ansicht === 'wofuer') return;      // Antworten zur Platine liegen nur im Browser (platine.js)
+      if (PSEITEN.includes(ansicht)) { planStand(); return; }
       if (ansicht === 'helena') { heStand(); return; }
-      if (ansicht === 'heute') { heuteStand(); return; }
+      if (ansicht === 'abhaken') { heuteStand(); return; }
       if (ansicht === 'anleitung') { bauStand(); return; }
       const fokus = document.activeElement;
       if (fokus && (fokus.matches('input[data-mass], textarea#notiz, input#suche'))) { offenRender = true; return; }
@@ -61,8 +62,7 @@
   };
   let offenRender = false, heWartet = {};      // heWartet: Maße, die vor dem Anmelden eingetippt wurden
   let META = {};
-  const NAMEN = ['Joshi', 'Max', 'Helena'];
-  const FARBE = { Joshi: 'akz', Max: 'gut', Helena: 'warn' };
+  const FARBE = window.MBNAMEN, NAMEN = Object.keys(FARBE), FT = window.MBFERTIG;
   const ICH = () => { try { const n = localStorage.getItem('mb-bb-ich'); return NAMEN.includes(n) ? n : null; } catch (e) { return null; } };
   const uhrzeit = z => { const d = new Date(z); if (isNaN(d)) return ''; const heute = new Date().toDateString() === d.toDateString(); return (heute ? '' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) + ' ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   // Wer hat es abgehakt? (nur im gemeinsamen Modus)
@@ -428,15 +428,10 @@
         </div></div>`;
     };
     const masseOffen = [...new Set(masse.flatMap(t => t.masse))].filter(id => !hatWert(MASS[id])).sort(natur);
-    const p3c = p => `<div class="druckteil" id="p3c-${esc(p.nr)}"><div class="t-nr"><span class="mono akz">${esc(p.nr)}</span></div><div class="dt-name"><b>${esc(p.name)}</b><span class="detail">${esc(p.text)}</span></div>
-        <div class="dt-aktion">${dl(p.datei, 'Datei für den P3C', p.kb)}</div></div>`;
     return `
-      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Bambu Lab P3C · Stand 25.12.2026</p><h1>Druckdateien</h1>
-        <p class="unter">Oben stehen die ${P.p3c.length} aktuellen Dateien für den P3C. Darunter liegen die älteren Platten für den X1C, falls ein Teil kaputtgeht.</p></div></header>
-      <nav class="sprung"><a href="#druck-p3c">Aktuell: P3C <span class="pille gut">${P.p3c.length}</span></a><a href="#druck-jetzt">Platten 1–7</a><a href="#druck-teile">Einzelne Teile</a>${masse.length ? `<a href="#druck-masse">Braucht noch Maße <span class="pille stopp">${masse.length}</span></a>` : ''}</nav>
-      <h2 class="gruppen-kopf" id="druck-p3c"><span class="pille gut">aktuell</span>Dateien für den P3C, in dieser Reihenfolge</h2>
-      <div class="warnung"><b>P7 und Deckel A6 vom Anfang Dezember nicht benutzen</b>Sie sind spiegelverkehrt. Die alten Dateien sind deshalb gelöscht. Alles Weitere steht auf der Karte <a href="#bau-d2">Fehlende Druckteile drucken</a>.</div>
-      <div class="karte liste-druck">${P.p3c.map(p3c).join('')}</div>
+      <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Stand 28.12.2026</p><h1>3D-Druck</h1>
+        <p class="unter">Oben hakt ihr jedes Teil einzeln ab. Sag Claude, welcher Drucker frei ist, dann öffnet er die passende Datei. Darunter liegen die älteren Platten, falls ein Teil kaputtgeht.</p></div></header>
+      <div id="d-liste">${bDruckHtml()}</div>
       <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">1–7</span>Platten 1–7 (X1C) – unabhängig von Maßen</h2>
       <p class="detail" style="margin-top:-4px">Platte 1 und 2 habt ihr schon. Die Platten 3–7 sind dieselben Dateien wie im Paket „Jetzt drucken 04.12.“ (geprüft: Byte für Byte gleich). In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
       <div class="knopfreihe" style="margin-bottom:10px">${dl(P.zip, 'Platten 3–7 als ZIP', P.zip_kb, true)}</div>
@@ -577,9 +572,9 @@
       <button type="button" class="h-bild" data-drei="${t.id}" aria-label="${esc(t.n)} in 3D ansehen"><img src="heute/${t.id}.webp?v=${H.v}" alt="" width="800" height="600" loading="lazy" decoding="async"><span class="h-3d" aria-hidden="true">3D</span></button>
       <div class="h-text"><b>${t.m > 1 ? `<span class="h-menge">${t.m} ×</span> ` : ''}${esc(t.n)}</b><span>${esc(t.w)}</span><span class="h-st">${hPille(t)}</span></div>
       <div class="h-fuss">${hKnopf(t)}</div>${hQuelle(t)}</li>`;
-  V.heute = () => {
+  V.abhaken = () => {
     if (hOffen === null) { const e = H.bereiche.find(b => b.teile.some(t => !hOk(t))); hOffen = e ? e.id : ''; }
-    return `${bWeiche('heute')}<header class="seitenkopf h-kopf"><h1>Heute: Teile abhaken</h1>
+    return `${bWeiche('abhaken')}${bUnter('abhaken')}<header class="seitenkopf h-kopf"><h1>Teile abhaken</h1>
         <p class="unter">Liegt das Teil vor dir? Tippe auf <b>Hab ich</b> oder <b>Hab ich nicht</b>. Tippe auf das Bild, um es in 3D zu drehen.</p></header>
       <div class="h-stand"><div class="h-stand-zeile"><b><span id="h-zahl"></span></b><label class="haken"><input type="checkbox" id="h-offene" ${hNurOffene ? 'checked' : ''}><span>nur offene zeigen</span></label></div>
         <div class="balken h-balken"><i id="h-balken"></i><i id="h-balken-f"></i></div></div>
@@ -650,12 +645,14 @@
   const B = D.anleitung, BK = B.karten, BID = Object.fromEntries(BK.map(k => [k.id, k]));
   const bKey = id => 'bau-' + id, bDa = k => !!Z.ft[bKey(k.id)], hName = id => HTEIL[id].n;
   const bFehlt = k => k.br.filter(i => hFehlt(HTEIL[i])), bOffen = k => k.br.filter(i => !hOk(HTEIL[i])), bVor = k => k.nach.filter(i => !bDa(BID[i]));
-  const bDruckOffen = () => HT.filter(t => t.b === 'druck' && !hOk(t)).length;
+  const bDruckOffen = () => B.druck.flatMap(d => d.t).filter(i => !FT.druck(Z, i)).length;
   const bLage = k => bDa(k) ? 'fertig' : bFehlt(k).length ? 'fehlt' : k.halt || bVor(k).length ? 'wartet' : bOffen(k).length || k.dr && bDruckOffen() ? 'offen' : 'geht';
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
   let bKarte = null;
-  const bWeiche = an => `<div class="b-weiche"><a href="#heute" ${an === 'heute' ? 'aria-current="page"' : ''}><b>1. Teile abhaken</b><small id="b-z1"></small></a><a href="#anleitung" ${an === 'anleitung' ? 'aria-current="page"' : ''}><b>2. Anleitung</b><small id="b-z2"></small></a><a href="#helena" ${an === 'helena' ? 'aria-current="page"' : ''}><b>Für Helena</b><small id="b-z3">Maße nehmen</small></a><a href="#joshi" ${an === 'joshi' ? 'aria-current="page"' : ''}><b>Für Joshi</b><small>Fehler auf der Platine finden</small></a></div>`;
+  const MENUE = [['heute', 'Heute'], ['max', 'Max'], ['joshi', 'Joshi'], ['christian', 'Christian'], ['helena', 'Helena'], ['anleitung', 'Bauanleitung'], ['wofuer', 'Wofür?']];
+  const bWeiche = an => `<nav class="b-weiche" aria-label="Seiten">${MENUE.map(([z, n]) => `<a href="#${z}"${z === (an === 'abhaken' ? 'anleitung' : an === 'platine' ? 'max' : an) ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+  const bUnter = an => `<nav class="b-unter" aria-label="Bauanleitung"><a href="#anleitung"${an === 'anleitung' ? ' aria-current="page"' : ''}><b>Bauplan</b><small id="b-z2"></small></a><a href="#abhaken"${an === 'abhaken' ? ' aria-current="page"' : ''}><b>Teile abhaken</b><small id="b-z1"></small></a></nav>`;
   function bZahl() {
     const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
     const ok = HT.filter(hOk).length, f = BK.filter(bDa).length, g = BK.filter(k => bLage(k) === 'geht' && !k.m).length;
@@ -681,7 +678,7 @@
   }
   V.anleitung = () => {
     bKarte = null;
-    return `${bWeiche('anleitung')}<header class="seitenkopf h-kopf"><h1>Bauplan</h1><p class="unter">Die Karten stehen in der Reihenfolge, in der gebaut wird. Was schon fertig ist, hat einen Haken. Seid ihr zu zweit, könnt ihr alles gleichzeitig machen, wo „Jetzt“ oder „Geht auch schon“ steht.</p><p><a class="knopf zweit" href="bau3d.html">Bauanleitung in 3D</a></p></header>
+    return `${bWeiche('anleitung')}${bUnter('anleitung')}<header class="seitenkopf h-kopf"><h1>Bauplan</h1><p class="unter">Die Karten stehen in der Reihenfolge, in der gebaut wird. Was schon fertig ist, hat einen Haken. Seid ihr zu zweit, könnt ihr alles gleichzeitig machen, wo „Jetzt“ oder „Geht auch schon“ steht.</p><p><a class="knopf zweit" href="bau3d.html">Bauanleitung in 3D</a></p></header>
       <div id="b-liste" class="b-weg">${bListeHtml()}</div>${bTeam()}`;
   };
   const bTeam = () => `<p class="team-status h-team" data-team-status data-art="${esc((window.MBTEAM_STATUS || {}).art || 'laden')}">${esc((window.MBTEAM_STATUS || {}).text || 'Verbinde …')}</p>`;
@@ -693,10 +690,20 @@
       + (fe.length ? `<div class="sperre"><b>Es fehlt: ${esc(fe.map(hName).join(', '))}</b>Mach solange eine andere Karte. Ist es da, tippe oben auf das Teil und drück Da.</div>` : '')
       + (bVor(k).length ? `<div class="warnung"><b>Vorher fertig machen</b>${bVor(k).map(i => `<a href="#bau-${i}">${esc(BID[i].t)}</a>`).join('<br>')}</div>` : '');
   }
+  const DNAME = i => i === 'p32_rahmen' ? 'Rahmen P32 für das SpectroVis' : hName(i), DBILD = i => i === 'p32_rahmen' ? 'wofuer/p32.webp' : `heute/${i}.webp?v=${H.v}`, dDa = i => FT.druck(Z, i);
+  const dZeile = i => `<li class="${dDa(i) ? 'ok' : ''}"><img src="${DBILD(i)}" alt="" width="800" height="600" loading="lazy"><b>${esc(DNAME(i))}</b><button type="button" class="f-haken" data-dfertig="${i}" aria-pressed="${dDa(i)}">${dDa(i) ? hHaken : ''}Fertig</button></li>`;
   function bDruckHtml() {
-    const offen = bDruckOffen(), X = B.druck.map(d => ({ ...d, g: /gcode/.test(d.d), f: d.t.filter(i => hFehlt(HTEIL[i])) })).filter(d => d.f.length).map(d => d.g ? { ...d, f: d.t } : d);      // fertig geslicte Platte: immer alle Teile nennen, einzelne lassen sich nicht löschen
-    return `<h2>Das müsst ihr drucken</h2>` + (offen ? `<p class="b-grund">${offen} 3D-Druck-Teile sind noch nicht abgehakt. <a href="#heute">Jetzt abhaken</a></p>` : '')
-      + (X.length ? `<ul class="b-druck">${X.map(d => `<li><b>${esc(d.f.map(hName).join(', '))}</b><span>${esc(d.x)}.${d.d && !d.g && d.f.length < d.t.length ? ' Was schon da ist, vorher auf der Platte löschen. Dann geht es schneller.' : ''}</span>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</li>`).join('')}</ul>` : offen ? '' : '<p>Alle Druckteile sind da.</p>');
+    const X = B.druck.map(d => ({ ...d, n: d.t.filter(dDa).length })), offen = X.filter(d => d.n < d.t.length), zu = X.filter(d => d.n === d.t.length), alle = X.reduce((q, d) => q + d.t.length, 0);
+    const platte = d => `<section class="d-platte"><p>${esc(d.x)}.</p><ul>${d.t.map(dZeile).join('')}</ul>${d.d ? `<a class="knopf zweit" href="${esc(d.d)}" download>Druckdatei laden</a>` : ''}</section>`;
+    return `<h2>Druckteile einzeln abhaken</h2><p class="b-grund">${X.reduce((q, d) => q + d.n, 0)} von ${alle} Teilen sind gedruckt. Teile auf derselben Platte stehen zusammen.</p>${offen.map(platte).join('')}${zu.length ? `<details class="d-zu"><summary>Schon gedruckt</summary>${zu.map(platte).join('')}</details>` : ''}`;
+  }
+  function druckSetzen(i) { if (ohneNamen(() => druckSetzen(i))) return; const an = !dDa(i); FT.setzeDruck(Z, i, an, team); speichern(); allesNeu(); if (an) toast(DNAME(i) + ' ist gedruckt'); }
+  const ohneNamen = nochmal => { if (teamAktiv() && !ICH()) { pWartet = nochmal; anmeldung(true); return true; } return false; };
+  const allesNeu = () => { if (PSEITEN.includes(ansicht)) planStand(); else if (ansicht === 'druck') setzeD(); else bauStand(); };
+  const setzeD = () => { const el = $('#d-liste'); if (el) el.innerHTML = bDruckHtml(); };
+  // ein einzelner Schritt der Karte
+  function schrittSetzen(k, n) {
+    if (ohneNamen(() => schrittSetzen(k, n))) return; const K = BID[k], an = !FT.schritt(Z.ft, k, K.tt[n]), alle = FT.setze(Z.ft, k, K.tt, n, an, (q, w) => team('ft', q, w)); speichern(); allesNeu(); if (an && alle) toast('Karte fertig: ' + K.t);
   }
   const bFuss = k => { const L = BK, i = L.indexOf(k), frei = x => !bDa(x) && !x.m && !x.halt && !bFehlt(x).length && bVor(x).every(v => v === k.id), n = L.slice(i + 1).find(frei) || L.slice(0, i).find(frei);
     return `<button type="button" class="knopf gross b-fertig${bDa(k) ? ' an' : ''}" data-bfertig="${k.id}" aria-pressed="${bDa(k)}">${bDa(k) ? hHaken + 'Fertig' : 'Karte ist fertig'}</button>${n ? `<a class="b-naechste" href="#bau-${n.id}"><small>Danach</small><b>${esc(n.t)}</b></a>` : ''}`; };
@@ -706,7 +713,7 @@
       <div class="b-karte"><div class="b-sicht">${k.d3 ? `<a class="b-buehne b-weg3" href="bau3d.html#${id}-1" aria-label="Schritt für Schritt in 3D ansehen">` : '<div class="b-buehne" id="b-buehne">'}<img src="anleitung/${id}.webp?v=${B.v}" alt="Bild zu: ${esc(k.t)}" width="1200" height="900">${k.d3 ? '<span>In 3D ansehen</span></a>' : '</div>'}
         ${k.leg.length ? `<ul class="b-leg">${k.leg.map(l => `<li><i class="${l[1]}"></i>${esc(l[0])}</li>`).join('')}</ul>` : ''}
         ${k.d3 ? `<a class="knopf gross b-start3" href="bau3d.html#${id}-1">Schritt für Schritt in 3D</a>` : k.o ? `<button type="button" class="knopf zweit" id="b-drei" aria-pressed="false">${k.leg.some(l => l[2]) ? 'Einbau in 3D abspielen' : 'In 3D drehen'}</button>` : ''}</div>
-      <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2>${k.st ? `<ol class="b-schritte">${k.st.map((s, i) => `<li><a href="bau3d.html#${id}-${i + 1}" aria-label="Schritt ${i + 1} in 3D ansehen"><img src="anleitung/${id}-${i + 1}.webp?v=${B.v}" alt="Bild zu: ${esc(s[0])}" width="960" height="680" loading="lazy"><span>3D</span></a><h3><i>${i + 1}</i>${esc(s[0])}</h3><p>${esc(s[1])}</p></li>`).join('')}</ol>` : `<ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`}
+      <div class="b-text"><div id="b-teile">${bTeileHtml(k)}</div><h2>So geht es</h2>${k.st ? `<ol class="b-schritte">${k.st.map((s, i) => `<li><a href="bau3d.html#${id}-${i + 1}" aria-label="Schritt ${i + 1} in 3D ansehen"><img src="anleitung/${id}-${i + 1}.webp?v=${B.v}" alt="Bild zu: ${esc(s[0])}" width="960" height="680" loading="lazy"><span>3D</span></a><h3><i>${i + 1}</i>${esc(s[0])}</h3><p>${esc(s[1])}</p><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button></li>`).join('')}</ol>` : `<ol class="b-so">${k.so.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${k.tt ? `<h3>Schritte einzeln abhaken</h3><ul class="p-einzeln">${k.tt.map((t, i) => `<li><a href="bau3d.html#${id}-${i + 1}">${esc(t)}</a><button type="button" class="f-haken" data-sfertig="${id}|${i}" aria-pressed="false">Fertig</button></li>`).join('')}</ul>` : ''}`}
         ${k.datei ? `<p><a class="knopf zweit" href="${esc(k.datei)}" download>Druckdatei laden</a></p>` : ''}
         ${k.a ? `<div class="warnung"><b>Achtung</b>${esc(k.a)}</div>` : ''}${k.tab ? `<div class="b-tab">${k.tab}</div>` : ''}${k.dr ? `<div id="b-druck">${bDruckHtml()}</div>` : ''}
         <div class="pruefen"><b>Fertig, wenn</b>${esc(k.f)}</div>
@@ -715,14 +722,14 @@
   // nur Teile auffrischen, die sich ändern: das 3D-Modell läuft weiter
   function bauStand() {
     const setze = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
-    if (bKarte) { const k = BID[bKarte]; setze($('#b-teile'), bTeileHtml(k)); setze($('#b-fuss'), bFuss(k)); if (k.dr) setze($('#b-druck'), bDruckHtml()); }
+    if (bKarte) { const k = BID[bKarte]; setze($('#b-teile'), bTeileHtml(k)); setze($('#b-fuss'), bFuss(k)); $$('[data-sfertig]').forEach(b => { const an = FT.schritt(Z.ft, k.id, k.tt[+b.dataset.sfertig.split('|')[1]]); b.setAttribute('aria-pressed', an); b.innerHTML = (an ? hHaken : '') + 'Fertig'; }); if (k.dr) { const auf = $('#b-druck details'), war = auf && auf.open; setze($('#b-druck'), bDruckHtml()); if (war) $('#b-druck details').open = true; } }
     else { setze($('#b-liste'), bListeHtml()); bZahl(); }
     const dk = $('#drei .h-fuss'); if (dk && dreiId) dk.innerHTML = hKnopf(HTEIL[dreiId]);
   }
   function bauFertig(id) {
-    if (teamAktiv() && !ICH()) { anmeldung(true); return; }
-    const an = !bDa(BID[id]); if (an) Z.ft[bKey(id)] = true; else delete Z.ft[bKey(id)];
-    team('ft', bKey(id), an); speichern(); bauStand(); const b = $('[data-bfertig]'); if (b) b.focus({ preventScroll: true });
+    if (ohneNamen(() => bauFertig(id))) return;
+    const an = !bDa(BID[id]); if (an) Z.ft[bKey(id)] = true; else { delete Z.ft[bKey(id)]; (BID[id].tt || []).forEach(t => { const q = FT.key(id, t); if (Z.ft[q]) { delete Z.ft[q]; team('ft', q, false); } }); }
+    team('ft', bKey(id), an); speichern(); if (PSEITEN.includes(ansicht)) { planStand(); if (an) toast('Fertig: ' + BID[id].t); return; } bauStand(); const b = $('[data-bfertig]'); if (b) b.focus({ preventScroll: true });
     if (an) toast('Karte fertig: ' + BID[id].t);
   }
   function bauAlleDa(id) {
@@ -743,6 +750,45 @@
       m.addEventListener('load', () => { u.classList.add('bereit'); btn.disabled = false; btn.textContent = 'Wieder das Bild zeigen'; btn.setAttribute('aria-pressed', 'true'); });
       m.addEventListener('error', () => { m.remove(); weg(); });
     }).catch(weg);
+  }
+
+  // ---------------------------------------------------------------- Heute: ein Plan je Person (plan.js)
+  const PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
+  const PA = Object.fromEntries(Object.entries(PL.wer).flatMap(([w, p]) => p.liste.map(a => [a.id, { ...a, wer: w }])));
+  let pWartet = null, pAuf = {};
+  const pTeile = a => [...(a.k || []).map(k => bDa(BID[k])), ...(a.s || []).map(([k, n]) => FT.schritt(Z.ft, k, BID[k].tt[n - 1])), ...(a.d || []).map(dDa)];
+  const pDa = a => { const q = pTeile(a); return q.length ? q.every(Boolean) : !!Z.ft['h28-' + a.id]; }, pVor = a => (a.v || []).map(i => PA[i]).filter(x => !pDa(x));
+  const pJetzt = w => { const L = PL.wer[w].liste; return L.find(a => !pDa(a) && !pVor(a).length) || L.find(a => !pDa(a)); }, pRest = w => PL.wer[w].liste.filter(a => !pDa(a)).reduce((q, a) => q + a.z, 0);
+  const pBild = a => a.bild || `anleitung/${a.b}?v=${B.v}`, pZahl = w => { const L = PL.wer[w].liste, f = L.filter(pDa).length; return f === L.length ? 'Alles fertig' : `${f} von ${L.length} fertig, noch etwa ${bDauer(pRest(w))}`; };
+  function pInnen(a) {
+    const vor = pVor(a), da = pDa(a), links = [...(a.l || []), ...(a.k || []).map(k => [a.k.length > 1 ? BID[k].t : 'Schritt für Schritt in 3D', `bau3d.html#${k}-1`]), ...(a.s || []).slice(0, 1).map(([k, n]) => ['Schritt in 3D ansehen', `bau3d.html#${k}-${n}`])];
+    const einzeln = (a.k || []).length > 1 ? `<ul class="p-einzeln">${a.k.map(k => `<li class="${bDa(BID[k]) ? 'ok' : ''}"><b>${esc(BID[k].t)}</b><button type="button" class="f-haken" data-bfertig="${k}" aria-pressed="${bDa(BID[k])}">${bDa(BID[k]) ? hHaken : ''}Fertig</button></li>`).join('')}</ul>` : '';
+    return `<div class="p-innen"><img src="${pBild(a)}" alt="" width="1200" height="900" loading="lazy"><div>${vor.length && !da ? `<p class="p-warten">Warte noch auf: ${vor.map(x => `${esc(x.t)}${x.wer !== PA[a.id].wer ? ` (${x.wer})` : ''}`).join(', ')}</p>` : ''}<p>${esc(a.x)}</p>
+      ${a.tab ? `<table class="p-tab"><tbody>${a.tab.map(z => `<tr><th scope="row">${esc(z[0])}</th><td>${esc(z[1])}</td></tr>`).join('')}</tbody></table>` : ''}${a.fuss ? `<p class="detail">${esc(a.fuss)}</p>` : ''}${a.d ? `<ul class="d-reihe">${a.d.map(dZeile).join('')}</ul>` : ''}${einzeln}
+      <div class="p-knopf">${links.map(([t, u], i) => `<a class="knopf${i ? ' zweit' : ''}" href="${u}">${esc(t)}</a>`).join('')}${a.d || einzeln ? '' : `<button type="button" class="f-haken gross" data-pfertig="${a.id}" aria-pressed="${da}">${da ? hHaken : ''}Fertig</button>`}</div></div></div>`;
+  }
+  const pAufgabe = (a, i, j) => { const da = pDa(a), vor = pVor(a), q = pTeile(a), n = q.filter(Boolean).length; return `<li class="${da ? 'ok' : a === j ? 'jetzt' : vor.length ? 'wartet' : ''}"><details data-pa="${a.id}"${(pAuf[a.id] ?? a === j) ? ' open' : ''}><summary><i>${da ? hHaken : i + 1}</i><span><b>${esc(a.t)}</b><small>${da ? 'Fertig' : `${a === j ? '<em>Jetzt</em> ' : ''}etwa ${bDauer(a.z)}${q.length > 1 && n ? `, ${n} von ${q.length} fertig` : ''}${vor.length && a !== j ? ', danach dran' : ''}`}</small></span></summary>${pInnen(a)}</details></li>`; };
+  function pHtml(h) {
+    const w = PNAME[h];
+    if (w) { const L = PL.wer[w].liste, j = pJetzt(w), m = L.filter(a => !a.gut), g = L.filter(a => a.gut), ol = (X, ab) => `<ol class="p-liste" start="${ab + 1}">${X.map((a, i) => pAufgabe(a, ab + i, j)).join('')}</ol>`; return `<p class="p-zahl">${pZahl(w)}</p>${ol(m, 0)}${g.length ? `<h2>Wenn noch Zeit ist</h2>${ol(g, m.length)}` : ''}`; }
+    const druck = B.dplan.filter(x => x[0] !== 'Später').map(([d, t]) => [d, t.filter(x => !dDa(x[0]))]).filter(x => x[1].length);
+    return `<div class="p-drei">${Object.keys(PNAME).map(h => { const w = PNAME[h], j = pJetzt(w), v = j ? pVor(j) : []; return `<a class="p-karte ${FARBE[w]}" href="#${h}"><h2>${w}</h2>${j ? `<img src="${pBild(j)}" alt="" width="1200" height="900"><b>${esc(j.t)}</b>` : '<b>Alles fertig</b>'}<small>${pZahl(w)}</small><progress max="${PL.wer[w].liste.length}" value="${PL.wer[w].liste.filter(pDa).length}" aria-label="Fortschritt ${w}"></progress></a>`; }).join('')}</div>
+      ${druck.length ? `<section class="p-druck"><h2>Das drucken wir nebenher</h2><p>Darum kümmert sich Joshi. <a href="#druck">Alle Druckteile</a></p>${druck.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : ''}
+      <section class="p-mehr"><a href="#wofuer"><b>Wofür das alles?</b><span>Sechs kurze Animationen: was die Messbox macht und warum ein dunkles Zimmer nicht reicht.</span></a><a href="bau3d.html"><b>Bauanleitung in 3D</b><span>Alle Schritte zum Drehen und Umschauen. Unten in jedem Schritt drückst du auf Fertig.</span></a></section>`;
+  }
+  V.heute = () => `${bWeiche('heute')}<header class="seitenkopf h-kopf"><p class="oberzeile">${esc(PL.tag)}</p><h1>Heute bauen Max, Joshi und Christian</h1><p class="unter">Tippe auf deinen Namen, dann siehst du deinen Plan. Was du abhakst, sehen die anderen sofort.</p></header><div id="p-plan"></div>${bTeam()}`;
+  V.person = h => `${bWeiche(h)}<header class="seitenkopf h-kopf"><h1>Für ${PNAME[h]}</h1><p class="unter">${esc(PL.wer[PNAME[h]].kopf)}</p></header><div id="p-plan"></div>${bTeam()}`;
+  function planStand() {      // nur neu zeichnen, wenn sich etwas geändert hat; was aufgeklappt ist, bleibt offen
+    const el = $('#p-plan'), html = el && pHtml(ansicht); if (!el || el._h === html) return;
+    const f = document.activeElement, d = f && el.contains(f) ? Object.entries(f.dataset)[0] : null; el.innerHTML = html; el._h = html;
+    $$('details[data-pa] > summary', el).forEach(x => x.addEventListener('click', () => { pAuf[x.parentNode.dataset.pa] = !x.parentNode.open; }));
+    if (d) { const x = [...el.querySelectorAll('button,summary')].find(b => b.dataset[d[0]] === d[1]); if (x) x.focus({ preventScroll: true }); }
+  }
+  function planSetzen(id) {
+    if (ohneNamen(() => planSetzen(id))) return; const a = PA[id], an = !pDa(a), schreibe = (q, w) => team('ft', q, w);
+    if (a.k) { bauFertig(a.k[0]); if (an) delete pAuf[id]; planStand(); return; }
+    if (a.s) a.s.forEach(([k, n]) => FT.setze(Z.ft, k, BID[k].tt, n - 1, an, schreibe)); else { if (an) Z.ft['h28-' + id] = true; else delete Z.ft['h28-' + id]; schreibe('h28-' + id, an); }
+    pAuf = {}; speichern(); planStand(); if (an) toast('Fertig: ' + a.t);
   }
 
   V.kabel = () => `<header class="seitenkopf"><h1>Kabel anschließen</h1>
@@ -840,7 +886,7 @@
   function zeige() {
     let h = location.hash.slice(1);
     try { h = decodeURIComponent(h); } catch (e) { }
-    h = h || 'heute';
+    h = h || 'heute'; if (/^joshi-\d+$/.test(h)) h = 'platine-' + h.slice(6);
     let ziel = h, html, jNr = 0;
     if (/^schritt-\d+$/.test(h) && D.schritte[parseInt(h.slice(8), 10) - 1]) { ziel = 'bauen'; html = V.schritt(parseInt(h.slice(8), 10)); }
     else if (h.startsWith('teil-') && TEIL[h.slice(5)]) { ziel = 'teile'; teilFilter = { q: '', g: 'alle', fehlt: false, hervor: h.slice(5) }; html = V.teile(); }
@@ -848,21 +894,26 @@
     else if (/^(druck-(jetzt|04|05|teile|masse|wartet)|platte-(\d+|X1C_\d|A1mini_\d)|kammer-[A-Za-z0-9_]+)$/.test(h)) { ziel = 'druck'; html = V.druck(); }
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (/^helena(-\d+)?$/.test(h)) { const n = Math.min(HE.s.length, parseInt(h.slice(7), 10) || 0); ziel = 'helena'; if (ansicht === 'helena' && $('#he-text')) { heWechsel(n); document.title = $('#he-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = V.helena(n); }
-    else if (/^joshi(-\d+)?$/.test(h)) { const n = Math.min(MBJOSHI.anzahl(), parseInt(h.slice(6), 10) || 0); ziel = 'joshi'; if (ansicht === 'joshi' && $('#jo-text')) { MBJOSHI.zeige(n); window.scrollTo(0, 0); document.title = $('#jo-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = bWeiche('joshi') + MBJOSHI.html(n); jNr = n; }
+    else if (/^platine(-\d+)?$/.test(h)) { const n = Math.min(MBPLATINE.anzahl(), parseInt(h.slice(8), 10) || 0); ziel = 'platine'; if (ansicht === 'platine' && $('#jo-text')) { MBPLATINE.zeige(n); window.scrollTo(0, 0); document.title = $('#jo-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = bWeiche('platine') + MBPLATINE.html(n); jNr = n; }
+    else if (h === 'heute') html = V.heute();
+    else if (PSEITEN.includes(h)) html = V.person(h);
+    else if (h === 'wofuer') html = bWeiche('wofuer') + MBWOFUER.html();
     else if (h === 'anleitung') html = V.anleitung();
     else if (h.startsWith('bau-') && BID[h.slice(4)]) { ziel = 'anleitung'; html = V.baukarte(h.slice(4)); }
-    else if (h.startsWith('freitag')) { ziel = 'heute'; html = V.heute(); }
+    else if (h.startsWith('freitag')) { ziel = 'abhaken'; html = V.abhaken(); }
     else if (/^kabel-J\d+$/.test(h)) { ziel = 'kabel'; html = V.kabel(); }
-    else if (['heute', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
+    else if (['abhaken', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = (['heute', 'anleitung', 'helena', 'joshi'].includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
-    if (ansicht !== ziel && (['heute', 'anleitung', 'helena', 'joshi'].includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
+    main.innerHTML = (HAUPT.includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    if (ansicht !== ziel && (HAUPT.includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
     document.body.dataset.ziel = ziel; ansicht = ziel;
-    $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    if (ziel === 'heute') heuteStand();
+    $$('.nav > a').forEach(a => { const an = a.dataset.ziel === (ziel === 'platine' ? 'max' : ziel); a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (ziel === 'abhaken') heuteStand();
+    if (PSEITEN.includes(ziel)) planStand();
+    if (ziel === 'wofuer') MBWOFUER.start();
     if (ziel === 'helena') heStand();
-    if (ziel === 'joshi') MBJOSHI.zeige(jNr);
+    if (ziel === 'platine') MBPLATINE.zeige(jNr);
     if (ziel === 'anleitung') bauStand();
     if (ziel === 'teile') teileListe();
     if (ziel === 'masse') gegenproben();
@@ -931,7 +982,9 @@
       try { if (t.dataset.ich) localStorage.setItem('mb-bb-ich', t.dataset.ich); else localStorage.setItem('mb-bb-ich', 'gast'); } catch (err) { }
       const a = document.getElementById('anmeldung'); if (a) a.remove(); ichChip();
       if (ansicht === 'helena') { if (ICH()) { const w = heWartet; heWartet = {}; Object.entries(w).forEach(([k, v]) => team('masse', k, v)); } heStand(); return; }
-      if (ansicht === 'heute') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(...w); } hWartet = null; return; }
+      if (PSEITEN.includes(ansicht)) { const w = pWartet; pWartet = null; if (w && ICH()) w(); planStand(); return; }
+      if (ansicht === 'abhaken') { if (hWartet && ICH()) { const w = hWartet; hWartet = null; heuteSetzen(...w); } hWartet = null; return; }
+      if (pWartet) { const w = pWartet; pWartet = null; if (ICH()) { w(); return; } }
       zeige(); return;
     }
     if (t.id === 'ich-chip' || t.dataset.ichWechsel !== undefined) { anmeldung(true); return; }
@@ -948,6 +1001,9 @@
     }
     if (t.dataset.hefoto) { heSetzen(t.dataset.hefoto, Z.masse[t.dataset.hefoto] === 'ja' ? '' : 'ja'); if (window.MBTEAM && !ICH()) anmeldung(true); return; }
     if (t.id === 'he-kopieren') { heKopieren(t); return; }
+    if (t.dataset.dfertig) { druckSetzen(t.dataset.dfertig); return; }
+    if (t.dataset.sfertig) { const [k, n] = t.dataset.sfertig.split('|'); schrittSetzen(k, +n); return; }
+    if (t.dataset.pfertig) { planSetzen(t.dataset.pfertig); return; }
     if (t.dataset.bfertig) { bauFertig(t.dataset.bfertig); return; }
     if (t.dataset.balle) { bauAlleDa(t.dataset.balle); return; }
     if (t.id === 'b-drei') { bauDrei(t); return; }

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=799ca024">
+<link rel="stylesheet" href="assets/css/app.css?v=ccb92d46">
 <script>try{var t=localStorage.getItem('mb-bb-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body>
@@ -21,10 +21,14 @@
       </span>
       <span class="marke-text"><b>Messbox 13.10.26</b><small>Baubegleiter · Testreihe</small></span>
     </div>
-    <a href="#heute" data-ziel="heute"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8.5 14.5l2.5 2.5 4.5-5"/></svg><span>Teile abhaken</span></a>
-    <a href="#anleitung" data-ziel="anleitung"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Anleitung</span></a>
-    <a href="#helena" data-ziel="helena"><svg viewBox="0 0 24 24"><path d="M3 15 15 3l6 6L9 21zM7 11l2 2M10 8l2 2M13 5l2 2"/></svg><span>Für Helena</span></a>
-    <a href="#joshi" data-ziel="joshi"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Für Joshi</span></a>
+    <a href="#heute" data-ziel="heute"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8.5 14.5l2.5 2.5 4.5-5"/></svg><span>Heute</span></a>
+    <a href="#max" data-ziel="max"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Für Max</span></a>
+    <a href="#joshi" data-ziel="joshi"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Für Joshi</span></a>
+    <a href="#christian" data-ziel="christian"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Für Christian</span></a>
+    <a href="#helena" data-ziel="helena"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Für Helena</span></a>
+    <a href="#anleitung" data-ziel="anleitung"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Bauanleitung</span></a>
+    <a href="#abhaken" data-ziel="abhaken" class="nav-unter"><span>Teile abhaken</span></a>
+    <a href="#wofuer" data-ziel="wofuer"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Wofür das alles?</span></a>
     <div class="nav-mehr">
     <a href="#uebersicht" data-ziel="uebersicht"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Übersicht</span></a>
     <p class="nav-titel">Bauen</p>
@@ -50,11 +54,13 @@
 </div>
 <div class="gespeichert" id="gespeichert" aria-live="polite">gespeichert ✓</div>
 <button type="button" class="ich-chip" id="ich-chip" hidden>Anmelden</button>
-<script src="assets/js/daten.js?v=799ca024"></script>
-<script src="assets/js/extras.js?v=799ca024"></script>
-<script src="assets/js/joshi.js?v=799ca024"></script>
-<script src="assets/js/app.js?v=799ca024"></script>
-<script src="assets/js/team-config.js?v=799ca024"></script>
-<script src="assets/js/team.js?v=799ca024"></script>
+<script src="assets/js/daten.js?v=ccb92d46"></script>
+<script src="assets/js/extras.js?v=ccb92d46"></script>
+<script src="assets/js/platine.js?v=ccb92d46"></script>
+<script src="assets/js/plan.js?v=ccb92d46"></script>
+<script src="assets/js/wofuer.js?v=ccb92d46"></script>
+<script src="assets/js/app.js?v=ccb92d46"></script>
+<script src="assets/js/team-config.js?v=ccb92d46"></script>
+<script src="assets/js/team.js?v=ccb92d46"></script>
 </body>
 </html>

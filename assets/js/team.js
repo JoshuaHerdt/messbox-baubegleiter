@@ -5,7 +5,9 @@
   'use strict';
   const CFG = window.MB_SUPABASE || {};
   const ARTEN = ['vorhanden', 'fertig', 'hg', 'loet', 'ft', 'masse'];
-  const NAMEN = ['Joshi', 'Max', 'Helena'];
+  const NAMEN = Object.keys(window.MBNAMEN || { Joshi: 1, Max: 1, Helena: 1 });
+  // Die Datenbank erlaubt in „wer“ nur diese drei (quelle/supabase.sql). Haken von Christian stehen deshalb als { w: Wert, von: 'Christian' } in „wert“.
+  const DBNAMEN = ['Joshi', 'Max', 'Helena'], echt = z => z && z.wert && typeof z.wert === 'object' && typeof z.wert.von === 'string' ? { ...z, wer: z.wert.von, wert: z.wert.w } : z;
   const kodieren = s => String(s).replace(/[^A-Za-z0-9_\-.:@+]/g, c => '~' + c.charCodeAt(0).toString(16) + '~');
   let sb = null, bereit = false, zeilen = {};
   const zeitgeber = {}, ketten = {};
@@ -17,8 +19,8 @@
 
   function verteilen() {
     const g = { vorhanden: {}, fertig: {}, hg: {}, loet: {}, ft: {}, masse: {}, notizen: '', bestueckt: false, meta: {} };
-    for (const z of Object.values(zeilen)) {
-      if (!z || typeof z.art !== 'string') continue;
+    for (const r of Object.values(zeilen)) {
+      const z = echt(r); if (!z || typeof z.art !== 'string') continue;
       const key = String(z.schluessel), w = z.wert;
       g.meta[z.art + '|' + key] = { wer: NAMEN.includes(z.wer) ? z.wer : '?', zeit: z.zeit, an: !!w };
       if (ARTEN.includes(z.art)) {
@@ -45,6 +47,7 @@
     if (!wer) { window.MBAPP.anmelden(); return; }
     const id = art + '~~' + kodieren(key);
     const zeile = { id, art, schluessel: String(key), wert: wert === undefined ? null : wert, wer, zeit: new Date().toISOString() };
+    if (!DBNAMEN.includes(wer)) { zeile.wert = { w: zeile.wert, von: wer }; zeile.wer = DBNAMEN[0]; }
     zeilen[id] = zeile;                                    // sofort lokal zeigen
     const tu = () => {
       ketten[id] = (ketten[id] || Promise.resolve()).then(async () => {
