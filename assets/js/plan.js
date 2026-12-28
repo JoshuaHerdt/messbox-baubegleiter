@@ -29,7 +29,7 @@ window.MBPLAN = {
     },
     Christian: {
       kopf: 'Du baust heute an der Box und bereitest vor, was die anderen brauchen. Vorwissen brauchst du nicht.', liste: [
-        { id: 'schauen', t: 'Anschauen, wofür das alles ist', z: 5, bild: 'wofuer/box.webp', x: 'Sechs kurze Animationen. Danach weißt du, was hier gebaut wird.', l: [['Ansehen', '#wofuer']] },
+        { id: 'schauen', t: 'Anschauen, wofür das alles ist', z: 5, bild: 'wofuer/box.webp', x: 'Kurze Animationen. Danach weißt du, was hier gebaut wird und wem es hilft.', l: [['Ansehen', '#wofuer']] },
         { id: 'litzen', t: 'Litzen für Max und Joshi zuschneiden', z: 25, b: 'l9-2.webp', x: 'Schneide diese Kabel ab. Zieh bei den einzelnen Litzen an beiden Enden 5 mm Isolierung ab. Kleb an jedes Bündel ein Stück Klebeband mit dem Namen.', tab: [['W2: Litze rot, schwarz, gelb, blau', 'je 85 cm'], ['W4: graues Kabel mit 4 Adern', '95 cm'], ['W5: Litze rot, schwarz', 'je 35 cm'], ['W3: graues Kabel mit 6 Adern', '65 cm']], fuss: 'Kein Blau da? Dann nimm Grün. Bei W3 und W4 bleibt der graue Mantel dran.' },
         { id: 'rueckwand', t: 'Schellen an die Rückwand schrauben', z: 30, b: 'k5.webp', x: 'Sechs kleine Halter für die Kabel und eine Durchführung. Du brauchst nur Schraubendreher und Zange.', k: ['k5'] },
         { id: 'teile', t: 'Druckteile sauber machen', z: 20, b: 'd1.webp', x: 'Brich Stützen ab und glätte die Kanten mit dem Cutter. Schneide immer vom Finger weg.', k: ['d1'], v: ['gestern'] },
