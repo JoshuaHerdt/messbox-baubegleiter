@@ -15,3 +15,13 @@
 .b3-buehne { background: radial-gradient(circle at 50% 38%, #ffffff, #d5dbe0 95%); }
 @media (max-width: 760px) { .mh-kopf { grid-template-columns: minmax(0, 1fr); gap: 14px; } .mh-kopf img { order: -1; } }
 .b3-wahl .mh-orte li a { display: inline; height: auto; border: 0; background: none; color: var(--akzent); text-decoration: underline; } .b3-wahl .mh-orte b, .b3-wahl .mh-plan b, .b3-wahl .mh-liste b { display: inline; padding: 0; }
+/* Technik (30.12.2026): Tabellen, Kabelnummern, Hinweislinien */
+.mh-tab { overflow-x: auto; margin: 0 0 14px; } .mh-tab table { border-collapse: collapse; width: 100%; font-size: .97rem; line-height: 1.35; } .mh-tab th { text-align: left; font-weight: 650; border-bottom: 2px solid var(--linie); } .mh-tab th, .mh-tab td { padding: 7px 10px 7px 0; vertical-align: top; } .mh-tab td { border-bottom: 1px solid var(--linie); }
+.mh-nr, .b3-marken .nr { display: inline-flex; align-items: center; justify-content: center; min-width: 25px; height: 25px; padding: 0 5px; box-sizing: border-box; border-radius: 13px; color: #fff; font: 700 14px/1 var(--sans); border: 2px solid #fffdf8; box-shadow: 0 1px 4px #0005; }
+.mh-nr.r, .b3-marken .nr.r { background: #d42a2a; } .mh-nr.s, .b3-marken .nr.s { background: #1d1f24; } .mh-nr.b, .b3-marken .nr.b { background: #2b6fd0; }
+.b3-wahl .mh-tab b { display: inline; padding: 0; } .b3-wahl b.mh-nr { display: inline-flex; padding: 0 5px; }
+.mh-linien { position: absolute; inset: 0; width: 100%; height: 100%; } .mh-linien path { stroke: #22262d; stroke-width: 2; fill: none; }
+.mh-gut { margin: 0 0 14px !important; padding: 11px 14px; border-radius: 10px; border-left: 6px solid #2f8f4e; background: color-mix(in srgb, #2f8f4e 13%, transparent); }
+.b3-inhalt .mh-liste { margin: 0 0 14px; } .b3-inhalt h2 { font-size: 1.15rem; margin: 18px 0 8px; }
+.b3-marken .fest { font-size: 13px; line-height: 18px; padding: 0 6px; } .b3-marken .nr.fest { height: 21px; min-width: 21px; font-size: 13px; }
+@media (max-width: 760px) { .b3-marken .nr { height: 18px; min-width: 18px; padding: 0 3px; font-size: 11.5px; border-width: 1.5px; } .b3-marken .name { font-size: 11px; padding: 0 5px; } .b3-marken .fest { font-size: 10.5px; line-height: 13px; padding: 0 4px; } .b3-marken .nr.fest { height: 15px; min-width: 15px; font-size: 10px; border-width: 1px; } }
