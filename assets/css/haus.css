@@ -1,0 +1,17 @@
+/* Seite Modellhaus (haus.html), baut auf app.css und bau3d.css auf */
+.mh-kopf { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; margin: 10px 0 26px; }
+.mh-kopf h1 { margin: 0 0 10px; } .mh-kopf p { font-size: 1.08rem; line-height: 1.55; margin: 0 0 16px; }
+.b3-wahl .mh-kopf img { border-radius: var(--r); border: 1px solid var(--linie); aspect-ratio: auto; }
+.mh-zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; align-items: start; }
+.mh-liste { margin: 0; padding-left: 20px; line-height: 1.5; } .mh-liste li + li { margin-top: 7px; }
+.mh-orte { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .mh-orte li { line-height: 1.5; }
+.mh-plan { margin: 4px 0 16px; padding: 12px; border-radius: 12px; background: #fffdf8; color: #22262d; border: 1px solid var(--linie); }
+.mh-plan svg { display: block; width: 100%; height: auto; } .mh-plan figcaption { font-size: .95rem; line-height: 1.45; margin-top: 8px; }
+.mh-warn { margin: 0 0 14px !important; padding: 11px 14px; border-radius: 10px; border-left: 6px solid #e0a200; background: color-mix(in srgb, #e0a200 15%, transparent); }
+.mh-teile { margin: 0 0 14px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 7px; } .mh-teile li { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 16px; border: 1px solid var(--linie); font-size: .95rem; }
+.mh-teile i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid #0004; flex: none; }
+.mh-kabel { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; } .mh-kabel li { padding-left: 16px; border-left: 5px solid var(--f, #888); line-height: 1.45; }
+.b3-inhalt ol.mh-tun { margin: 0 0 14px; padding-left: 22px; font-size: 1.05rem; line-height: 1.5; } .mh-tun li + li { margin-top: 6px; }
+.b3-buehne { background: radial-gradient(circle at 50% 38%, #ffffff, #d5dbe0 95%); }
+@media (max-width: 760px) { .mh-kopf { grid-template-columns: minmax(0, 1fr); gap: 14px; } .mh-kopf img { order: -1; } }
+.b3-wahl .mh-orte li a { display: inline; height: auto; border: 0; background: none; color: var(--akzent); text-decoration: underline; } .b3-wahl .mh-orte b, .b3-wahl .mh-plan b, .b3-wahl .mh-liste b { display: inline; padding: 0; }
