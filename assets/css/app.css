@@ -850,7 +850,7 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .p-karte h2 { margin: 0 0 10px; font-size: 1.35rem; color: var(--f); } .p-karte img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 8px; background: radial-gradient(circle at 50% 38%, #fff, #e0ddd4 92%); margin-bottom: 10px; }
 .p-karte b { line-height: 1.3; } .p-karte small { margin-top: auto; padding-top: 8px; color: var(--text-2); font-size: .92rem; } .p-karte progress { width: 100%; height: 8px; margin-top: 8px; accent-color: var(--f); }
 .p-druck h2 { margin-bottom: 2px; } .p-druck p { margin: 0 0 8px; color: var(--text-2); } .p-druck div { display: grid; grid-template-columns: 60px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--linie); } .p-druck ol { margin: 0; padding-left: 20px; }
-.p-mehr { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0; } .p-mehr a { padding: 16px; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); color: var(--text); text-decoration: none; } .p-mehr a:hover { border-color: var(--akzent); } .p-mehr b { display: block; color: var(--akzent); } .p-mehr span { color: var(--text-2); font-size: .95rem; }
+.p-mehr { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0; } .p-mehr.p-eil { grid-template-columns: 1fr; margin: 0 0 20px; } .p-eil a { border-color: var(--akzent); border-width: 2px; } .p-mehr a { padding: 16px; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); color: var(--text); text-decoration: none; } .p-mehr a:hover { border-color: var(--akzent); } .p-mehr b { display: block; color: var(--akzent); } .p-mehr span { color: var(--text-2); font-size: .95rem; }
 .p-zahl { margin: 0 0 12px; font-weight: 600; font-size: 1.05rem; }
 .p-liste { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; max-width: 900px; }
 .p-liste > li { border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); } .p-liste > li.jetzt { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
@@ -881,7 +881,7 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 @media (max-width: 899px) { .ich-chip { position: absolute; } .b-buehne { aspect-ratio: auto; height: min(75vw, 46vh); } .toast { top: auto; bottom: 20px; } }
 @media (min-width: 641px) and (max-width: 899px) {
   .p-drei { grid-template-columns: repeat(3, minmax(0, 1fr)); } .p-karte { display: flex; } .p-karte img { margin-bottom: 10px; } .p-karte small { margin-top: auto; padding-top: 8px; }
-  .p-innen { grid-template-columns: 240px minmax(0, 1fr); } .p-mehr { grid-template-columns: 1fr 1fr; }
+  .p-innen { grid-template-columns: 240px minmax(0, 1fr); } .p-mehr:not(.p-eil) { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) { .p-karte { grid-template-rows: auto auto 1fr auto; } }
 /* Fehlersuche und Helena: im breiten, niedrigen Fenster nebeneinander statt gestapelt */
