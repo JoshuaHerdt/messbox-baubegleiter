@@ -1,4 +1,4 @@
-/* Modellhaus, erster Schritt „Alles zusammenholen" (31.12.2026): jedes Druckteil, jedes Kabel, Kleber und Werkzeug fliegt einmal auf den Tisch. Eine Liste (G) für Animation, Abhakliste und Übersicht. Maße in mm. */
+/* Modellhaus, die ersten zwei Schritte (31.12.2026): 1. alles fliegt auf den Tisch und ist ganz zu sehen, 2. Set für Set mit Namen. Eine Liste (G) für Animation, Abhakliste und Übersicht. Maße in mm. */
 window.HHOL = (() => {
   'use strict';
   const T3 = window.HT, { V, M, F, METALL, add, box, zyl, kugel, linie, rohr } = T3, gr = () => new THREE.Group(), GRAD = Math.PI / 180;
@@ -43,71 +43,88 @@ window.HHOL = (() => {
   // ---------------------------------------------------------- Die Liste. Druckteile: d = [[Namen im Modell, Drehung]], sonst m = [Modelle]. s: Abstand in der Zelle
   const n = (p, ...i) => i.map(k => `${p}_${k}`), VO = [-90, 0, 0], HI = [90, 0, 0], RE = [0, -90, 0], LI = [0, 90, 0], mal = (z, f) => Array.from({ length: z }, f), KA = { 1: [6, 'b'], 2: [6, 'b'], 3: [20, 'r'], 4: [25, 's'], 5: [10, 'r'], 6: [10, 's'], 7: [10, 'r'], 8: [6, 's'], 9: [35, 'r'], 10: [35, 's'], 11: [12, 'r'], 12: [12, 's'] }, FN = { r: 0xd42a2a, s: 0x1d1f24, b: 0x2b6fd0 };
   const G = [
-    { t: 'Haus: große Druckteile', k: 'Große Teile', ort: [-545, 385], sp: [215, 180, 180], ze: [190, 135], L: [
+    { t: 'Haus: große Druckteile', k: 'Große Teile', sp: [215, 180, 180], ze: [190, 135], L: [
       { n: 'Grundplatte', i: 'grün', d: [['04_0']] }, { n: 'Fußboden', i: 'braun', d: [['01_0']] }, { n: 'Wände', i: 'weiß, ein Teil', d: [['05_0']] },
       { n: 'Dach vorne', i: 'rot, mit zwei langen Schlitzen', d: [['11_0', [-35, 0, 0]]] }, { n: 'Dach hinten', i: 'rot', d: [['12_0', [35, 0, 0]]] }, { n: 'Dachboden', i: 'grau, mit eckiger Luke', d: [['16_0']] }] },
-    { t: 'Dach: kleine Druckteile', k: 'Dach', ort: [-565, 85], sp: [180, 180, 130], ze: [135, 50], L: [
+    { t: 'Dach: kleine Druckteile', k: 'Dach', sp: [180, 180, 130], ze: [135, 50], L: [
       { n: '2 Giebel', i: 'weiß', s: 14, d: [['15_1', LI], ['15_0', RE]] }, { n: 'Dachträger', i: 'braun', d: [['17_0', LI]] }, { n: 'Schornstein', i: 'rot', d: [['13_0']] },
       { n: 'Firstkappe', i: 'rot', d: [['14_0']] }, { n: '2 Dachrinnen', i: 'grau', s: 8, hoch: 1, d: [['18_0'], ['18_1']] }, { n: '2 Giebelfenster', i: 'grau', s: 10, d: [['08_1', LI], ['08_0', RE]] }] },
-    { t: 'Garten und Wege', k: 'Garten', ort: [-545, -145], sp: [210, 95, 85], ze: [60, 66, 42], L: [
+    { t: 'Garten und Wege', k: 'Garten', sp: [210, 95, 85], ze: [60, 66, 42], L: [
       { n: 'Terrasse', i: 'braun', d: [['02_0']] }, { n: 'Weg mit Türstufe', i: 'grau', d: [['03_0']] }, { n: 'Briefkasten', i: 'rot', d: [['33_0']] },
       { n: '2 Zäune', i: 'weiß', s: 8, hoch: 1, d: [['30_0', [0, 90, 90]], ['30_1', [0, 90, 90]]] }, { n: 'Tanne', i: 'grün', d: [['31_0']] }, { n: '4 Büsche', i: 'grün', s: 6, d: n('32', 0, 1, 2, 3).map(x => [x]) },
       { n: 'Schild', i: 'weiß mit schwarzer Schrift', d: [['34_0', [0, 0, 0], '34S_0']] }] },
-    { t: 'Fenster, Tür und Läden', k: 'Fenster und Tür', ort: [-545, -355], sp: [140, 140], ze: [68, 50], L: [
+    { t: 'Fenster, Tür und Läden', k: 'Fenster und Tür', sp: [140, 140], ze: [68, 50], L: [
       { n: 'Panoramafenster', i: 'grau', d: [['06_0', VO]] }, { n: 'Haustür', i: 'blau', d: [['09_0', VO]] },
       { n: '3 Fenster', i: 'grau', s: 8, d: [['07_0', [90, 0, 180]], ['07_1', [0, -90, -90]], ['07_2', [0, 90, 90]]] }, { n: '8 Fensterläden', i: 'blau', s: 5, d: [...n('10', 0, 1, 2, 3).map(x => [x, [90, 0, 180]]), ...n('10', 4, 6).map(x => [x, [0, -90, -90]]), ...n('10', 5, 7).map(x => [x, [0, 90, 90]])] }] },
-    { t: 'Fernseher und Möbel', k: 'Fernseher, Möbel', ort: [30, 175], sp: [108, 108, 76, 70], ze: [70, 66, 50], L: [
+    { t: 'Fernseher und Möbel', k: 'Fernseher, Möbel', sp: [108, 108, 76, 70], ze: [70, 66, 50], L: [
       { n: 'Medienwand', i: 'weiß', d: [['19_0', VO]] }, { n: 'Rückwand', i: 'weiß', d: [['20_0', HI]] }, { n: 'Rahmen', i: 'grau', d: [['21_0', VO]] }, { n: 'Bildschirm', i: 'weiß, dünn', d: [['22_0', VO]] },
       { n: 'Küche', i: 'weiß', d: [['27_0']] }, { n: 'Esstisch', i: 'braun', d: [['28_0']] }, { n: '3 Hocker', i: 'braun', s: 6, d: n('29', 0, 1, 2).map(x => [x]) }, { n: 'Pflanze', i: 'grün', d: [['26_0']] },
       { n: 'Sofa', i: 'blau', d: [['23_0', [0, 0, 180]]] }, { n: 'Teppich', i: 'rot', d: [['24_0']] }, { n: 'Couchtisch', i: 'braun', d: [['25_0']] }] },
-    { t: 'Ventilator und Strom', k: 'Ventilator, Strom', ort: [30, 450], sp: [140, 140, 135], ze: [178, 86], L: [
-      { n: 'Käfig', i: 'grau, noch nicht gedruckt', d: [['35_0', VO]] }, { n: 'Motor mit Propeller', i: 'Kabel sind schon dran', m: () => [W.motor()] }, { n: '3 PV-Module', i: 'SM330, je 0,5 V', s: 7, m: () => mal(3, W.modul) },
-      { n: 'Fuß', i: 'grau, noch nicht gedruckt', d: [['36_0', [0, 0, 0], '36S_0']] }, { n: 'Batteriehalter', i: 'für 1 × AA, mit Kabel 13 und 14', m: () => [W.halter()] }, { n: 'AA-Batterie', i: '1,5 V', m: () => [W.batterie()] }] },
-    { t: 'Kleine Elektronik', k: 'Elektronik', ort: [30, -65], sp: [66, 66, 66], ze: [48, 48], L: [
+    { t: 'Kleine Elektronik', k: 'Elektronik', sp: [66, 66, 66], ze: [48, 48], L: [
       { n: 'Kippschalter', i: 'MTS-103, EIN-AUS-EIN, mit 2 Muttern', m: () => [W.schalter()] }, { n: 'Wandler', i: 'blau, macht aus 1,5 V 5 V', m: () => [W.wandler()] }, { n: 'LED', i: '5 mm, warmweiß', m: () => [W.led()] },
       { n: 'Widerstand', i: '220 Ω, rot, rot, braun, gold', m: () => [W.ohm()] }, { n: 'JST-Stecker', i: '2-polig, mit rotem und schwarzem Kabel', m: () => [W.jst()] }, { n: 'Stiftleiste', i: '2-polig, passt in den JST-Stecker', m: () => [W.leiste()] }] },
-    { t: 'Litze und Kabel', k: 'Kabel', ort: [545, 420], sp: [145, 145, 145], ze: [100, 246], L: [
+    { t: 'Ventilator und Strom', k: 'Ventilator, Strom', sp: [140, 140, 135], ze: [178, 86], L: [
+      { n: 'Käfig', i: 'grau, noch nicht gedruckt', d: [['35_0', VO]] }, { n: 'Motor mit Propeller', i: 'Kabel sind schon dran', m: () => [W.motor()] }, { n: '3 PV-Module', i: 'SM330, je 0,5 V', s: 7, m: () => mal(3, W.modul) },
+      { n: 'Fuß', i: 'grau, noch nicht gedruckt', d: [['36_0', [0, 0, 0], '36S_0']] }, { n: 'Batteriehalter', i: 'für 1 × AA, mit Kabel 13 und 14', m: () => [W.halter()] }, { n: 'AA-Batterie', i: '1,5 V', m: () => [W.batterie()] }] },
+    { t: 'Litze und Kabel', k: 'Kabel', sp: [145, 145, 145], ze: [100, 246], L: [
       { n: 'Litze rot, 1 m', i: 'für Kabel 3, 5, 7, 9 und 11', m: () => [W.litze(FN.r)] }, { n: 'Litze schwarz, 1 m', i: 'für Kabel 4, 6, 8, 10 und 12', m: () => [W.litze(FN.s)] }, { n: 'Litze blau, 15 cm', i: 'für Kabel 1 und 2', m: () => [W.litze(FN.b)] }], kabel: 1 },
-    { t: 'Kleben und Isolieren', k: 'Kleben', ort: [30, -225], sp: [92, 92, 92, 92], ze: [92, 56], L: [
+    { t: 'Kleben und Isolieren', k: 'Kleben', sp: [92, 92, 92, 92], ze: [92, 56], L: [
       { n: 'Sekundenkleber', i: 'für die Druckteile', m: () => [W.kleber()] }, { n: 'doppelseitiges Klebeband', i: 'dünn, für Module, Wandler und Batteriehalter', m: () => [W.rolle(0xf4f1e6, 27, 14)] }, { n: 'Isolierband', i: 'eine Lage um den Wandler', m: () => [W.rolle(0x1d1f24, 28, 17, 0xe8e8e4)] }, { n: 'Klebeband', i: 'zum Beschriften, dazu für Kabel 4', m: () => [W.rolle(0xe9d489, 29, 19)] },
       { n: 'Schlauch 2,5 mm', i: 'Schrumpfschlauch: 6 × 2 cm und 2 × 1 cm, einer davon zum Üben', m: () => [W.schlauch(2.5, [[20, FN.r], [20, FN.r], [20, FN.r], [20, FN.s], [20, FN.s], [20, FN.s], [10, FN.r], [10, FN.s]])] }, { n: 'Schlauch 3,5 mm', i: 'Schrumpfschlauch: 1 × 3 cm und 3 × 1 cm', m: () => [W.schlauch(3.5, [[30, FN.r], [10, FN.r], [10, FN.r], [10, FN.r]])] }, { n: 'Schlauch 5 mm', i: 'Schrumpfschlauch: 1 × 3 cm', m: () => [W.schlauch(5, [[30, FN.s]])] }] },
-    { t: 'Löten und Messen', k: 'Löten, Messen', ort: [545, 45], sp: [185, 150, 175], ze: [142, 180], L: [
+    { t: 'Löten und Messen', k: 'Löten, Messen', sp: [185, 150, 175], ze: [142, 180], L: [
       { n: 'Lötkolben im Ständer', i: 'etwa 350 °C', m: () => [W.kolben()] }, { n: 'Lötzinn', m: () => [W.zinn()] }, { n: 'Schutzbrille', m: () => [W.brille()] },
       { n: 'Multimeter', i: 'mit 2 Messspitzen', m: () => [W.messer()] }, { n: 'Seitenschneider', i: 'zum Schneiden und Abisolieren', m: () => [W.zange(0)] }, { n: 'Heißluft oder Feuerzeug', i: 'eins davon reicht, für den Schrumpfschlauch', s: 14, m: () => [W.foehn(), W.feuerzeug()] }] },
-    { t: 'Werkzeug', k: 'Werkzeug', ort: [545, -355], sp: [105, 105, 105, 105], ze: [205, 205], L: [
+    { t: 'Werkzeug', k: 'Werkzeug', sp: [105, 105, 105, 105], ze: [205, 205], L: [
       { n: 'Flachzange', i: 'für Stützen und Muttern', m: () => [W.zange(1)] }, { n: 'Cutter', m: () => [W.cutter()] }, { n: 'Kreuz, klein', i: 'Schraubendreher für die Klemmen der Module', m: () => [W.schrauber(1)] }, { n: 'Schlitz, klein', i: 'Schraubendreher für die Nuten im Dach', m: () => [W.schrauber(0)] },
       { n: 'Feile', i: 'nur falls etwas klemmt', m: () => [W.feile()] }, { n: 'Schere', i: 'für das Klebeband', m: () => [W.schere()] }, { n: 'Lineal und Stift', s: 12, m: () => [W.lineal(), W.stift()] }, { n: 'Halogenlampe', i: 'oder Sonne, zum Testen', m: () => [W.lampe()] }] },
   ];
   const summe = L => L.reduce((a, b) => a + b, 0);
-  // Zeiten und Kamera: je Gruppe hinfahren, alles landet nacheinander, kurz stehen bleiben
-  let t = 0; const kam = [];
-  for (const g of G) { g.b = summe(g.sp); g.h = summe(g.ze); const z = g.L.length + (g.kabel ? 12 : 0), takt = g.kabel ? .2 : .26; g.a = t; g.L.forEach((x, i) => { x.a = t + .55 + i * takt; }); g.ka = t + .55 + g.L.length * takt; g.d = Math.max(g.b / .69, g.h * .86 / .415); kam.push([t + .7, 0, 60, g.ort[0], g.ort[1] - g.d * .012, 6, g.d]); t += .55 + z * takt + 3; g.e = t; kam.push([t, 0, 60, g.ort[0], g.ort[1] - g.d * .012, 6, g.d]); }
-  const ENDE = t + 1.3; kam.push([ENDE, 0, 56, -20, 20, 0, 2520], [ENDE + 5, -7, 50, -20, 20, 0, 2520]);
+  // Platz auf dem Tisch: drei Spalten, Zahlen = Nummer des Sets in G
+  const PLAN = [[[0], [1], [2, 3], [4, 5]], [[6], [7], [8]], [[9], [10]]], LUFT = 66, FARBE = [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2].map(i => [0x5a877c, 0x7c9cc0, 0xc4a878][i]);
+  for (const g of G) { g.b = summe(g.sp); g.h = summe(g.ze); g.d = Math.max(g.b / .69, g.h * .86 / .415); }
+  const breit = PLAN.map(S => Math.max(...S.map(z => summe(z.map(i => G[i].b)) + (z.length - 1) * 44))), GB = summe(breit) + 2 * 62, GH = Math.max(...PLAN.map(S => summe(S.map(z => Math.max(...z.map(i => G[i].h)))) + S.length * LUFT));
+  PLAN.forEach((S, k) => { const x0 = -GB / 2 + summe(breit.slice(0, k)) + k * 62; let y = GH / 2; for (const z of S) { y -= LUFT; const h = Math.max(...z.map(i => G[i].h)), w = summe(z.map(i => G[i].b)), l = z.length > 1 ? (breit[k] - w) / (z.length - 1) : 0; let x = z.length > 1 ? x0 : x0 + (breit[k] - w) / 2; for (const i of z) { G[i].ort = [x + G[i].b / 2, y - G[i].h / 2]; x += G[i].b + l; } y -= h; } });
+  const GANZ = [0, 64, 0, -20, 0, Math.max(GB / .655, GH * .9 / .42)];
 
-  // c: { teile, extra, tick, marke, sonne, kamera, orbit }
-  function holen(c) {
-    const dreh = r => new THREE.Quaternion().setFromEuler(new THREE.Euler(...r.map(x => x * GRAD), 'ZYX')), liste = document.querySelectorAll('.mh-holen section');
-    const tisch = T3.matte(1900, 1560); tisch.position.set(-20, 0, 0); c.extra.add(tisch);
+  // Zeiten: g.v = Set fliegt in Schritt 1 herein; g.a … g.e = Set in Schritt 2 im Bild, x.a = Name erscheint
+  let t = 3; const kam = [[2.4, ...GANZ]];
+  G.forEach((g, i) => { g.v = .5 + i * .95; const takt = g.kabel ? .2 : .3, n = g.L.length + (g.kabel ? 12 : 0), k = [0, 60, g.ort[0], g.ort[1] - g.d * .012, 6, g.d]; g.a = t; g.L.forEach((x, j) => { x.a = t + 1 + j * takt; }); g.ka = t + 1 + g.L.length * takt; kam.push([t + .9, ...k]); t += 1 + n * takt + 3.2; g.e = t; kam.push([t, ...k]); });
+  const T1 = .5 + G.length * .95 + 5, T2 = t + 3; kam.push([t + 1.2, ...GANZ]);
+
+  // c: { teile, extra, tick, marke, sonne }
+  let aktiv = -1;
+  const holen = sets => c => {
+    const dreh = r => new THREE.Quaternion().setFromEuler(new THREE.Euler(...r.map(x => x * GRAD), 'ZYX')), liste = document.querySelectorAll('.mh-holen section'), tisch = T3.matte(GB + 260, GH + 420); tisch.position.set(0, 0, -.4); c.extra.add(tisch); aktiv = -1;
     const platz = (g, i) => { let s = i, z = 0; while (s >= g.sp.length) { s -= g.sp.length; z++; } return [g.ort[0] - g.b / 2 + summe(g.sp.slice(0, s)) + g.sp[s] / 2, g.ort[1] + g.h / 2 - summe(g.ze.slice(0, z)) - g.ze[z] / 2]; };
-    const flug = (objekte, a, g, k) => { const v = V((k % 2 ? 1 : -1) * g.b * .75, g.h * .2, g.d * .3); c.tick.push(t => { const x = Math.min(1, Math.max(0, (t - a) / .85)), w = 1 - Math.pow(1 - x, 3); for (const o of objekte) { o.o.visible = t >= a; o.o.position.copy(o.z).addScaledVector(v, 1 - w); } }); };
-    for (const g of G) {
-      c.marke(g.t, [g.ort[0], g.ort[1] + g.h / 2 + g.d * .035, 0], g.a + .5, g.e - .1, 'mh-gruppe'); c.marke(g.k, [g.ort[0], g.ort[1], 40], ENDE - .2, 1e9, 'name');
+    // Schritt 1: herfliegen. Schritt 2: liegt schon da und hüpft kurz, wenn der Name kommt
+    const flug = (L, g, k, a) => { const v = V((k % 2 ? 1 : -1) * 260, -120, 420), f = g.v + k * .045; c.tick.push(sets ? t => { const x = (t - a) / .55, h = x > 0 && x < 1 ? Math.sin(x * Math.PI) * g.d * .03 : 0; for (const o of L) { o.o.visible = true; o.o.position.copy(o.z); o.o.position.z += h; } } : t => { const x = Math.min(1, Math.max(0, (t - f) / .95)), w = Math.pow(1 - x, 3); for (const o of L) { o.o.visible = t >= f; o.o.position.copy(o.z).addScaledVector(v, w); } }); };
+    G.forEach((g, gi) => {
+      const [gx, gy] = g.ort, oben = gy + g.h / 2, f = new THREE.Mesh(new THREE.PlaneGeometry(g.b + 26, g.h + 22), M(FARBE[gi], { roughness: .95, envMapIntensity: .2 })); f.position.set(gx, gy - 1, -.1); f.receiveShadow = true; c.extra.add(f); if (!sets) c.tick.push(t => { f.visible = t >= g.v - .1; });
+      const kurz = `${gi + 1} ${g.k}`, y0 = oben + 34; if (sets) { c.marke(kurz, [gx, y0, 0], 0, 2.6, 'name'); c.marke(kurz, [gx, y0, 0], T2 - 1.9, 1e9, 'name'); c.marke(`Set ${gi + 1}: ${g.t}`, [gx, oben + g.d * .04, 0], g.a + .7, g.e - .1, 'mh-gruppe'); } else c.marke(kurz, [gx, y0, 0], g.v + .7, 1e9, 'name');
       g.L.forEach((e, i) => {
-        const [x, y] = platz(g, i), O = []; let B = [];                              // B: Maße jedes Stücks
+        const [x, y] = platz(g, i), O = [], B = [];                                   // B: Maße jedes Stücks
         if (e.d) for (const [name, r = [0, 0, 0], dazu] of e.d) { const o = c.teile[name], q = dreh(r).multiply(o.userData.q); o.geometry.computeBoundingBox(); const m = new THREE.Matrix4().compose(V(0, 0, 0), q, o.scale), b = new THREE.Box3(), P = o.geometry.attributes.position, v = V(0, 0, 0); for (let j = 0; j < P.count; j++) b.expandByPoint(v.fromBufferAttribute(P, j).applyMatrix4(m)); o.quaternion.copy(q); B.push({ b, o: [[o, V(0, 0, 0)]] }); if (dazu) { const u = c.teile[dazu]; B[B.length - 1].o.push([u, u.userData.p.clone().sub(o.userData.p)]); } }
         else for (const o of e.m()) { o.updateMatrixWorld(true); B.push({ b: new THREE.Box3().setFromObject(o), o: [[o, V(0, 0, 0)]] }); c.extra.add(o); }
         const ax = e.hoch ? 'y' : 'x', G2 = B.map(b => b.b.max[ax] - b.b.min[ax]), ges = summe(G2) + (B.length - 1) * (e.s || 0); let p = -ges / 2, vorn = 0;
         B.forEach(({ b, o }, j) => { const m = b.getCenter(V(0, 0, 0)), mitte = V(x, y, 0); mitte[ax] += p + G2[j] / 2; p += G2[j] + (e.s || 0); for (const [u, w] of o) O.push({ o: u, z: V(mitte.x - m.x, mitte.y - m.y, .1 - b.min.z).add(w) }); vorn = Math.min(vorn, mitte.y - y - (b.max.y - b.min.y) / 2); });
-        flug(O, e.a, g, i); c.marke(e.n, [x, y + vorn - g.d * .02, 0], e.a + .6, g.e - .1, 'name');
+        flug(O, g, i, e.a); if (sets) c.marke(e.n, [x, y + vorn - g.d * .02, 0], e.a + .1, g.e - .1, 'name');
       });
-      if (g.kabel) { const x0 = g.ort[0] - 178, y0 = g.ort[1] + g.h / 2 - g.ze[0] - 25; for (let i = 1; i <= 12; i++) { const [cm, f] = KA[i], o = W.kabel(FN[f], cm * 10), z = V(x0 + cm * 5, y0 - (i - 1) * 19.4, .1), a = g.ka + (i - 1) * .2; c.extra.add(o); flug([{ o, z }], a, g, 1); c.marke(String(i), [x0 - 14, z.y, 0], a + .6, g.e - .1, 'nr fest ' + f); c.marke(cm + ' cm', [x0 + cm * 10 + 22, z.y, 0], a + .6, g.e - .1, 'name fest'); } }
-    }
-    const s = c.sonne, S = s.shadow.camera; let alt = -1;                              // Licht und Schatten fahren mit
-    c.tick.push(t => { let i = G.findIndex(g => t < g.e); if (i === alt) return; alt = i; const g = G[i], w = g ? Math.max(g.b, g.h) * .75 + 40 : 1000, k = Math.max(1, w / 260), z = g ? V(g.ort[0], 0, -g.ort[1]) : V(-20, 0, -20); s.target.position.copy(z); s.position.set(-170 * k, 330 * k, 260 * k).add(z); Object.assign(S, { left: -w, right: w, top: w, bottom: -w, near: 20, far: 1000 * k }); S.updateProjectionMatrix(); s.shadow.normalBias = w / 260; liste.forEach((e, j) => e.classList.toggle('an', j === i)); });
-  }
+      if (g.kabel) { const x0 = gx - 178, y1 = oben - g.ze[0] - 25; for (let i = 1; i <= 12; i++) { const [cm, f] = KA[i], o = W.kabel(FN[f], cm * 10), z = V(x0 + cm * 5, y1 - (i - 1) * 19.4, .1), a = g.ka + (i - 1) * .2; c.extra.add(o); flug([{ o, z }], g, 3 + i, a); if (sets) { c.marke(String(i), [x0 - 14, z.y, 0], a + .1, g.e - .1, 'nr fest ' + f); c.marke(cm + ' cm', [x0 + cm * 10 + 22, z.y, 0], a + .1, g.e - .1, 'name fest'); } } }
+    });
+    const s = c.sonne, S = s.shadow.camera; let alt = -2;                              // Licht und Schatten fahren mit
+    c.tick.push(t => { const i = sets ? G.findIndex(g => t >= g.a && t < g.e) : -1; if (i === alt) return; alt = aktiv = i; const g = G[i], w = g ? Math.max(g.b, g.h) * .75 + 40 : GB * .6, k = Math.max(1, w / 260), z = g ? V(g.ort[0], 0, -g.ort[1]) : V(0, 0, 0); s.target.position.copy(z); s.position.set(-170 * k, 330 * k, 260 * k).add(z); Object.assign(S, { left: -w, right: w, top: w, bottom: -w, near: 20, far: 1000 * k }); S.updateProjectionMatrix(); s.shadow.normalBias = w / 260; liste.forEach((e, j) => e.classList.toggle('an', j === i)); });
+  };
 
   const LS = 'mb-haus-da', lies = () => { try { return new Set(JSON.parse(localStorage.getItem(LS) || '[]')); } catch (e) { return new Set(); } }, ALLE = G.flatMap(g => g.L.map(e => e.n));
-  const html = () => `<p>Holt <b>alles auf einen Tisch</b>, bevor ihr anfangt. Hakt ab, was da ist. Tippt auf eine Überschrift, dann seht ihr diese Teile im Bild.</p><p class="mh-stand" id="hhstand" role="status"></p><div class="mh-holen">${G.map((g, j) => `<section><button type="button" data-j="${j}">${g.t}</button><ul>${g.L.map(e => `<li><label><input type="checkbox" value="${e.n}"><span><b>${e.n}</b>${e.i ? `<small>${e.i}</small>` : ''}</span></label></li>`).join('')}</ul>${g.kabel ? '<p>Die Kabel 1 bis 12 schneidet ihr erst später daraus. Nehmt Silikonlitze mit 0,14 bis 0,25 mm².</p>' : ''}</section>`).join('')}</div><p class="mh-warn">Der Ventilator (Käfig und Fuß) ist noch nicht gedruckt. Zuerst müssen wir Motor und Propeller messen. Bis dahin könnt ihr alles andere schon bauen.</p>`;
-  function nach(el, springe) { const da = lies(), zeig = () => { const z = ALLE.filter(x => da.has(x)).length; el.querySelector('#hhstand').textContent = z === ALLE.length ? 'Alles da. Ihr könnt anfangen.' : `${z} von ${ALLE.length} da`; }; el.querySelectorAll('.mh-holen input').forEach(i => { i.checked = da.has(i.value); i.onchange = () => { i.checked ? da.add(i.value) : da.delete(i.value); try { localStorage.setItem(LS, JSON.stringify([...da])); } catch (e) { /* ohne Speicher */ } zeig(); }; }); el.querySelectorAll('.mh-holen button').forEach(b => { b.onclick = () => { const g = G[b.dataset.j]; springe(g.a + .7, g.e - .3); }; }); zeig(); }
-  return { G, W, KA, ENDE, schritt: { t: 'Alles zusammenholen', teile: [['alle Druckteile', 'weiss'], ['Technik und Kabel', 'kauf'], ['Kleber und Band', 'rot'], ['Werkzeug', 'blau']], T: ENDE + 5, kam, x: html(), holen, nach } };
+  const stand = (el, da) => { const z = ALLE.filter(x => da.has(x)).length; el.querySelector('#hhstand').textContent = z === ALLE.length ? 'Alles da. Ihr könnt anfangen.' : `${z} von ${ALLE.length} abgehakt`; };
+  const html1 = () => `<p>So sieht es aus, wenn <b>alles auf dem Tisch</b> liegt: jedes Druckteil, jedes Kabel, Kleber und Werkzeug. Die Teile liegen in <b>${G.length} Sets</b>.</p><ol class="mh-sets">${G.map(g => `<li>${g.t}</li>`).join('')}</ol><p>Holt alles zusammen, bevor ihr anfangt. Im nächsten Schritt seht ihr jedes Set groß, mit allen Namen und zum Abhaken.</p><p class="mh-stand" id="hhstand" role="status"></p>`;
+  const html2 = () => `<p>Jetzt kommt ein Set nach dem anderen. Tippt auf ein Set, dann bleibt es im Bild stehen. Hakt ab, was da ist.</p><div class="mh-blatt"><button type="button" class="knopf zweit" data-v="-1">← Set davor</button><button type="button" class="knopf" data-v="1">Nächstes Set →</button></div><p class="mh-stand" id="hhstand" role="status"></p><div class="mh-holen">${G.map((g, j) => `<section><button type="button" data-j="${j}">Set ${j + 1}: ${g.t}</button><ul>${g.L.map(e => `<li><label><input type="checkbox" value="${e.n}"><span><b>${e.n}</b>${e.i ? `<small>${e.i}</small>` : ''}</span></label></li>`).join('')}</ul>${g.kabel ? '<p>Die Kabel 1 bis 12 schneidet ihr erst später daraus. Nehmt Silikonlitze mit 0,14 bis 0,25 mm².</p>' : ''}</section>`).join('')}</div><p class="mh-warn">Der Ventilator (Käfig und Fuß) ist noch nicht gedruckt. Zuerst müssen wir Motor und Propeller messen. Bis dahin könnt ihr alles andere schon bauen.</p>`;
+  function nach(el, springe) {
+    const da = lies(), zu = j => { const g = G[j]; springe(g.a + .7, g.e - .3); };
+    el.querySelectorAll('.mh-holen input').forEach(i => { i.checked = da.has(i.value); i.onchange = () => { i.checked ? da.add(i.value) : da.delete(i.value); try { localStorage.setItem(LS, JSON.stringify([...da])); } catch (e) { /* ohne Speicher */ } stand(el, da); }; });
+    el.querySelectorAll('.mh-holen button').forEach(b => { b.onclick = () => zu(+b.dataset.j); }); el.querySelectorAll('.mh-blatt button').forEach(b => { b.onclick = () => { const v = +b.dataset.v; zu(aktiv < 0 ? (v > 0 ? 0 : G.length - 1) : (aktiv + v + G.length) % G.length); }; }); stand(el, da);
+  }
+  return { G, W, KA, T1, T2, schritte: [
+    { t: 'Alles zusammenholen', teile: [['alle Druckteile', 'weiss'], ['Technik und Kabel', 'kauf'], ['Kleber und Band', 'rot'], ['Werkzeug', 'blau']], T: T1, kam: [[0, ...GANZ.slice(0, 5), GANZ[5] * 1.08], [T1, ...GANZ]], x: html1(), holen: holen(false), nach },
+    { t: 'Teile in Sets erkennen', teile: [[`${G.length} Sets`, 'kauf'], [`${ALLE.length} Punkte zum Abhaken`, 'gruen']], T: T2, kam, x: html2(), holen: holen(true), nach }] };
 })();
