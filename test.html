@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Messbox testen</title>
+<style>
+:root{--papier:#f5f2ea;--flaeche:#fffdf8;--flaeche-2:#eee9dd;--linie:#ddd5c4;--text:#22262d;--text-2:#5d6371;--akzent:#2c5d8f;--akzent-hell:#e2ebf4;--at:#fff;--gut:#2d7a4e;--gut-hell:#e1f0e6;--warn:#946000;--warn-hell:#faefd5;--stopp:#b13a2a;--stopp-hell:#f7e2de;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--papier:#15181d;--flaeche:#1d2128;--flaeche-2:#272c34;--linie:#353b46;--text:#e8eaef;--text-2:#a6acb9;--akzent:#82b2e2;--akzent-hell:#213449;--at:#0d1520;--gut:#6dc394;--gut-hell:#1c3327;--warn:#e5b45b;--warn-hell:#392e17;--stopp:#f08b7b;--stopp-hell:#3c211d;color-scheme:dark}}
+:root[data-theme=dark]{--papier:#15181d;--flaeche:#1d2128;--flaeche-2:#272c34;--linie:#353b46;--text:#e8eaef;--text-2:#a6acb9;--akzent:#82b2e2;--akzent-hell:#213449;--at:#0d1520;--gut:#6dc394;--gut-hell:#1c3327;--warn:#e5b45b;--warn-hell:#392e17;--stopp:#f08b7b;--stopp-hell:#3c211d;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--papier);color:var(--text);font:400 1.05rem/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+a{color:var(--akzent)}h1{font-size:1.7rem;line-height:1.2;margin:.2em 0 .3em;text-wrap:balance}h2{font-size:1.2rem;margin:0 0 8px}p{margin:.4em 0}
+.oben{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stand{display:inline-flex;gap:8px;align-items:center;padding:6px 13px;border-radius:99px;font-weight:600;font-size:.92rem;background:var(--flaeche-2);color:var(--text-2)}
+.stand i{width:10px;height:10px;border-radius:50%;background:currentColor}.stand.gut{background:var(--gut-hell);color:var(--gut)}.stand.stopp{background:var(--stopp-hell);color:var(--stopp)}
+.k{background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:16px 18px;margin:14px 0}
+button,.kn{font:inherit;font-weight:600;min-height:50px;padding:0 18px;border-radius:11px;border:1.5px solid var(--akzent);background:var(--akzent);color:var(--at);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+button.z,.kn.z{background:transparent;color:var(--akzent)}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button.g{min-height:60px;font-size:1.12rem;width:100%}.reihe{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.kl{color:var(--text-2);font-size:.93rem}
+.teile{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.t{border:1px solid var(--linie);border-radius:12px;padding:11px 13px;background:var(--papier)}
+.t b{display:flex;justify-content:space-between;gap:8px}.t b em{font-style:normal;font-size:.84rem;padding:1px 9px;border-radius:99px;background:var(--flaeche-2);color:var(--text-2);white-space:nowrap;align-self:flex-start}
+.t.gut b em{background:var(--gut-hell);color:var(--gut)}.t.schlecht b em{background:var(--stopp-hell);color:var(--stopp)}.t.warn b em{background:var(--warn-hell);color:var(--warn)}
+.t p{font-size:.93rem;color:var(--text-2);margin:5px 0 0}.t a{font-size:.93rem;font-weight:600}
+.sch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.sch button{min-height:64px;flex-direction:column;line-height:1.25}.sch small{font-weight:400;font-size:.84rem}.sch button.an{background:var(--warn);border-color:var(--warn);color:var(--papier)}
+.warnung{background:var(--warn-hell);border-radius:11px;padding:11px 14px;margin:10px 0;font-size:.96rem}.warnung b{color:var(--warn)}
+.stopp-k{background:var(--stopp-hell)}.stopp-k b{color:var(--stopp)}
+canvas{width:100%;height:150px;display:block;border-radius:10px;background:var(--flaeche-2);margin-top:10px}
+#frage h2{font-size:1.45rem}#frage .zahl{color:var(--text-2);font-weight:600;font-size:.92rem}progress{width:100%;height:8px;accent-color:var(--akzent)}
+.erg{list-style:none;margin:10px 0 0;padding:0}.erg li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--linie)}.erg li:first-child{border:0}.erg i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--flaeche-2);color:var(--text-2)}.erg .gut i{background:var(--gut-hell);color:var(--gut)}.erg .schlecht i{background:var(--stopp-hell);color:var(--stopp)}.erg p{margin:2px 0 0;font-size:.95rem;color:var(--text-2)}
+details{border-top:1px solid var(--linie);padding:4px 0}summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-weight:600}ol{padding-left:22px}li{margin:4px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--flaeche-2);padding:1px 6px;border-radius:6px;font-size:.93em}
+textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--linie);border-radius:10px;padding:10px;background:var(--papier);color:var(--text)}
+.wege{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:10px}.wege section{border:1px solid var(--linie);border-radius:12px;padding:14px 16px;background:var(--papier);display:flex;flex-direction:column}.wege section>:last-child{margin-top:auto}.wege h3{margin:0 0 4px;font-size:1.06rem}
+#spur{height:10px;border-radius:99px;background:var(--flaeche-2);overflow:hidden;margin:12px 0 6px}#spur i{display:block;height:100%;width:0;background:var(--akzent)}
+@media (max-width:520px){.reihe button,.reihe .kn{flex:1 1 100%}}
+</style>
+<script>try{var t=localStorage.getItem('mb-bb-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<main>
+  <div class="oben"><a href="index.html" id="heim">← Messbox-Seite</a><span class="stand" id="stand" role="status"><i></i><span>Nicht verbunden</span></span></div>
+  <h1>Messbox testen</h1>
+  <p class="kl" id="unter">Diese Seite prüft jedes Teil der Messbox einzeln und sagt, wo der Fehler sitzt.</p>
+
+  <div id="verbinden">
+    <section class="k"><h2>Mit der Messbox verbinden</h2>
+      <div class="wege">
+        <section id="weg-usb"><h3>Windows oder Mac</h3><p>Steck den ESP32 mit dem USB-Kabel an. Geht in Chrome oder Edge.</p><p class="kl" id="usb-nein" hidden>Dieser Browser kann kein USB. Öffne die Seite in Chrome oder Edge, oder nimm den Weg über WLAN.</p><p><button type="button" id="usb">Per USB verbinden</button></p></section>
+        <section><h3>iPhone, iPad, Android</h3><ol><li>Auf dem ESP32 muss das Testprogramm sein.</li><li>Öffne die WLAN-Einstellungen und wähle <b>Messbox-Test</b>. Passwort: <code>messbox-test</code></li><li>Oft öffnet sich die Seite von selbst. Sonst tipp im Browser <code>192.168.4.1</code> ein.</li></ol><p><a class="kn z" href="http://192.168.4.1/" id="zu-ip">192.168.4.1 öffnen</a></p></section>
+      </div>
+      <p class="kl">„Kein Internet“ beim WLAN ist richtig so. Der Weg über WLAN geht auch am PC und am Mac.</p>
+    </section>
+    <section class="k" id="auf"><h2>Programm auf den ESP32 spielen</h2>
+      <p>Das geht am Windows-PC und am Mac, in Chrome oder Edge. Ein Handy kann das nicht. Es dauert etwa eine Minute.</p>
+      <ol><li>Zieh das Netzteil ab und steck den ESP32 mit dem USB-Kabel an.</li><li>Tipp auf einen der zwei Knöpfe.</li><li>Wähl den Anschluss <b>CP2102</b> oder <b>USB Serial</b> und tipp auf Verbinden.</li></ol>
+      <div class="reihe"><button type="button" data-fw="test">Testprogramm aufspielen</button><button type="button" class="z" data-fw="normal">Normales Programm zurückspielen</button></div>
+      <div id="auf-lauf" hidden><div id="spur"><i></i></div><p id="auf-text" role="status"></p></div>
+      <p class="kl">Zum Messen muss immer das normale Programm drauf sein, jetzt v5.1.2. Nach dem Testen also zurückspielen. Auf der Speicherkarte wird dabei nichts gelöscht.</p>
+      <details><summary>Wenn kein Anschluss in der Liste steht</summary><ul><li>Nimm ein anderes USB-Kabel. Viele Kabel können nur laden.</li><li>Steck es direkt in den Computer, ohne Verteiler.</li><li>Windows: Öffne den Geräte-Manager. Steht dort „CP2102“ mit gelbem Zeichen, fehlt der Treiber „CP210x“ von Silicon Labs. Meist holt ihn Windows Update von selbst.</li><li>Schließ andere Programme, die den ESP32 benutzen.</li></ul></details>
+      <details><summary>Wenn das Aufspielen abbricht</summary><ul><li>Halt am ESP32 die Taste <b>BOOT</b> gedrückt, tipp auf den Knopf und lass BOOT los, sobald der Balken läuft.</li><li>Versuch es mit einem anderen Kabel noch einmal. Kaputtgehen kann dabei nichts.</li></ul></details>
+      <details><summary>Was der Computer meldet</summary><pre id="auf-log" style="white-space:pre-wrap;font-size:.82rem;max-height:220px;overflow:auto"></pre></details>
+    </section>
+
+  </div>
+
+  <div id="an" hidden>
+    <div class="warnung" id="alt" hidden><b>Auf dem ESP32 ist das normale Programm.</b> Die wichtigsten Tests gehen damit auch. Mehr sieht das Testprogramm: vertauschte Adern, Wackelkontakte und genaue Werte.</div>
+    <div class="warnung stopp-k" id="schwach" hidden></div>
+    <section class="k" id="frage-k"><div id="frage"><h2>Alles der Reihe nach prüfen</h2><p>Dauert etwa 4 Minuten. Steck vorher das Netzteil in die Steckdose, sonst sind Reed-Kontakt, LED, Pumpe, Summer und Speicherkarte tot.</p><p><button type="button" class="g" id="los">Prüfung starten</button></p></div></section>
+
+    <section class="k"><h2>Das sieht der ESP32 gerade</h2><div class="teile" id="teile"></div><div class="reihe"><button type="button" class="z" id="suche">Fühler und Karte neu suchen</button></div></section>
+
+    <section class="k"><h2>Einzelne Teile einschalten</h2><div class="warnung"><b>Nicht in die LED schauen.</b> Sie ist sehr hell. Halte ein Blatt Papier darunter.</div><div class="sch" id="sch"></div></section>
+
+    <section class="k"><h2>Wackeltest</h2><p>Wähl ein Teil und wackle dann am Kabel und an beiden Steckern. Jeder Aussetzer wird gezählt.</p><div class="reihe"><button type="button" class="z" data-w="reed">Reed-Kontakt</button><button type="button" class="z" data-w="id">LED-Modul und Kabel W2</button></div><div id="wackel" hidden><canvas id="kurve" width="1600" height="300" aria-label="Verlauf"></canvas><p id="w-text" role="status"></p></div></section>
+
+    <section class="k"><h2>Ergebnis zum Verschicken</h2><p>Kopier den Text und schick ihn in euren Chat oder an Claude.</p><textarea id="bericht" readonly aria-label="Bericht"></textarea><div class="reihe"><button type="button" id="kopie">Text kopieren</button></div></section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const AUF_BOX = location.hostname === '192.168.4.1' || location.hash === '#attrappe', WEB = location.hostname.endsWith('github.io') || location.hostname === 'localhost' ? '' : 'https://joshuaherdt.github.io/messbox-baubegleiter/', BOX = AUF_BOX ? '' : 'http://192.168.4.1';
+  const warte = ms => new Promise(j => setTimeout(j, ms)), komma = (z, n = 1) => Number(z).toFixed(n).replace('.', ','), v = mv => komma(mv / 1000, 2) + ' V';
+  let S = null, weg = '', alt = false, letzte = 0, E = {}, lauf = 0, spur = null, VERL = [];
+  if (AUF_BOX) $('#heim').hidden = true; else $('#heim').href = WEB + 'index.html#heute';
+  const hilfe = (k, t = 'So findest du den Fehler') => `<a href="${WEB}fehler.html#${k}"${AUF_BOX ? ' target="_blank"' : ''}>${t}</a>`;
+
+  // ---------------------------------------------------------------- Verbindung: WLAN (fetch) oder USB (Web Serial)
+  let port = null, schreiber = null, leser = null, puffer = '', wartende = [], zu = false;
+  async function wlan(b) { const c = new AbortController(), t = setTimeout(() => c.abort(), /SUCHE|SD/.test(b) ? 15000 : 4000); try { const a = await fetch(BOX + '/api?b=' + encodeURIComponent(b), { signal: c.signal, cache: 'no-store' }); return await a.json(); } finally { clearTimeout(t); } }
+  function zeile(z) { z = z.trim(); const i = z.indexOf('{'); if (i < 0) return; let d; try { d = JSON.parse(z.slice(i)); } catch (e) { return; } melden(d); const w = wartende.findIndex(x => x.ok(d)); if (w >= 0) wartende.splice(w, 1)[0].ja(d); }
+  const usbWarten = (ok, ms) => new Promise((ja, nein) => { const w = { ok, ja }; wartende.push(w); setTimeout(() => { const i = wartende.indexOf(w); if (i >= 0) { wartende.splice(i, 1); nein(new Error('keine Antwort')); } }, ms); });
+  async function usb(b, ok = d => ['stand', 'unbekannt', 'info', 'pong'].includes(d.ev), ms = /SUCHE|SD/.test(b) ? 15000 : 3000) { const a = usbWarten(ok, ms); await schreiber.write(new TextEncoder().encode(b + '\n')); return a; }
+  async function lesen(p) { const d = new TextDecoder(); while (p.readable && !zu) { const r = leser = p.readable.getReader(); try { for (;;) { const { value, done } = await r.read(); if (done) break; puffer += d.decode(value, { stream: true }); const Z = puffer.split('\n'); puffer = Z.pop().slice(-4000); Z.forEach(zeile); } } catch (e) { } finally { leser = null; r.releaseLock(); } if (!zu) await warte(50); } }
+  async function usbAuf() {
+    try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+    status('', 'Verbinde …'); zu = false;
+    try { await port.open({ baudRate: 115200 }); } catch (e) { status('stopp', 'Anschluss belegt'); meldung('Der Anschluss ist schon benutzt. Schließ andere Programme, die mit der Messbox reden (Claude, „mb“, Arduino), zieh das USB-Kabel kurz ab und versuch es noch einmal.'); return; }
+    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) { }
+    schreiber = port.writable.getWriter(); lesen(port); port.addEventListener('disconnect', () => weg_('Das USB-Kabel ist ab.'));
+    for (let i = 0; i < 5; i++) { try { const d = await usb('STAND', undefined, 1600); weg = 'USB'; alt = d.ev !== 'stand'; if (alt) { await frageAlt(); } else nimm(d); da(); return; } catch (e) { } }
+    await usbZu(); status('stopp', 'Keine Antwort'); meldung('Der ESP32 antwortet nicht. Ist es der richtige Anschluss? Er heißt meistens „CP2102“ oder „USB Serial“. Drück am ESP32 kurz auf EN und verbinde noch einmal. Ist noch nie ein Programm aufgespielt worden, spiel es unten zuerst auf.');
+  }
+  async function usbZu() { zu = true; wartende = []; const p = port; port = null; try { if (leser) await leser.cancel(); } catch (e) { } await warte(30); try { if (schreiber) schreiber.releaseLock(); } catch (e) { } schreiber = null; try { if (p) await p.close(); } catch (e) { } }
+  const sag = (b, ok, ms) => weg === 'USB' ? usb(b, ok, ms) : wlan(b);
+  function weg_(t) { if (!weg) return; weg = ''; lauf++; S = null; $('#an').hidden = true; $('#verbinden').hidden = false; status('stopp', 'Getrennt'); meldung(t + ' Steck es wieder an und verbinde neu.'); usbZu(); }
+  function meldung(t) { let m = $('#meld'); if (!m) { m = document.createElement('div'); m.id = 'meld'; m.className = 'warnung stopp-k'; m.setAttribute('role', 'alert'); $('#verbinden').prepend(m); } m.textContent = t; m.hidden = !t; }
+  const status = (k, t) => { $('#stand').className = 'stand ' + k; $('#stand span').textContent = t; };
+  window.MBTEST = { zu: usbZu, status, meldung, get port() { return port; } };
+
+  // ---------------------------------------------------------------- Normale Firmware (v5.1.x): Antwort auf INFO und Ereignisse in dieselbe Form bringen
+  const AN = { led: 0, pumpe: 0, summer: 0, gruen: 0, rot: 0 }; let altBis = {};
+  async function frageAlt() { const d = await usb('INFO', x => x.ev === 'info'); const q = S || { wn: 0, sn: 0, reed_n: 0, id_n: 0 }, m = Date.now(); nimm({ ev: 'stand', fw: d.fw, alt: 1, reed: d.reed, reed_mV: null, reed_n: q.reed_n, nm: d.modul_nm, id_mV: d.id_mV, id_n: q.id_n + (S && S.nm !== d.modul_nm ? 1 : 0), w: false, s: false, wn: q.wn, sn: q.sn, nr: 0, b1: { ok: d.bme, T: q.b1 && q.b1.T }, b2: { ok: d.bme_kk, T: q.b2 && q.b2.T }, sd: { ok: d.sd, schreib: d.sd, MB: 0, antwort: -1 }, an: Object.fromEntries(Object.keys(AN).map(n => [n, Math.max(0, (altBis[n] || 0) - m)])) }); }
+  function melden(d) { if (!S || !S.alt) return; if (d.ev === 'taste') S[d.was === 'wechsel' ? 'wn' : 'sn']++; if (d.ev === 'reed_zu' || d.ev === 'reed_offen') { S.reed = d.ev === 'reed_zu'; S.reed_n++; } if (d.ev === 'klima') { if (d.T_C != null) S.b1.T = d.T_C; if (d.T_KK_C != null) S.b2.T = d.T_KK_C; } }
+  async function tu(was, ms) {
+    if (!alt) { nimm(await sag('TU ' + was + ' ' + ms)); return ''; }
+    if (was === 'aus') { await usb('STOP', () => true); altBis = {}; return ''; }
+    const d = await usb('TEST ' + was + ' ' + Math.min(ms, 10000), x => ['test_an', 'abgelehnt', 'unbekannt'].includes(x.ev)); if (d.ev === 'test_an') { altBis = { [was]: Date.now() + d.ms }; return ''; }
+    return d.ev === 'unbekannt' ? 'Dieses Programm ist zu alt für Einzeltests. Spiel das Testprogramm auf.' : d.was === 'kopf_sitzt_nicht' ? 'Der Reed-Kontakt ist offen. Ohne ihn geht die LED nicht an.' : 'Gerade läuft noch etwas anderes. Warte kurz.';
+  }
+  const neuSuchen = async () => { if (alt) { await frageAlt(); return; } nimm(await sag('SUCHE')); };
+
+  function da() { meldung(''); $('#verbinden').hidden = true; $('#an').hidden = false; $('#alt').hidden = !alt; if (S.grund === 'strom_zu_schwach') { $('#schwach').hidden = false; $('#schwach').innerHTML = '<b>Der ESP32 ist neu gestartet, weil der Strom zu schwach war.</b> Nimm ein anderes USB-Kabel und steck das Netzteil ein. ' + hilfe('absturz'); } E = {}; VERL = []; status('gut', 'Verbunden per ' + weg); takt(++lauf); schalter(); }
+  function nimm(d) { if (!d || d.ev !== 'stand') return; S = d; letzte = Date.now(); VERL.push([letzte, d.reed_mV == null ? (d.reed ? 3000 : 0) : d.reed_mV, d.id_mV, d.reed_n, d.id_n]); if (VERL.length > 900) VERL.shift(); malen(); }
+  async function takt(n) { let f = 0; while (n === lauf) { try { if (!document.hidden && !ruhe) { if (alt) await frageAlt(); else nimm(await sag('STAND')); } f = 0; } catch (e) { if (++f > 4) { if (n === lauf) weg_(weg === 'USB' ? 'Der ESP32 antwortet nicht mehr.' : 'Die Verbindung zum WLAN „Messbox-Test“ ist weg.'); if (AUF_BOX) location.reload(); return; } } await warte(spur ? 120 : 350); } }
+  let ruhe = 0;
+
+  // ---------------------------------------------------------------- Auswertung: [Zustand, kurzer Text, Erklärung, Hilfe]
+  const NM = { 660: 'Rot, 660 nm', 590: 'Gelb, 590 nm', 480: 'Blau, 480 nm', 450: 'Königsblau, 450 nm' };
+  function fuehler(b, n, j, k) {
+    const C = `Kabel ${k} an ${j}`;
+    if (b.ok) return ['gut', b.T == null ? 'gefunden' : komma(b.T) + ' °C', b.rh == null ? 'Der Fühler antwortet.' : `Feuchte ${Math.round(b.rh)} %, Luftdruck ${Math.round(b.p)} hPa`, ''];
+    if (b.tausch) return ['schlecht', 'Adern vertauscht', `Gelb und Grün sind vertauscht. Tausch die zwei Adern an einem Ende von ${k}.`, n];
+    if (b.chip === 0x58) return ['schlecht', 'falscher Baustein', 'Da antwortet ein BMP280. Der misst keine Feuchte und passt nicht zum Programm. Ihr braucht einen BME280.', n];
+    if (b.chip > 0) return ['schlecht', 'falscher Baustein', 'Da antwortet ein anderer Baustein (Kennung ' + b.chip + ').', n];
+    if (S.alt) return ['schlecht', 'fehlt', `${C} prüfen. Nach dem Anstecken den ESP32 neu starten (Taste EN).`, n];
+    if (j === 'J3' && (!b.sda || !b.scl)) return ['schlecht', 'Leitung auf Minus', `${!b.sda && !b.scl ? 'Gelb und Grün liegen' : !b.sda ? 'Gelb (SDA) liegt' : 'Grün (SCL) liegt'} auf Minus. Zieh ${k} von ${j} ab und such neu. Bleibt es so, ist auf der Platine eine Brücke.`, n];
+    if (j === 'J5' && b.sda !== b.scl) return ['schlecht', 'fehlt', `${b.sda ? 'Gelb hat Kontakt, Grün' : 'Grün hat Kontakt, Gelb'} nicht. Such dort die lose Ader.`, n];
+    if (j === 'J5' && b.sda && b.scl) return ['schlecht', 'fehlt', 'Strom, Gelb und Grün kommen an, aber der Fühler antwortet nicht. Oft fehlt Minus, oder er ist kaputt.', n];
+    return ['schlecht', 'fehlt', `${C} prüfen: steckt es, und haben alle vier Adern Kontakt?`, n];
+  }
+  function lage() {
+    const d = S, L = {}, netz = d.reed_mV == null ? d.reed : d.reed_mV > 2500;
+    L.strom = netz ? ['gut', '5 V sind da', 'Der Reed-Kontakt meldet 5 V. Also arbeiten Netzteil und Regler.', ''] : E.summer === true || E.pumpe === true ? ['gut', 'Strom ist da', 'Summer oder Pumpe gehen.', ''] : ['warn', 'noch unklar', 'Der ESP32 kann das Netzteil nur sehen, wenn der Reed-Kontakt zu ist. Schalt den Summer ein: Piept er, sind die 5 V da.', 'strom'];
+    L.reed = d.reed ? ['gut', 'zu', `Der Lichtkopf „sitzt“.${d.reed_mV == null ? '' : ' Spannung ' + v(d.reed_mV) + ' (gut sind etwa 3 V).'}${d.reed_n > 3 ? ' Er hat aber schon ' + d.reed_n + '-mal gewechselt.' : ''}`, d.reed_n > 3 ? 'reed' : ''] : d.reed_mV > 300 ? ['schlecht', 'schlechter Kontakt', `Nur ${v(d.reed_mV)} statt etwa 3 V. Eine Lötstelle oder ein Stecker leitet schlecht.`, 'reed'] : ['warn', 'offen', 'Halt den Magneten daran. Geht er nicht zu: Netzteil eingesteckt? Sonst hilft die Brücke.', 'reed'];
+    L.modul = d.nm ? ['gut', NM[d.nm], `Spannung ${v(d.id_mV)}.${d.id_n > 2 ? ' Das Modul war ' + Math.floor(d.id_n / 2) + '-mal kurz weg: Wackelkontakt in W2.' : ''}`, d.id_n > 2 ? 'modul' : ''] : d.id_mV > 2900 ? ['schlecht', 'keins erkannt', 'Zwischen Gelb und Blau in W2 ist keine Verbindung. Steckt W2 an J2 und am Modul?', 'modul'] : ['schlecht', 'unbekannt', `Spannung ${v(d.id_mV)} passt zu keinem Modul. Miss den Widerstand im Modul.`, 'modul'];
+    L.b1 = fuehler(d.b1, 'bme', 'J3', 'W3'); L.b2 = fuehler(d.b2, 'bme', 'J5', 'W13');
+    const q = d.sd; L.sd = q.ok && q.schreib ? ['gut', 'geht', q.MB ? `${q.typ} mit ${komma(q.MB / 1024, 1)} GB, Schreiben und Lesen klappt.` : 'Die Karte antwortet.', ''] : q.ok ? ['schlecht', 'nur lesen', 'Die Karte lässt sich nicht beschreiben. Nimm eine andere.', 'sd'] : S.alt ? ['schlecht', 'fehlt', 'Netzteil an? Karte im Modul? Danach den ESP32 neu starten (Taste EN).', 'sd'] : q.antwort === 1 ? ['schlecht', 'falsches Format', 'Die Karte antwortet, W8 ist also gut. Formatier sie am Computer als FAT32, höchstens 32 GB.', 'sd'] : q.antwort === 0 ? ['schlecht', 'kein Strom', 'Die Leitung MISO liegt auf Minus. Meist fehlen dem Modul die 5 V: Netzteil an? Rot und Schwarz in W8 prüfen.', 'sd'] : ['schlecht', 'keine Antwort', 'Karte richtig drin? Netzteil an? Dann die sechs Adern von W8 prüfen.', 'sd'];
+    L.w = d.wn || d.w ? ['gut', d.w ? 'gedrückt' : d.wn + '-mal gedrückt', d.w && d.seit > 9000 && d.wn < 2 ? 'Bleibt er gedrückt, ohne dass jemand drückt, ist ein Kurzschluss im Kabel W6.' : '', ''] : ['', 'noch nicht gedrückt', 'Drück ihn einmal.', ''];
+    L.s = d.sn || d.s ? ['gut', d.s ? 'gedrückt' : d.sn + '-mal gedrückt', '', ''] : ['', 'noch nicht gedrückt', S.alt ? 'Halt ihn 2 Sekunden.' : 'Drück ihn einmal.', ''];
+    return L;
+  }
+  const NAMEN = { strom: 'Netzteil und 5\u00a0V', reed: 'Reed-Kontakt (Kopf sitzt)', modul: 'LED-Modul', b1: 'BME280 Nr. 1 (Kammer)', b2: 'BME280 Nr. 2 (Kühlkörper)', sd: 'Speicherkarte', w: 'Taster WECHSEL', s: 'Taster STOPP' };
+  function malen() {
+    const L = lage(), h = Object.entries(NAMEN).map(([k, n]) => `<div class="t ${L[k][0]}"><b>${n}<em>${esc(L[k][1])}</em></b><p>${esc(L[k][2])}</p>${L[k][3] ? hilfe(L[k][3]) : ''}</div>`).join(''); const T = $('#teile'); if (T._h !== h) { T.innerHTML = h; T._h = h; }
+    for (const b of document.querySelectorAll('#sch button[data-t]')) { const r = S.an[b.dataset.t] || 0; b.classList.toggle('an', r > 0); const s = r > 0 ? 'an, noch ' + Math.ceil(r / 1000) + ' s' : b.dataset.x; if (b.lastChild.textContent !== s) b.lastChild.textContent = s; }
+    if (spur) kurve(); bericht(L);
+  }
+  const TEILE = [['led', 'LED', 5000, '5 Sekunden'], ['led60', 'LED lange', 60000, '60 Sekunden, zum Messen an J2'], ['pumpe', 'Pumpe', 3000, '3 Sekunden'], ['summer', 'Summer', 1000, '1 Sekunde'], ['gruen', 'Grünes Lämpchen', 4000, '4 Sekunden'], ['rot', 'Rotes Lämpchen', 4000, '4 Sekunden']];
+  function schalter() { $('#sch').innerHTML = TEILE.filter(t => !(alt && t[0] === 'led60')).map(([k, n, ms, x]) => `<button type="button" class="z" data-t="${k.replace('60', '')}" data-ms="${ms}" data-x="${x}"><span>${n}</span><small>${x}</small></button>`).join('') + '<button type="button" data-aus="1">Alles aus</button>'; }
+  $('#sch').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try { const f = b.dataset.aus ? await tu('aus', 0) : await tu(b.dataset.t, +b.dataset.ms); if (f) alert(f); else if (b.dataset.t === 'led' && !S.reed) alert('Der Reed-Kontakt ist offen. Dann sperrt die Platine die LED, auch wenn der Befehl ankommt. Halt den Magneten daran oder steck die Brücke.'); } catch (x) { alert('Keine Antwort von der Messbox. Versuch es noch einmal.'); } });
+  $('#suche').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Suche läuft …'; ruhe++; try { await neuSuchen(); } catch (x) { } ruhe--; b.disabled = false; b.textContent = 'Fühler und Karte neu suchen'; };
+
+  // ---------------------------------------------------------------- Wackeltest
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = async () => { if (!alt) { try { nimm(await sag('NULL')); } catch (e) { } } VERL = []; spur = { k: b.dataset.w, a: Date.now(), n0: b.dataset.w === 'reed' ? S.reed_n : S.id_n }; $('#wackel').hidden = false; });
+  function kurve() {
+    const c = $('#kurve'), g = c.getContext('2d'), W = c.width, H = c.height, i = spur.k === 'reed' ? 1 : 2, st = getComputedStyle(document.documentElement), f = n => st.getPropertyValue(n).trim(), T = 20000, j = Date.now(); g.clearRect(0, 0, W, H); g.font = '600 26px sans-serif'; g.fillStyle = f('--text-2'); g.strokeStyle = f('--linie'); g.lineWidth = 2; for (const u of [0, 1, 2, 3]) { const y = H - 18 - u / 3.4 * (H - 36); g.beginPath(); g.moveTo(66, y); g.lineTo(W, y); g.stroke(); g.fillText(u + ' V', 8, y + 9); }
+    g.strokeStyle = f('--akzent'); g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); let an = false; for (const p of VERL) { const x = W - (j - p[0]) / T * (W - 70); if (x < 66) continue; const y = H - 18 - Math.min(3.4, p[i] / 1000) / 3.4 * (H - 36); an ? g.lineTo(x, y) : g.moveTo(x, y); an = true; } g.stroke();
+    const n = (spur.k === 'reed' ? S.reed_n : S.id_n) - (alt ? spur.n0 : 0), s = Math.round((j - spur.a) / 1000); E['w_' + spur.k] = [n, s]; $('#w-text').innerHTML = n ? `<b>${n} Wechsel in ${s} Sekunden.</b> ${spur.k === 'reed' ? 'Den Magneten wegnehmen und zurücklegen zählt auch.' : 'Dort, wo du gerade gewackelt hast, sitzt der Fehler.'}` : `Kein Aussetzer in ${s} Sekunden. Ab 20 Sekunden Wackeln ist das gut.`;
+  }
+
+  // ---------------------------------------------------------------- geführte Prüfung
+  const JN = (k, f) => ({ art: 'jn', k, f }), P = [
+    { t: 'Summer', x: 'Gleich piept es eine Sekunde lang. Der Ton zeigt: Das Netzteil und die 5 V sind da.', tu: ['summer', 1000], q: 'Hast du es piepen gehört?', k: 'summer', h: 'summer', s: 'Kein Ton. Prüf zuerst das Netzteil.' },
+    { t: 'Pumpe', x: 'Die Pumpe läuft 3 Sekunden. Sie bekommt 12 Volt.', tu: ['pumpe', 3000], q: 'Läuft die Pumpe?', k: 'pumpe', h: 'pumpe', s: 'Die Pumpe läuft nicht.' },
+    { t: 'Grünes Lämpchen', x: 'Schau auf die zwei Lämpchen am Gehäuse.', tu: ['gruen', 4000], q: 'Leuchtet das grüne Lämpchen?', k: 'gruen', h: 'lampen', s: 'Das grüne Lämpchen bleibt dunkel.' },
+    { t: 'Rotes Lämpchen', x: '', tu: ['rot', 4000], q: 'Leuchtet das rote Lämpchen?', k: 'rot', h: 'lampen', s: 'Das rote Lämpchen bleibt dunkel.' },
+    { t: 'Taster WECHSEL', x: 'Drück jetzt den Taster WECHSEL.', wart: () => S.wn > basis.wn, s0: 20, k: 'taster_w', h: 'taster', s: 'WECHSEL kommt nicht an.' },
+    { t: 'Taster STOPP', x: 'Drück jetzt den Taster STOPP. Halt ihn 2 Sekunden.', wart: () => S.sn > basis.sn, s0: 20, k: 'taster_s', h: 'taster', s: 'STOPP kommt nicht an.' },
+    { t: 'Reed-Kontakt', x: 'Halt einen Magneten an den Reed-Kontakt, oder setz den Lichtkopf auf. Hast du eine Brücke an J4 oder J9, ist er schon zu.', wart: () => S.reed, s0: 40, k: 'reed', h: 'reed', s: 'Der Reed-Kontakt geht nicht zu.' },
+    { t: 'LED-Modul erkennen', x: 'Steck das LED-Modul an das Kabel W2.', wart: () => !!S.nm, s0: 30, k: 'modul', h: 'modul', s: 'Kein Modul erkannt.' },
+    { t: 'LED einschalten', x: 'Die LED leuchtet gleich 5 Sekunden. Schau nicht hinein, halt ein Blatt Papier darunter.', vor: () => S.reed ? '' : 'Der Reed-Kontakt ist offen, darum sperrt die Platine die LED. Diese Prüfung lassen wir aus.', tu: ['led', 5000], q: 'Hat die LED geleuchtet?', k: 'led', h: 'led', s: 'Die LED bleibt dunkel.' },
+    { t: 'Fühler und Speicherkarte', x: 'Das prüft der ESP32 allein.', selbst: async () => { await neuSuchen(); const L = lage(); for (const k of ['b1', 'b2', 'sd']) E[k] = L[k][0] === 'gut'; }, k: '' }];
+  let basis = {}, schritt = 0;
+  const kasten = h => { $('#frage').innerHTML = h; }, kopf = p => `<p class="zahl">Prüfung ${schritt + 1} von ${P.length}</p><progress max="${P.length}" value="${schritt + 1}" aria-label="Fortschritt"></progress><h2>${p.t}</h2>`;
+  async function pruefe(i) {
+    schritt = i; if (i >= P.length) return ergebnis(); const p = P[i], n = lauf; basis = { wn: S.wn, sn: S.sn }; const weiter = w => { if (p.k) E[p.k] = w; if (n === lauf) pruefe(i + 1); }, aus = p.vor && p.vor();
+    if (aus) { kasten(kopf(p) + `<p>${aus}</p><div class="reihe"><button type="button" id="w">Weiter</button></div>`); $('#w').onclick = () => weiter(null); return; }
+    if (p.selbst) { kasten(kopf(p) + `<p>${p.x}</p><p class="kl">Suche läuft …</p>`); ruhe++; try { await p.selbst(); } catch (e) { } ruhe--; if (n === lauf) pruefe(i + 1); return; }
+    if (p.wart) { const ende = Date.now() + p.s0 * 1000; kasten(kopf(p) + `<p>${p.x}</p><p class="kl" id="r" role="status"></p><div class="reihe"><button type="button" class="z" id="w">Geht nicht, weiter</button></div>`); let fertig = false; $('#w').onclick = () => { if (!fertig) { fertig = true; weiter(false); } }; while (!fertig && n === lauf) { if (S && p.wart()) { fertig = true; kasten(kopf(p) + '<p style="color:var(--gut);font-weight:600;font-size:1.2rem">✓ Erkannt</p>'); await warte(900); weiter(true); return; } const s = Math.ceil((ende - Date.now()) / 1000), r = $('#r'); if (r) r.textContent = s > 0 ? `Ich warte noch ${s} Sekunden.` : 'Noch nichts erkannt. Versuch es weiter oder geh weiter.'; await warte(150); } return; }
+    const frage = w => { kasten(kopf(p) + `${p.x ? `<p>${p.x}</p>` : ''}<p><b>${p.q}</b></p>${w ? `<p class="warnung">${esc(w)}</p>` : ''}<div class="reihe"><button type="button" id="ja">Ja</button><button type="button" class="z" id="nein">Nein</button><button type="button" class="z" id="noch">Noch einmal</button></div>`); $('#ja').onclick = () => weiter(true); $('#nein').onclick = () => weiter(false); $('#noch').onclick = los; }, los = async () => { let w = ''; try { w = await tu(...p.tu); } catch (e) { w = 'Keine Antwort, tipp auf „Noch einmal“.'; } frage(w); };
+    kasten(kopf(p) + `<p>${p.x || 'Gleich ist das nächste Lämpchen dran.'}</p><div class="reihe"><button type="button" id="w">Einschalten</button></div>`); $('#w').onclick = los; $('#w').focus({ preventScroll: true });
+  }
+  const URTEIL = () => { const L = lage(), Z = []; for (const p of P) if (p.k) Z.push([E[p.k], p.t, E[p.k] === false ? p.s : E[p.k] == null ? 'nicht geprüft' : 'in Ordnung', p.h]); for (const [k, n] of [['b1', 'BME280 Nr. 1'], ['b2', 'BME280 Nr. 2'], ['sd', 'Speicherkarte']]) Z.push([E[k], n, E[k] == null ? 'nicht geprüft' : L[k][1] + '. ' + L[k][2], k === 'sd' ? 'sd' : 'bme']); return Z; };
+  function tipp() { if (E.summer === false && E.pumpe === false) return ['strom', 'Summer und Pumpe sind beide still. Dann fehlt der Strom: Prüf zuerst das Netzteil und J1. Alles andere kommt danach.']; if (E.led === false && E.modul && E.reed) return ['led', 'Das Modul wird erkannt und der Reed-Kontakt ist zu, trotzdem bleibt die LED dunkel. Dann sitzt der Fehler in der roten oder schwarzen Ader von W2, am Modul oder am LED-Treiber.']; const f = URTEIL().find(z => z[0] === false); return f ? [f[3], 'Fang hier an: ' + f[1] + '.'] : null; }
+  function ergebnis() { const Z = URTEIL(), t = tipp(), gut = Z.every(z => z[0]); kasten(`<h2>${gut ? 'Alles in Ordnung' : t ? 'Hier geht es weiter' : 'Fertig geprüft'}</h2>${t ? `<div class="warnung"><b>${esc(t[1])}</b><br>${hilfe(t[0], 'Schritt für Schritt in 3D öffnen')}</div>` : gut ? '<p>Alle Teile arbeiten. Spiel jetzt das normale Programm wieder auf.</p>' : ''}<ul class="erg">${Z.map(z => `<li class="${z[0] ? 'gut' : z[0] === false ? 'schlecht' : ''}"><i>${z[0] ? '✓' : z[0] === false ? '✗' : '–'}</i><div><b>${esc(z[1])}</b><p>${esc(z[2])} ${z[0] === false ? hilfe(z[3]) : ''}</p></div></li>`).join('')}</ul><div class="reihe"><button type="button" class="z" id="los">Noch einmal prüfen</button></div>`); $('#los').onclick = () => { E = {}; pruefe(0); }; malen(); }
+  $('#los').onclick = () => pruefe(0);
+
+  function bericht(L) {
+    const d = S, w = n => E[n] ? `${E[n][0]} Wechsel in ${E[n][1]} s` : 'nicht gemacht', Z = ['Messbox-Test, ' + new Date().toLocaleString('de-DE'), 'Programm: ' + d.fw + (d.grund ? ', letzter Start: ' + d.grund : '') + ', Verbindung: ' + weg, '', ...Object.entries(NAMEN).map(([k, n]) => `${L[k][0] === 'gut' ? '[gut]  ' : L[k][0] === 'schlecht' ? '[FEHLER]' : '[offen] '} ${n}: ${L[k][1]}. ${L[k][2]}`), '', 'Gefragt: ' + [['summer', 'Summer'], ['pumpe', 'Pumpe'], ['gruen', 'grün'], ['rot', 'rot'], ['led', 'LED leuchtet']].map(([k, n]) => n + ' ' + (E[k] == null ? '?' : E[k] ? 'ja' : 'NEIN')).join(', '), 'Wackeltest Reed: ' + w('w_reed') + ', Modul W2: ' + w('w_id'), `Rohwerte: reed ${d.reed_mV} mV (${d.reed_min}–${d.reed_max}), Kennung ${d.id_mV} mV (${d.id_min}–${d.id_max}), SD-Antwort ${d.sd.antwort}, BME1 Chip ${d.b1.chip} SDA ${d.b1.sda} SCL ${d.b1.scl}, BME2 Chip ${d.b2.chip} SDA ${d.b2.sda} SCL ${d.b2.scl}`]; const t = Z.join('\n'), el = $('#bericht'); if (document.activeElement !== el) el.value = t;
+  }
+  $('#kopie').onclick = async e => { const b = e.currentTarget, el = $('#bericht'); try { await navigator.clipboard.writeText(el.value); } catch (x) { el.select(); document.execCommand('copy'); } b.textContent = 'Kopiert ✓'; setTimeout(() => b.textContent = 'Text kopieren', 1800); };
+
+  // ---------------------------------------------------------------- Start
+  const kannUsb = 'serial' in navigator; if (!kannUsb) { $('#usb').disabled = true; $('#usb-nein').hidden = false; } $('#usb').onclick = usbAuf;
+  async function wlanProbe() { try { const d = await wlan('STAND'); if (d.ev !== 'stand') return false; weg = 'WLAN'; alt = false; nimm(d); da(); return true; } catch (e) { return false; } }
+  if (AUF_BOX) { status('', 'Verbinde …'); (async () => { while (!await wlanProbe()) await warte(1200); })(); } else if (location.protocol === 'file:') wlanProbe();
+})();
+</script>
+<script src="assets/js/flash_daten.js?v=d30a19de"></script>
+<script src="assets/js/esptool.js?v=d30a19de"></script>
+<script src="assets/js/aufspielen.js?v=d30a19de"></script>
+</body>
+</html>

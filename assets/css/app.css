@@ -896,3 +896,12 @@ a.b-buehne span { position: absolute; right: 12px; bottom: 12px; padding: 7px 13
 .foto-liste li a { min-height: 32px; font-weight: 500; font-size: .95rem; } .foto-liste li.ok b { color: var(--text-2); }
 .foto-regeln { margin: 6px 0 14px; padding-left: 22px; } .foto-regeln li { padding: 3px 0; line-height: 1.45; overflow-wrap: anywhere; }
 .foto-ende { max-width: 900px; margin-top: 34px; } .p-innen h3, .foto-ende h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+
+/* Startseite „Jetzt“ (02.01.2027) */
+.j-eil { border: 2px solid #e0a200; border-radius: 14px; background: var(--flaeche); padding: 18px 20px; margin: 0 0 18px; } .j-eil h2 { margin: 0 0 6px; } .j-eil p { max-width: 66ch; margin: 0 0 12px; line-height: 1.5; }
+.j-klein { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; padding: 0; } .j-klein a { display: inline-flex; min-height: 44px; align-items: center; }
+.j-offen { margin: 26px 0; } .j-offen progress { display: block; width: 100%; height: 10px; margin: 0 0 14px; accent-color: var(--akzent); } .j-offen ol, .j-datei ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.j-offen li a { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; height: 100%; padding: 8px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); color: var(--text); text-decoration: none; } .j-offen img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; } .j-offen li.jetzt a { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
+.j-offen b, .j-offen small, .j-datei b, .j-datei small { display: block; line-height: 1.35; } .j-offen small, .j-datei small { color: var(--text-2); font-size: .9rem; margin-top: 3px; }
+.j-datei { margin: 26px 0; } .j-datei li a { display: block; height: 100%; padding: 12px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); color: var(--text); text-decoration: none; } .j-offen li a:hover, .j-datei li a:hover { border-color: var(--akzent); }
+#mehr { display: none; }      /* 02.01.2027: dafür gibt es die Seite „Alle anderen Seiten“ (#mehr als Adresse) */

@@ -650,8 +650,8 @@
   const bDauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
   const bListe = a => a.length > 3 ? a.slice(0, 3).join(', ') + ' und ' + (a.length - 3) + ' weitere' : a.join(', ');
   let bKarte = null;
-  const MENUE = [['heute', 'Heute'], ['max', 'Max'], ['joshi', 'Joshi'], ['christian', 'Christian'], ['helena', 'Helena'], ['anleitung', 'Bauanleitung'], ['wofuer', 'Wofür?']];
-  const bWeiche = an => `<nav class="b-weiche" aria-label="Seiten">${MENUE.map(([z, n]) => `<a href="#${z}"${z === (an === 'abhaken' ? 'anleitung' : an === 'platine' ? 'max' : an) ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+  const MENUE = [['heute', 'Jetzt'], ['fehler.html', 'Fehler finden'], ['test.html', 'Testen'], ['anleitung', 'Bauanleitung'], ['haus.html', 'Modellhaus'], ['mehr', 'Mehr']];
+  const bWeiche = an => `<nav class="b-weiche" aria-label="Seiten">${MENUE.map(([z, n]) => `<a href="${z.endsWith('.html') ? z : '#' + z}"${z === (an === 'abhaken' ? 'anleitung' : an === 'heute' || an === 'anleitung' ? an : 'mehr') ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   const bUnter = an => `<nav class="b-unter" aria-label="Bauanleitung"><a href="#anleitung"${an === 'anleitung' ? ' aria-current="page"' : ''}><b>Bauplan</b><small id="b-z2"></small></a><a href="#abhaken"${an === 'abhaken' ? ' aria-current="page"' : ''}><b>Teile abhaken</b><small id="b-z1"></small></a></nav>`;
   function bZahl() {
     const a = $('#b-z1'), b = $('#b-z2'); if (!a) return;
@@ -756,7 +756,7 @@
   }
 
   // ---------------------------------------------------------------- Heute: ein Plan je Person (plan.js)
-  const FO = window.MBFOTOS, PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
+  const FO = window.MBFOTOS, PL = window.MBPLAN, PSEITEN = ['heute', 'max', 'joshi', 'christian'], HAUPT = [...PSEITEN, 'anleitung', 'abhaken', 'helena', 'platine', 'wofuer', 'mehr'], PNAME = { max: 'Max', joshi: 'Joshi', christian: 'Christian' };
   const PA = Object.fromEntries(Object.entries(PL.wer).flatMap(([w, p]) => p.liste.map(a => [a.id, { ...a, wer: w }])));
   let pWartet = null, pAuf = {}, pTipp = null;
   document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('#p-plan details[data-pa]'); if (d) pTipp = { id: d.dataset.pa, zeit: Date.now() }; }, true);
@@ -775,13 +775,23 @@
   function pHtml(h) {
     const w = PNAME[h];
     if (w) { const L = PL.wer[w].liste, j = pJetzt(w), m = L.filter(a => !a.gut), g = L.filter(a => a.gut), ol = (X, ab) => `<ol class="p-liste" start="${ab + 1}">${X.map((a, i) => pAufgabe(a, ab + i, j)).join('')}</ol>`; return `<p class="p-zahl">${pZahl(w)}</p>${ol(m, 0)}${g.length ? `<h2>Wenn noch Zeit ist</h2>${ol(g, m.length)}` : ''}`; }
-    const druck = B.dplan.filter(x => x[0] !== 'Später').map(([d, t]) => [d, t.filter(x => !dDa(x[0]))]).filter(x => x[1].length);
-    return `<section class="p-mehr p-eil"><a href="luftweg.html"><b>Luftweg am Lichtkopf reparieren</b><span>Der grüne Aufsatz stößt an den Kopfflansch P9. 13 Schritte in 3D, mit beiden Luftwegen, allen Kabeln und Abständen. Die Kanüle bleibt drin, neu gedruckt werden P9 und ein kleiner Riegel.</span></a></section><div class="p-drei">${Object.keys(PNAME).map(h => { const w = PNAME[h], j = pJetzt(w), v = j ? pVor(j) : []; return `<a class="p-karte ${FARBE[w]}" href="#${h}"><h2>${w}</h2>${j ? `<img src="${pBild(j)}" alt="" width="1200" height="900"><b>${esc(j.t)}</b>` : '<b>Alles fertig</b>'}<small>${pZahl(w)}</small><progress max="${PL.wer[w].liste.length}" value="${PL.wer[w].liste.filter(pDa).length}" aria-label="Fortschritt ${w}"></progress></a>`; }).join('')}</div>
-      ${druck.length ? `<section class="p-druck"><h2>Das drucken wir nebenher</h2><p>Darum kümmert sich Joshi. <a href="#druck">Alle Druckteile</a></p>${druck.map(([d, t]) => `<div><b>${esc(d)}</b><ol>${t.map(x => `<li>${esc(x[1])}</li>`).join('')}</ol></div>`).join('')}</section>` : ''}
-      <section class="p-mehr"><a href="haus.html"><b>Modellhaus bauen</b><span>Das Haus mit den drei PV-Modulen: jeder Schritt in 3D, mit Kabeln, LED und Schaltplan.</span></a><a href="#wofuer"><b>Wofür das alles?</b><span>Kurze Animationen: wem unser Projekt hilft und was die Messbox macht.</span></a><a href="bau3d.html"><b>Bauanleitung in 3D</b><span>Alle Schritte zum Drehen und Umschauen. Unten in jedem Schritt drückst du auf Fertig.</span></a></section>`;
+    if (h === 'heute') return jHtml();
   }
-  V.heute = () => `${bWeiche('heute')}<header class="seitenkopf h-kopf"><p class="oberzeile">${esc(PL.tag)}</p><h1>Heute bauen Max, Joshi und Christian</h1><p class="unter">Tippe auf deinen Namen, dann siehst du deinen Plan. Was du abhakst, sehen die anderen sofort.</p></header><div id="p-plan"></div>${bTeam()}`;
-  V.person = h => `${bWeiche(h)}<header class="seitenkopf h-kopf"><h1>Für ${PNAME[h]}</h1><p class="unter">${esc(PL.wer[PNAME[h]].kopf)}</p></header><div id="p-plan"></div>${bTeam()}`;
+  // ---------------------------------------------------------------- Jetzt (02.01.2027): was zuerst dran ist, offene Karten, Werkzeuge, Dateien
+  const JALLE = BK.filter(k => k.tt && k.d3).reduce((q, k) => q + k.tt.length, 0);
+  function jHtml() {
+    const st = k => k.tt.map(t => bDa(k) || FT.schritt(Z.ft, k.id, t)), O = BK.filter(k => k.tt && k.d3 && !st(k).every(Boolean)).map(k => { const s = st(k), i = s.indexOf(false); return { k, i, n: s.filter(x => !x).length }; }).sort((a, b) => (a.k.id === 'k9') - (b.k.id === 'k9')), fertig = JALLE - O.reduce((q, o) => q + o.n, 0);
+    const karte = (o, e) => `<li${e ? ' class="jetzt"' : ''}><a href="bau3d.html#${o.k.id}-${o.i + 1}"><img src="anleitung/${o.k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy"><span><b>${esc(o.k.t)}</b><small>${o.n === o.k.tt.length ? `${o.n} ${o.n === 1 ? 'Schritt' : 'Schritte'}` : `noch ${o.n} von ${o.k.tt.length}`}. Weiter mit: ${esc(o.k.tt[o.i])}</small></span></a></li>`;
+    return `<section class="j-eil"><h2>Zuerst: Die LED bleibt dunkel</h2><p>Zwei LED-Module werden erkannt und der Reed-Kontakt ist zu, trotzdem kommt kein Licht. Das rote Modul ist gemessen und gut. Als Nächstes die LED durch das Kabel W2 messen, danach die Spannung an J2.</p><div class="p-knopf"><a class="knopf gross" href="fehler.html#led-4">Hier weitermachen</a><a class="knopf zweit" href="fehler.html#bruecke">Reed-Kontakt umgehen</a></div>
+      <ul class="j-klein"><li><a href="fehler.html#bme-2">BME280 Nr. 1 fehlt</a></li><li><a href="fehler.html#sd">Speicherkarte fehlt</a></li><li><a href="fehler.html#pumpe">Pumpe prüfen</a></li><li><a href="fehler.html#summer">Summer prüfen</a></li></ul></section>
+      <section class="p-mehr j-vier"><a href="fehler.html"><b>Fehler finden</b><span>Alles, was nicht gehen kann, mit Messen in 3D.</span></a><a href="test.html"><b>Testprogramm</b><span>Die Box prüft sich selbst. Für Windows, Mac, iPhone, iPad und Android.</span></a><a href="fehler.html#mm"><b>Multimeter einstellen</b><span>Piepen, Ohm, Diodentest und Volt am VC-23.</span></a><a href="bau3d.html"><b>Bauanleitung in 3D</b><span>Alle ${JALLE} Schritte zum Drehen und Abhaken.</span></a></section>
+      <section class="j-offen"><h2>Danach weiterbauen</h2><p>${O.length ? `${fertig} von ${JALLE} Schritten sind fertig. Diese Karten sind noch offen:` : 'Alle Schritte sind fertig.'}</p><progress max="${JALLE}" value="${fertig}" aria-label="Fortschritt"></progress><ol>${O.map((o, i) => karte(o, !i)).join('')}</ol></section>
+      <section class="j-datei"><h2>Herunterladen</h2><ul><li><a href="test/Messbox-Test_Windows.zip" download><b>Testprogramm für Windows</b><small>ZIP, 1,8 MB. Entpacken und „Messbox-Test (Windows)“ doppelklicken.</small></a></li><li><a href="test/Messbox-Test_Mac.zip" download><b>Testprogramm für Mac</b><small>ZIP, 1,8 MB. Entpacken, Rechtsklick auf „Messbox-Test (Mac)“, Öffnen.</small></a></li><li><a href="fehler.html#test-2"><b>iPhone, iPad und Android</b><small>Nichts laden: mit dem WLAN „Messbox-Test“ verbinden und 192.168.4.1 öffnen.</small></a></li><li><a href="wissen/Messbox_Wissen_fuer_Claude.zip" download><b>Wissen für ein anderes Claude-Konto</b><small>ZIP mit Stand, Regeln, Wissen, Anleitung, Fehlersuche, Verlauf und Programm.</small></a></li><li><a href="wissen/Messbox_Wissen_kurz.md" download><b>Wissen, Kurzfassung</b><small>Eine einzige Datei, gut vom Handy aus.</small></a></li></ul></section>`;
+  }
+  V.heute = () => `${bWeiche('heute')}<header class="seitenkopf h-kopf"><h1>Das ist jetzt dran</h1><p class="unter">Oben steht, was zuerst repariert werden muss. Darunter kommt alles, was noch gebaut wird.</p></header><div id="p-plan"></div>${bTeam()}`;
+  const MEHR = [['Nachschlagen', [['#kabel', 'Kabel und Stecker', 'Welche Ader wohin gehört'], ['#teile', 'Teile', 'Alle Teile mit Nummer'], ['technik.html', '3D-Technik und Platine', 'Jedes Bauteil zum Anklicken'], ['#masse', 'Maße', 'Gemessene Werte'], ['#druck', 'Druckdateien', 'Alle 3D-Druckteile'], ['#abhaken', 'Teile abhaken', 'Was da ist und was fehlt']]], ['Einzelne Anleitungen', [['luftweg.html', 'Luftweg am Lichtkopf', 'Umbau vom Kopfflansch P9 in 13 Schritten'], ['haus.html', 'Modellhaus', 'Haus mit Solarmodulen'], ['#wofuer', 'Wofür das alles?', 'Kurze Animationen zum Projekt']]], ['Ältere Pläne', [['#max', 'Plan für Max', '28. Dezember'], ['#joshi', 'Plan für Joshi', '28. Dezember'], ['#christian', 'Plan für Christian', '28. Dezember'], ['#helena', 'Für Helena', 'Messungen mit Bild'], ['#platine', 'Alte Fehlersuche', '12 Volt an J4, gelöst am 28. Dezember'], ['#bauen', 'Alte Bauschritte', 'Fassung vor der 3D-Anleitung'], ['#loeten', 'Löten', 'Reihenfolge für die Platine']]], ['Seite', [['#uebersicht', 'Übersicht', ''], ['#werkzeug', 'Werkzeug', ''], ['#notizen', 'Notizen', ''], ['#sichern', 'Sichern', '']]]];
+  V.mehr = () => `${bWeiche('mehr')}<header class="seitenkopf h-kopf"><h1>Alle anderen Seiten</h1></header>${MEHR.map(([g, L]) => `<section class="j-datei"><h2>${g}</h2><ul>${L.map(([u, t, x]) => `<li><a href="${u}"><b>${esc(t)}</b>${x ? `<small>${esc(x)}</small>` : ''}</a></li>`).join('')}</ul></section>`).join('')}`;
+  V.person = h => `${bWeiche(h)}<header class="seitenkopf h-kopf"><h1>Für ${PNAME[h]}</h1><p class="unter">${esc(PL.wer[PNAME[h]].kopf)}</p></header><div class="warnung"><b>Das ist der Plan vom 28. Dezember</b>Was jetzt dran ist, steht auf der <a href="#heute">Startseite</a>.</div><div id="p-plan"></div>${bTeam()}`;
   function planStand() {      // nur neu zeichnen, wenn sich etwas geändert hat; was aufgeklappt ist, bleibt offen
     const el = $('#p-plan'), html = el && pHtml(ansicht); if (!el || el._h === html) return;
     const f = document.activeElement, d = f && el.contains(f) ? Object.entries(f.dataset)[0] : null; 
@@ -903,7 +913,7 @@
     else if (/^loeten-(l\d+|technik|teile)$/.test(h)) { ziel = 'loeten'; html = V.loeten(); }
     else if (/^helena(-\d+)?$/.test(h)) { const n = Math.min(HE.s.length, parseInt(h.slice(7), 10) || 0); ziel = 'helena'; if (ansicht === 'helena' && $('#he-text')) { heWechsel(n); document.title = $('#he-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = V.helena(n); }
     else if (/^platine(-\d+)?$/.test(h)) { const n = Math.min(MBPLATINE.anzahl(), parseInt(h.slice(8), 10) || 0); ziel = 'platine'; if (ansicht === 'platine' && $('#jo-text')) { MBPLATINE.zeige(n); window.scrollTo(0, 0); document.title = $('#jo-text h1').textContent + ' · Messbox Baubegleiter'; return; } html = bWeiche('platine') + MBPLATINE.html(n); jNr = n; }
-    else if (h === 'heute') html = V.heute();
+    else if (h === 'heute') html = V.heute(); else if (h === 'mehr') html = V.mehr();
     else if (PSEITEN.includes(h)) html = V.person(h);
     else if (h === 'wofuer') html = bWeiche('wofuer') + MBWOFUER.html();
     else if (h === 'anleitung') html = V.anleitung();
@@ -913,10 +923,10 @@
     else if (['abhaken', 'uebersicht', 'teile', 'druck', 'loeten', 'kabel', 'masse', 'bauen', 'werkzeug', 'notizen', 'sichern'].includes(h)) { if (h === 'teile') teilFilter.hervor = null; html = V[h](); }
     else { ziel = 'heute'; html = V.heute(); }
     const main = $('#inhalt');
-    main.innerHTML = (HAUPT.includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zurück zu Heute</a>') + html;
+    main.innerHTML = (HAUPT.includes(ziel) ? '' : '<a class="zurueck" href="#heute">← Zur Startseite</a>') + html;
     if (ansicht !== ziel && (HAUPT.includes(ziel) || window.innerWidth < 900)) mehrZeigen(false);
     document.body.dataset.ziel = ziel; ansicht = ziel;
-    $$('.nav > a').forEach(a => { const an = a.dataset.ziel === (ziel === 'platine' ? 'max' : ziel); a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('.nav > a').forEach(a => { const an = a.dataset.ziel === ziel; a.classList.toggle('aktiv', an); if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (ziel === 'abhaken') heuteStand();
     if (PSEITEN.includes(ziel)) planStand();
     if (ziel === 'wofuer') MBWOFUER.start();
