@@ -18,11 +18,11 @@ Die Messbox ist eine lichtdichte Alu-Kammer (innen 220 × 165 × 140 mm) mit ein
 - ESP32 läuft mit Programm v5.1.2. Taster WECHSEL und STOPP gehen.
 
 ## Aktueller Fehler: LED bleibt dunkel
-Stand 01.01.2027 abends: Das Modul wird erkannt (getestet mit 590 und 660 nm), der Reed-Kontakt ist zu, trotzdem kommt kein Licht. Das 660-nm-Modul ist einzeln gemessen und gut.
-**Nächster Schritt:** Diodentest durch Kabel W2 am Stecker, der sonst an J2 sitzt (Schwarz Pin 2, Rot Pin 1). Glimmt die LED, dann bei eingeschalteter LED an J2 Pin 1 und 2 messen: 10 bis 12 V sind richtig. Ablauf: Fehlersuche, Thema „LED bleibt dunkel“, ab Prüfung 4.
+Stand 02.01.2027: Das Modul wird erkannt (getestet mit 590 und 660 nm), der Reed-Kontakt ist zu, trotzdem kommt kein Licht. Das LED-Modul ist einzeln gemessen und gut. Die LED glimmt im Diodentest auch ruhig durch das Kabel W2. Damit bleiben die Platine und der Kontakt am Stecker J2.
+**Nächster Schritt:** W2 von J2 abziehen, LED einschalten und an J2 messen (Schwarz Pin 2, Rot Pin 1): 10 bis 12 V sind richtig, dann den Kontakt von W2 in J2 prüfen. Bei fast 0 V weiter mit Q1, Q2 und U2. Ablauf: Fehlersuche, Thema „LED bleibt dunkel“, ab Prüfung 6.
 
 ## Weitere offene Punkte an der Elektronik
-- W2 hatte einen Wackelkontakt, das Modul verschwand immer wieder.
+- Die Modul-Erkennung fiel am 01.01. mehrmals kurz aus, Verdacht Wackelkontakt an W2. Beim Diodentest am 02.01. blieb W2 ruhig, geprüft wurden dabei nur Rot und Schwarz.
 - Reed-Kontakt Nr. 1 ging mitten im Test auf. Er lässt sich mit einem Brückenstecker an J4 umgehen.
 - BME280 Nr. 1 an J3 meldet „fehlt“. Verdacht: Gelb und Grün im Stecker vertauscht.
 - Speicherkarte meldet „fehlt“. Zuerst FAT32 und höchstens 32 GB prüfen, dann W8.

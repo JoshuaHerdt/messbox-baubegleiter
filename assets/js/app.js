@@ -419,7 +419,7 @@
         <div class="dt-name"><b>${esc(t.name)}</b><span class="detail mono">${esc(t.groesse)}</span>
           ${t.platte ? `<span class="detail">auf <a href="#platte-${t.platte}">Platte ${t.platte}</a></span>` : ''}${''}</div>
         <div class="dt-aktion">
-          ${t.datei ? dl(t.datei, 'STL', t.kb, true) : ''}
+          ${t.datei ? dl(t.datei, 'STL', t.kb, true) : ''}${t.hinweis ? `<span class="detail">${esc(t.hinweis)}</span>` : ''}
           ${z === 'nach_p7' && !p7ok ? `<span class="pille warn">erst wenn P7 passt</span>` : ''}
           ${z === 'gesperrt' ? `<span class="detail">Maße eintragen:</span><div class="chips">${offen.map(id => `<a class="pille stopp" href="#mass-${id}">${esc(id)}</a>`).join('')}</div>` : ''}
           ${z === 'neu' ? `<span class="pille warn">Maße da – Claude rechnet neu, Datei folgt</span>` : ''}
@@ -432,9 +432,8 @@
       <header class="seitenkopf kopf-zeile"><div><p class="oberzeile">Stand 28.12.2026</p><h1>3D-Druck</h1>
         <p class="unter">Oben hakt ihr jedes Teil einzeln ab. Sag Claude, welcher Drucker frei ist, dann öffnet er die passende Datei. Darunter liegen die älteren Platten, falls ein Teil kaputtgeht.</p></div></header>
       <div id="d-liste">${bDruckHtml()}</div>
-      <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">1–7</span>Platten 1–7 (X1C) – unabhängig von Maßen</h2>
-      <p class="detail" style="margin-top:-4px">Platte 1 und 2 habt ihr schon. Die Platten 3–7 sind dieselben Dateien wie im Paket „Jetzt drucken 04.12.“ (geprüft: Byte für Byte gleich). In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
-      <div class="knopfreihe" style="margin-bottom:10px">${dl(P.zip, 'Platten 3–7 als ZIP', P.zip_kb, true)}</div>
+      <h2 class="gruppen-kopf" id="druck-jetzt"><span class="pille gut">X1C</span>Ältere Platten als Ersatz</h2>
+      <p class="detail" style="margin-top:-4px">Nur falls ein Teil kaputtgeht. Platte 2 (alte LED-Module) und Platte 5 (altes Modulfach P2) sind entfernt, weil sie nicht mehr passen. Habt ihr sie oder das ZIP vom 04.12. noch auf einem Rechner: bitte nicht drucken. In Bambu Studio öffnen („als ein Objekt laden?“ → Nein) und NICHT auf „Anordnen“ drücken. Profil 0.20mm Standard @BBL X1C, PLA Basic.</p>
       <div class="platten">${P.platten.map(p => `<article class="karte platte" id="platte-${p.nr}">
         <div class="platte-bild">${bild('platte_' + p.nr, 'Vorschau Platte ' + p.nr)}</div>
         <div class="platte-text">
@@ -782,7 +781,7 @@
   function jHtml() {
     const st = k => k.tt.map(t => bDa(k) || FT.schritt(Z.ft, k.id, t)), O = BK.filter(k => k.tt && k.d3 && !st(k).every(Boolean)).map(k => { const s = st(k), i = s.indexOf(false); return { k, i, n: s.filter(x => !x).length }; }).sort((a, b) => (a.k.id === 'k9') - (b.k.id === 'k9')), fertig = JALLE - O.reduce((q, o) => q + o.n, 0);
     const karte = (o, e) => `<li${e ? ' class="jetzt"' : ''}><a href="bau3d.html#${o.k.id}-${o.i + 1}"><img src="anleitung/${o.k.id}.webp?v=${B.v}" alt="" width="1200" height="900" loading="lazy"><span><b>${esc(o.k.t)}</b><small>${o.n === o.k.tt.length ? `${o.n} ${o.n === 1 ? 'Schritt' : 'Schritte'}` : `noch ${o.n} von ${o.k.tt.length}`}. Weiter mit: ${esc(o.k.tt[o.i])}</small></span></a></li>`;
-    return `<section class="j-eil"><h2>Zuerst: Die LED bleibt dunkel</h2><p>Zwei LED-Module werden erkannt und der Reed-Kontakt ist zu, trotzdem kommt kein Licht. Das rote Modul ist gemessen und gut. Als Nächstes die LED durch das Kabel W2 messen, danach die Spannung an J2.</p><div class="p-knopf"><a class="knopf gross" href="fehler.html#led-4">Hier weitermachen</a><a class="knopf zweit" href="fehler.html#bruecke">Reed-Kontakt umgehen</a></div>
+    return `<section class="j-eil"><h2>Zuerst: Die LED bleibt dunkel</h2><p>Zwei LED-Module werden erkannt und der Reed-Kontakt ist zu, trotzdem kommt kein Licht. LED-Modul und Kabel W2 sind gemessen und gut. Als Nächstes die Spannung an J2 messen, während die LED eingeschaltet ist.</p><div class="p-knopf"><a class="knopf gross" href="fehler.html#led-6">Hier weitermachen</a><a class="knopf zweit" href="fehler.html#bruecke">Reed-Kontakt umgehen</a></div>
       <ul class="j-klein"><li><a href="fehler.html#bme-2">BME280 Nr. 1 fehlt</a></li><li><a href="fehler.html#sd">Speicherkarte fehlt</a></li><li><a href="fehler.html#pumpe">Pumpe prüfen</a></li><li><a href="fehler.html#summer">Summer prüfen</a></li></ul></section>
       <section class="p-mehr j-vier"><a href="fehler.html"><b>Fehler finden</b><span>Alles, was nicht gehen kann, mit Messen in 3D.</span></a><a href="test.html"><b>Testprogramm</b><span>Die Box prüft sich selbst. Für Windows, Mac, iPhone, iPad und Android.</span></a><a href="fehler.html#mm"><b>Multimeter einstellen</b><span>Piepen, Ohm, Diodentest und Volt am VC-23.</span></a><a href="bau3d.html"><b>Bauanleitung in 3D</b><span>Alle ${JALLE} Schritte zum Drehen und Abhaken.</span></a></section>
       <section class="j-offen"><h2>Danach weiterbauen</h2><p>${O.length ? `${fertig} von ${JALLE} Schritten sind fertig. Diese Karten sind noch offen:` : 'Alle Schritte sind fertig.'}</p><progress max="${JALLE}" value="${fertig}" aria-label="Fortschritt"></progress><ol>${O.map((o, i) => karte(o, !i)).join('')}</ol></section>
