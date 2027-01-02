@@ -50,7 +50,7 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   <div id="verbinden">
     <section class="k"><h2>Mit der Messbox verbinden</h2>
       <div class="wege">
-        <section id="weg-usb"><h3>Windows oder Mac</h3><p>Steck den ESP32 mit dem USB-Kabel an. Geht in Chrome oder Edge.</p><p class="kl" id="usb-nein" hidden>Dieser Browser kann kein USB. Öffne die Seite in Chrome oder Edge, oder nimm den Weg über WLAN.</p><p><button type="button" id="usb">Per USB verbinden</button></p></section>
+        <section id="weg-usb"><h3>Windows oder Mac</h3><p>Steck den ESP32 mit dem USB-Kabel an. Geht in Chrome oder Edge. Du musst vorher nichts aufspielen, das normale Programm reicht.</p><p class="kl" id="usb-nein" hidden>Dieser Browser kann kein USB. Öffne die Seite in Chrome oder Edge, oder nimm den Weg über WLAN.</p><p><button type="button" id="usb">Per USB verbinden</button></p></section>
         <section><h3>iPhone, iPad, Android</h3><ol><li>Auf dem ESP32 muss das Testprogramm sein.</li><li>Öffne die WLAN-Einstellungen und wähle <b>Messbox-Test</b>. Passwort: <code>messbox-test</code></li><li>Oft öffnet sich die Seite von selbst. Sonst tipp im Browser <code>192.168.4.1</code> ein.</li></ol><p><a class="kn z" href="http://192.168.4.1/" id="zu-ip">192.168.4.1 öffnen</a></p></section>
       </div>
       <p class="kl">„Kein Internet“ beim WLAN ist richtig so. Der Weg über WLAN geht auch am PC und am Mac.</p>
@@ -79,7 +79,7 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
 
     <section class="k"><h2>Wackeltest</h2><p>Wähl ein Teil und wackle dann am Kabel und an beiden Steckern. Jeder Aussetzer wird gezählt.</p><div class="reihe"><button type="button" class="z" data-w="reed">Reed-Kontakt</button><button type="button" class="z" data-w="id">LED-Modul und Kabel W2</button></div><div id="wackel" hidden><canvas id="kurve" width="1600" height="300" aria-label="Verlauf"></canvas><p id="w-text" role="status"></p></div></section>
 
-    <section class="k"><h2>Ergebnis zum Verschicken</h2><p>Kopier den Text und schick ihn in euren Chat oder an Claude.</p><textarea id="bericht" readonly aria-label="Bericht"></textarea><div class="reihe"><button type="button" id="kopie">Text kopieren</button></div></section>
+    <section class="k"><h2>Ergebnis zum Verschicken</h2><p>Kopier den Text und schick ihn in eure Gruppe.</p><textarea id="bericht" readonly aria-label="Bericht"></textarea><div class="reihe"><button type="button" id="kopie">Text kopieren</button></div></section>
   </div>
 </main>
 <script>
@@ -119,7 +119,19 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   const AN = { led: 0, pumpe: 0, summer: 0, gruen: 0, rot: 0 }; let altBis = {};
   async function frageAlt() { const d = await usb('INFO', x => x.ev === 'info'); const q = S || { wn: 0, sn: 0, reed_n: 0, id_n: 0 }, m = Date.now(); nimm({ ev: 'stand', fw: d.fw, alt: 1, reed: d.reed, reed_mV: null, reed_n: q.reed_n, nm: d.modul_nm, id_mV: d.id_mV, id_n: q.id_n + (S && S.nm !== d.modul_nm ? 1 : 0), w: false, s: false, wn: q.wn, sn: q.sn, nr: 0, b1: { ok: d.bme, T: q.b1 && q.b1.T }, b2: { ok: d.bme_kk, T: q.b2 && q.b2.T }, sd: { ok: d.sd, schreib: d.sd, MB: 0, antwort: -1 }, an: Object.fromEntries(Object.keys(AN).map(n => [n, Math.max(0, (altBis[n] || 0) - m)])) }); }
   function melden(d) { if (!S || !S.alt) return; if (d.ev === 'taste') S[d.was === 'wechsel' ? 'wn' : 'sn']++; if (d.ev === 'reed_zu' || d.ev === 'reed_offen') { S.reed = d.ev === 'reed_zu'; S.reed_n++; } if (d.ev === 'klima') { if (d.T_C != null) S.b1.T = d.T_C; if (d.T_KK_C != null) S.b2.T = d.T_KK_C; } }
+  let kette = 0;
+  async function tuKette(ms) {      // v5.1.2 schaltet höchstens 10 s: Befehl wiederholen, bei offenem Reed-Kontakt sofort aufhören, verlorene Antworten verkraften
+    const n = ++kette, ende = Date.now() + ms, ZU = 'Der Reed-Kontakt ist aufgegangen. Die LED ist darum aus. Mach den Magneten fest und klick noch einmal.'; let f = 0;
+    while (n === kette && S && S.alt && ende - Date.now() > 300) {
+      let d; try { d = await usb('TEST led ' + Math.min(ende - Date.now(), 10000), x => ['test_an', 'abgelehnt', 'unbekannt'].includes(x.ev), 1500); f = 0; } catch (e) { if (++f > 3) { altBis = {}; throw e; } continue; }
+      if (d.ev === 'unbekannt') return 'Dieses Programm ist zu alt für Einzeltests. Spiel das Testprogramm auf.';
+      if (d.ev === 'abgelehnt') { if (d.was === 'nicht_bereit') { await warte(150); continue; } altBis = {}; return 'Der Reed-Kontakt ist offen. Ohne ihn geht die LED nicht an.'; }
+      altBis = { led: ende }; const bis = Date.now() + d.ms + 60; while (Date.now() < bis && n === kette) { await warte(100); if (S && !S.reed) { altBis = {}; return ZU; } }
+    }
+    return '';
+  }
   async function tu(was, ms) {
+    if (alt) { kette++; if (was === 'led' && ms > 10000) return tuKette(ms); }
     if (!alt) { nimm(await sag('TU ' + was + ' ' + ms)); return ''; }
     if (was === 'aus') { await usb('STOP', () => true); altBis = {}; return ''; }
     const d = await usb('TEST ' + was + ' ' + Math.min(ms, 10000), x => ['test_an', 'abgelehnt', 'unbekannt'].includes(x.ev)); if (d.ev === 'test_an') { altBis = { [was]: Date.now() + d.ms }; return ''; }
@@ -164,8 +176,8 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
     if (spur) kurve(); bericht(L);
   }
   const TEILE = [['led', 'LED', 5000, '5 Sekunden'], ['led60', 'LED lange', 60000, '60 Sekunden, zum Messen an J2'], ['pumpe', 'Pumpe', 3000, '3 Sekunden'], ['summer', 'Summer', 1000, '1 Sekunde'], ['gruen', 'Grünes Lämpchen', 4000, '4 Sekunden'], ['rot', 'Rotes Lämpchen', 4000, '4 Sekunden']];
-  function schalter() { $('#sch').innerHTML = TEILE.filter(t => !(alt && t[0] === 'led60')).map(([k, n, ms, x]) => `<button type="button" class="z" data-t="${k.replace('60', '')}" data-ms="${ms}" data-x="${x}"><span>${n}</span><small>${x}</small></button>`).join('') + '<button type="button" data-aus="1">Alles aus</button>'; }
-  $('#sch').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try { const f = b.dataset.aus ? await tu('aus', 0) : await tu(b.dataset.t, +b.dataset.ms); if (f) alert(f); else if (b.dataset.t === 'led' && !S.reed) alert('Der Reed-Kontakt ist offen. Dann sperrt die Platine die LED, auch wenn der Befehl ankommt. Halt den Magneten daran oder steck die Brücke.'); } catch (x) { alert('Keine Antwort von der Messbox. Versuch es noch einmal.'); } });
+  function schalter() { $('#sch').innerHTML = TEILE.map(([k, n, ms, x]) => `<button type="button" class="z" data-t="${k.replace('60', '')}" data-ms="${ms}" data-x="${x}"><span>${n}</span><small>${x}</small></button>`).join('') + '<button type="button" data-aus="1">Alles aus</button>'; }
+  $('#sch').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try { const f = b.dataset.aus ? await tu('aus', 0) : await tu(b.dataset.t, +b.dataset.ms); if (f) alert(f); else if (b.dataset.t === 'led' && !alt && !S.reed) alert('Der Reed-Kontakt ist offen. Dann sperrt die Platine die LED, auch wenn der Befehl ankommt. Halt den Magneten daran oder steck die Brücke.'); } catch (x) { alert('Keine Antwort von der Messbox. Versuch es noch einmal.'); } });
   $('#suche').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Suche läuft …'; ruhe++; try { await neuSuchen(); } catch (x) { } ruhe--; b.disabled = false; b.textContent = 'Fühler und Karte neu suchen'; };
 
   // ---------------------------------------------------------------- Wackeltest
@@ -214,8 +226,8 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   if (AUF_BOX) { status('', 'Verbinde …'); (async () => { while (!await wlanProbe()) await warte(1200); })(); } else if (location.protocol === 'file:') wlanProbe();
 })();
 </script>
-<script src="assets/js/flash_daten.js?v=d30a19de"></script>
-<script src="assets/js/esptool.js?v=d30a19de"></script>
-<script src="assets/js/aufspielen.js?v=d30a19de"></script>
+<script src="assets/js/flash_daten.js?v=6892f0b8"></script>
+<script src="assets/js/esptool.js?v=6892f0b8"></script>
+<script src="assets/js/aufspielen.js?v=6892f0b8"></script>
 </body>
 </html>

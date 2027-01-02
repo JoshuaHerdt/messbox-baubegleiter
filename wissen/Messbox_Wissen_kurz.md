@@ -19,7 +19,7 @@ Die Messbox ist eine lichtdichte Alu-Kammer (innen 220 × 165 × 140 mm) mit ein
 
 ## Aktueller Fehler: LED bleibt dunkel
 Stand 02.01.2027: Das Modul wird erkannt (getestet mit 590 und 660 nm), der Reed-Kontakt ist zu, trotzdem kommt kein Licht. Das LED-Modul ist einzeln gemessen und gut. Die LED glimmt im Diodentest auch ruhig durch das Kabel W2. Damit bleiben die Platine und der Kontakt am Stecker J2.
-**Nächster Schritt:** W2 von J2 abziehen, LED einschalten und an J2 messen (Schwarz Pin 2, Rot Pin 1): 10 bis 12 V sind richtig, dann den Kontakt von W2 in J2 prüfen. Bei fast 0 V weiter mit Q1, Q2 und U2. Ablauf: Fehlersuche, Thema „LED bleibt dunkel“, ab Prüfung 6.
+**Nächster Schritt:** W2 von J2 abziehen, LED einschalten und an J2 messen (Schwarz Pin 2, Rot Pin 1): 10 bis 12 V sind richtig, dann den Kontakt von W2 in J2 prüfen. Bei fast 0 V weiter mit Q1, Q2 und U2. Ablauf: Fehlersuche, Thema „LED bleibt dunkel“, ab Prüfung 6. Ein Ablauf für das ganze Team, ohne Claude und ohne Aufspielen, steht unter fehler.html#jetzt-1 (Testseite per USB, Knopf „LED lange“).
 
 ## Weitere offene Punkte an der Elektronik
 - Die Modul-Erkennung fiel am 01.01. mehrmals kurz aus, Verdacht Wackelkontakt an W2. Beim Diodentest am 02.01. blieb W2 ruhig, geprüft wurden dabei nur Rot und Schwarz.
@@ -29,7 +29,6 @@ Stand 02.01.2027: Das Modul wird erkannt (getestet mit 590 und 660 nm), der Reed
 - Nicht bestätigt: ob Pumpe und Summer laufen.
 
 ## Offene Bauschritte (Haken auf der Webseite, 02.01.2027)
-- `d2` Fehlende Druckteile drucken: offen: Halter P12 und Pumpenhalter P30, Küvettenheber P23
 - `k6` Halter, BME280 Nr. 1 und Kabel W3 einbauen: offen: Stecker für J3 außen anlöten, Stecker für J4 außen anlöten
 - `z4` Teile-Test: jedes Teil einzeln prüfen: noch ganz offen
 - `z3` Elektronik ins Gehäuse einbauen: offen: Gehäuse an die Box stellen, W2 und W13 in die Schellen legen, Rückdeckel noch offen lassen
