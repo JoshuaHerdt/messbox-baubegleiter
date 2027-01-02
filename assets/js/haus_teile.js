@@ -67,5 +67,7 @@ window.HT = (() => {
   // Stück einer Kurve zwischen zwei Längen (mm vom Anfang)
   const stueck = (k, a, b) => { const L = k.getLength(), n = Math.max(6, Math.ceil((b - a) / 1.2)), P = []; for (let i = 0; i <= n; i++) P.push(k.getPointAt(Math.min(1, Math.max(0, (a + (b - a) * i / n) / L)))); return new THREE.CatmullRomCurve3(P); };
   const rohr = (k, r, mat, n = 0) => { const L = k.getLength(), m = new THREE.Mesh(new THREE.TubeGeometry(k, n || Math.max(8, Math.ceil(L / 1.1)), r, 12), mat); m.castShadow = m.receiveShadow = true; return m; };
-  return { V, M, F, METALL, PAD, licht, farb, add, box, zyl, kugel, modul, klemme, wandler, schalter, halter, batterie, buchse, leiste, led, widerstand, motor, messer, kolben, matte, linie, stueck, rohr };
+  // Flugzeug: Rumpf-Koordinaten (x quer, y hoch, z von der Nase nach hinten) -> Hauslage. Aus Solarflugzeug/web/lage.json
+  const FM = [[-0.97437, -0.22082, 0.04292, 173.06848], [0.0, 0.19081, 0.98163, -44.17322], [-0.22495, 0.95647, -0.18592, 80.36634]], FP = (x, y, z) => FM.map(r => r[0] * x + r[1] * y + r[2] * z + r[3]), FR = (x, y, z) => FM.map(r => r[0] * x + r[1] * y + r[2] * z);
+  return { FP, FR, V, M, F, METALL, PAD, licht, farb, add, box, zyl, kugel, modul, klemme, wandler, schalter, halter, batterie, buchse, leiste, led, widerstand, motor, messer, kolben, matte, linie, stueck, rohr };
 })();

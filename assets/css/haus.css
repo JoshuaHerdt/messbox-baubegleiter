@@ -35,3 +35,4 @@
 .b3-inhalt b.mh-kl, .b3-wahl b.mh-kl { display: inline; padding: 0 2px; border-bottom: 3px solid #ff2f92; } .b3-inhalt b.mh-kl.d, .b3-wahl b.mh-kl.d { border-color: #ffc21a; }
 .mh-kfarbe { margin: 0 0 12px; line-height: 1.5; } .mh-kfarbe i { display: inline-block; width: 15px; height: 15px; margin-right: 8px; border-radius: 50%; vertical-align: -2px; background: #ff2f92; border: 1px solid #0004; } .mh-kfarbe i.d { border-radius: 3px; background: #ffc21a; } .mh-kfarbe i + i, .mh-kfarbe i.d:not(:first-child) { margin-left: 14px; }
 .b3-marken .mh-kleber { background: #a3105a; color: #fff; }
+.mh-kfarbe i.b { background: #fff; } .mh-kfarbe i.b:not(:first-child) { margin-left: 14px; } .b3-inhalt b.mh-kl.b, .b3-wahl b.mh-kl.b { border-color: #2b6fd0; }
