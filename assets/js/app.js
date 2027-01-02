@@ -48,7 +48,7 @@
       META = g.meta || {};
       Z.notizen = g.notizen; Z.bestueckt = g.bestueckt;
       try { localStorage.setItem(SCHLUESSEL, JSON.stringify(Z)); } catch (e) { }
-      navZahlen(); try { feiern(); } catch (e) { }
+      navZahlen(); try { feiern(true); } catch (e) { }
       Object.assign(Z.masse, heWartet);
       if (ansicht === 'platine' || ansicht === 'wofuer') return;      // Antworten zur Platine liegen nur im Browser (platine.js)
       if (PSEITEN.includes(ansicht)) { planStand(); return; }
@@ -545,9 +545,9 @@
   }
   const meilensteinLeiste = (liste) => `<ol class="meilensteine">${liste.map((m, i) => `<li class="${m.ok ? 'ok' : ''}"><a href="${m.link}"><span class="m-punkt">${m.ok ? '✓' : i + 1}</span><span class="m-text">${esc(m.titel)}</span></a></li>`).join('')}</ol>`;
   let vorherOk = null;
-  function feiern() {
+  function feiern(still) {      // still: kam vom Team, nicht von einem Tipp hier
     const jetzt = meilensteine().filter(m => m.ok).map(m => m.id);
-    if (vorherOk) jetzt.filter(id => !vorherOk.includes(id)).forEach(id => toast('Meilenstein geschafft: ' + meilensteine().find(m => m.id === id).titel));
+    if (vorherOk && !still) jetzt.filter(id => !vorherOk.includes(id)).forEach(id => toast('Meilenstein geschafft: ' + meilensteine().find(m => m.id === id).titel));
     vorherOk = jetzt;
   }
   function toast(text) {
@@ -788,7 +788,7 @@
       <section class="j-datei"><h2>Herunterladen</h2><ul><li><a href="test/Messbox-Test_Windows.zip" download><b>Testprogramm für Windows</b><small>ZIP, 1,8 MB. Entpacken und „Messbox-Test (Windows)“ doppelklicken.</small></a></li><li><a href="test/Messbox-Test_Mac.zip" download><b>Testprogramm für Mac</b><small>ZIP, 1,8 MB. Entpacken und „Messbox-Test.html“ auf das Symbol von Chrome ziehen.</small></a></li><li><a href="fehler.html#test-2"><b>iPhone, iPad und Android</b><small>Nichts laden: mit dem WLAN „Messbox-Test“ verbinden und 192.168.4.1 öffnen.</small></a></li><li><a href="wissen/Messbox_Wissen_fuer_Claude.zip" download><b>Wissen für ein anderes Claude-Konto</b><small>ZIP mit Stand, Regeln, Wissen, Anleitung, Fehlersuche, Verlauf und Programm.</small></a></li><li><a href="wissen/Messbox_Wissen_kurz.md" download><b>Wissen, Kurzfassung</b><small>Eine einzige Datei, gut vom Handy aus.</small></a></li></ul></section>`;
   }
   V.heute = () => `${bWeiche('heute')}<header class="seitenkopf h-kopf"><h1>Das ist jetzt dran</h1><p class="unter">Oben steht, was zuerst repariert werden muss. Darunter kommt alles, was noch gebaut wird.</p></header><div id="p-plan"></div>${bTeam()}`;
-  const MEHR = [['Nachschlagen', [['#kabel', 'Kabel und Stecker', 'Welche Ader wohin gehört'], ['#teile', 'Teile', 'Alle Teile mit Nummer'], ['technik.html', '3D-Technik und Platine', 'Jedes Bauteil zum Anklicken'], ['#masse', 'Maße', 'Gemessene Werte'], ['#druck', 'Druckdateien', 'Alle 3D-Druckteile'], ['#abhaken', 'Teile abhaken', 'Was da ist und was fehlt']]], ['Einzelne Anleitungen', [['luftweg.html', 'Luftweg am Lichtkopf', 'Umbau vom Kopfflansch P9 in 13 Schritten'], ['haus.html', 'Modellhaus', 'Haus mit Solarmodulen'], ['#wofuer', 'Wofür das alles?', 'Kurze Animationen zum Projekt']]], ['Ältere Pläne', [['#max', 'Plan für Max', '28. Dezember'], ['#joshi', 'Plan für Joshi', '28. Dezember'], ['#christian', 'Plan für Christian', '28. Dezember'], ['#helena', 'Für Helena', 'Messungen mit Bild'], ['#platine', 'Alte Fehlersuche', '12 Volt an J4, gelöst am 28. Dezember'], ['#bauen', 'Alte Bauschritte', 'Fassung vor der 3D-Anleitung'], ['#loeten', 'Löten', 'Reihenfolge für die Platine']]], ['Seite', [['#uebersicht', 'Übersicht', ''], ['#werkzeug', 'Werkzeug', ''], ['#notizen', 'Notizen', ''], ['#sichern', 'Sichern', '']]]];
+  const MEHR = [['Nachschlagen', [['#kabel', 'Kabel und Stecker', 'Welche Ader wohin gehört'], ['#teile', 'Teile', 'Alle Teile mit Nummer'], ['technik.html', '3D-Technik und Platine', 'Jedes Bauteil zum Anklicken'], ['#masse', 'Maße', 'Gemessene Werte'], ['#druck', 'Druckdateien', 'Alle 3D-Druckteile'], ['#abhaken', 'Teile abhaken', 'Was da ist und was fehlt']]], ['Einzelne Anleitungen', [['luftweg.html', 'Luftweg am Lichtkopf', 'Umbau vom Kopfflansch P9 in 13 Schritten'], ['haus.html', 'Modellhaus', 'Haus mit Solarmodulen'], ['#wofuer', 'Wofür das alles?', 'Kurze Animationen zum Projekt']]], ['Ältere Pläne', [['#max', 'Plan für Max', '28. Dezember'], ['#joshi', 'Plan für Joshi', '28. Dezember'], ['#christian', 'Plan für Christian', '28. Dezember'], ['#helena', 'Für Helena', 'Messungen mit Bild'], ['#platine', 'Alte Fehlersuche', '12 Volt an J4, gelöst am 28. Dezember'], ['#uebersicht', 'Alte Übersicht', 'Zählt nur die alten Bauschritte'], ['#bauen', 'Alte Bauschritte', 'Fassung vor der 3D-Anleitung'], ['#loeten', 'Löten', 'Reihenfolge für die Platine']]], ['Seite', [['#werkzeug', 'Werkzeug', ''], ['#notizen', 'Notizen', ''], ['#sichern', 'Sichern', '']]]];
   V.mehr = () => `${bWeiche('mehr')}<header class="seitenkopf h-kopf"><h1>Alle anderen Seiten</h1></header>${MEHR.map(([g, L]) => `<section class="j-datei"><h2>${g}</h2><ul>${L.map(([u, t, x]) => `<li><a href="${u}"><b>${esc(t)}</b>${x ? `<small>${esc(x)}</small>` : ''}</a></li>`).join('')}</ul></section>`).join('')}`;
   V.person = h => `${bWeiche(h)}<header class="seitenkopf h-kopf"><h1>Für ${PNAME[h]}</h1><p class="unter">${esc(PL.wer[PNAME[h]].kopf)}</p></header><div class="warnung"><b>Das ist der Plan vom 28. Dezember</b>Was jetzt dran ist, steht auf der <a href="#heute">Startseite</a>.</div><div id="p-plan"></div>${bTeam()}`;
   function planStand() {      // nur neu zeichnen, wenn sich etwas geändert hat; was aufgeklappt ist, bleibt offen

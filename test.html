@@ -15,7 +15,7 @@ main{max-width:860px;margin:0 auto;padding:18px 16px 60px}
 a{color:var(--akzent)}h1{font-size:1.7rem;line-height:1.2;margin:.2em 0 .3em;text-wrap:balance}h2{font-size:1.2rem;margin:0 0 8px}p{margin:.4em 0}
 .oben{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .stand{display:inline-flex;gap:8px;align-items:center;padding:6px 13px;border-radius:99px;font-weight:600;font-size:.92rem;background:var(--flaeche-2);color:var(--text-2)}
-.stand i{width:10px;height:10px;border-radius:50%;background:currentColor}.stand.gut{background:var(--gut-hell);color:var(--gut)}.stand.stopp{background:var(--stopp-hell);color:var(--stopp)}
+.stand i{width:10px;height:10px;border-radius:50%;background:currentColor}.stand.gut{background:var(--gut-hell);color:var(--gut)}.stand.warn{background:var(--warn-hell);color:var(--warn)}.stand.stopp{background:var(--stopp-hell);color:var(--stopp)}
 .k{background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:16px 18px;margin:14px 0}
 button,.kn{font:inherit;font-weight:600;min-height:50px;padding:0 18px;border-radius:11px;border:1.5px solid var(--akzent);background:var(--akzent);color:var(--at);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 button.z,.kn.z{background:transparent;color:var(--akzent)}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
@@ -26,7 +26,7 @@ button.g{min-height:60px;font-size:1.12rem;width:100%}.reihe{display:flex;flex-w
 .t b{display:flex;justify-content:space-between;gap:8px}.t b em{font-style:normal;font-size:.84rem;padding:1px 9px;border-radius:99px;background:var(--flaeche-2);color:var(--text-2);white-space:nowrap;align-self:flex-start}
 .t.gut b em{background:var(--gut-hell);color:var(--gut)}.t.schlecht b em{background:var(--stopp-hell);color:var(--stopp)}.t.warn b em{background:var(--warn-hell);color:var(--warn)}
 .t p{font-size:.93rem;color:var(--text-2);margin:5px 0 0}.t a{font-size:.93rem;font-weight:600}
-.sch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.sch button{min-height:64px;flex-direction:column;line-height:1.25}.sch small{font-weight:400;font-size:.84rem}.sch button.an{background:var(--warn);border-color:var(--warn);color:var(--papier)}
+.sch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.sch button{min-height:64px;height:auto;padding:9px 10px;flex-direction:column;line-height:1.25}.sch small{font-weight:400;font-size:.84rem}.sch button.an{background:var(--warn);border-color:var(--warn);color:var(--papier)}
 .warnung{background:var(--warn-hell);border-radius:11px;padding:11px 14px;margin:10px 0;font-size:.96rem}.warnung b{color:var(--warn)}
 .stopp-k{background:var(--stopp-hell)}.stopp-k b{color:var(--stopp)}
 canvas{width:100%;height:150px;display:block;border-radius:10px;background:var(--flaeche-2);margin-top:10px}
@@ -100,7 +100,8 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   async function usb(b, ok = d => ['stand', 'unbekannt', 'info', 'pong'].includes(d.ev), ms = /SUCHE|SD/.test(b) ? 15000 : 3000) { const a = usbWarten(ok, ms); await schreiber.write(new TextEncoder().encode(b + '\n')); return a; }
   async function lesen(p) { const d = new TextDecoder(); while (p.readable && !zu) { const r = leser = p.readable.getReader(); try { for (;;) { const { value, done } = await r.read(); if (done) break; puffer += d.decode(value, { stream: true }); const Z = puffer.split('\n'); puffer = Z.pop().slice(-4000); Z.forEach(zeile); } } catch (e) { } finally { leser = null; r.releaseLock(); } if (!zu) await warte(50); } }
   async function usbAuf() {
-    try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+    try { port = await navigator.serial.requestPort(); } catch (e) { status('warn', 'Kein Anschluss'); meldung(/Security|NotAllowed/.test(e.name) ? 'Dieser Browser lässt hier kein USB zu. Öffne die Seite direkt in Chrome oder Edge.' : 'Es ist kein Anschluss ausgewählt. Steht in der Liste keiner mit „CP2102“ oder „USB Serial“? Dann nimm ein anderes USB-Kabel, denn viele können nur laden, und steck es direkt in den Computer. Am Windows-PC kann der Treiber „CP210x“ fehlen.'); return; }
+    meldung('');
     status('', 'Verbinde …'); zu = false;
     try { await port.open({ baudRate: 115200 }); } catch (e) { status('stopp', 'Anschluss belegt'); meldung('Der Anschluss ist schon benutzt. Schließ andere Programme, die mit der Messbox reden (Claude, „mb“, Arduino), zieh das USB-Kabel kurz ab und versuch es noch einmal.'); return; }
     try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) { }
@@ -109,6 +110,7 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
     await usbZu(); status('stopp', 'Keine Antwort'); meldung('Der ESP32 antwortet nicht. Ist es der richtige Anschluss? Er heißt meistens „CP2102“ oder „USB Serial“. Drück am ESP32 kurz auf EN und verbinde noch einmal. Ist noch nie ein Programm aufgespielt worden, spiel es unten zuerst auf.');
   }
   async function usbZu() { zu = true; wartende = []; const p = port; port = null; try { if (leser) await leser.cancel(); } catch (e) { } await warte(30); try { if (schreiber) schreiber.releaseLock(); } catch (e) { } schreiber = null; try { if (p) await p.close(); } catch (e) { } }
+  let lang = false;      // „LED“ und „LED lange“ sind dasselbe Teil: nur der gedrückte Knopf zeigt „an“
   const sag = (b, ok, ms) => weg === 'USB' ? usb(b, ok, ms) : wlan(b);
   function weg_(t) { if (!weg) return; weg = ''; lauf++; S = null; $('#an').hidden = true; $('#verbinden').hidden = false; status('stopp', 'Getrennt'); meldung(t + ' Steck es wieder an und verbinde neu.'); usbZu(); }
   function meldung(t) { let m = $('#meld'); if (!m) { m = document.createElement('div'); m.id = 'meld'; m.className = 'warnung stopp-k'; m.setAttribute('role', 'alert'); $('#verbinden').prepend(m); } m.textContent = t; m.hidden = !t; }
@@ -172,12 +174,12 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   const NAMEN = { strom: 'Netzteil und 5\u00a0V', reed: 'Reed-Kontakt (Kopf sitzt)', modul: 'LED-Modul', b1: 'BME280 Nr. 1 (Kammer)', b2: 'BME280 Nr. 2 (Kühlkörper)', sd: 'Speicherkarte', w: 'Taster WECHSEL', s: 'Taster STOPP' };
   function malen() {
     const L = lage(), h = Object.entries(NAMEN).map(([k, n]) => `<div class="t ${L[k][0]}"><b>${n}<em>${esc(L[k][1])}</em></b><p>${esc(L[k][2])}</p>${L[k][3] ? hilfe(L[k][3]) : ''}</div>`).join(''); const T = $('#teile'); if (T._h !== h) { T.innerHTML = h; T._h = h; }
-    for (const b of document.querySelectorAll('#sch button[data-t]')) { const r = S.an[b.dataset.t] || 0; b.classList.toggle('an', r > 0); const s = r > 0 ? 'an, noch ' + Math.ceil(r / 1000) + ' s' : b.dataset.x; if (b.lastChild.textContent !== s) b.lastChild.textContent = s; }
+    for (const b of document.querySelectorAll('#sch button[data-t]')) { const r = b.dataset.t === 'led' && (+b.dataset.ms > 9000) !== lang ? 0 : S.an[b.dataset.t] || 0; b.classList.toggle('an', r > 0); const s = r > 0 ? 'an, noch ' + Math.ceil(r / 1000) + ' s' : b.dataset.x; if (b.lastChild.textContent !== s) b.lastChild.textContent = s; }
     if (spur) kurve(); bericht(L);
   }
-  const TEILE = [['led', 'LED', 5000, '5 Sekunden'], ['led60', 'LED lange', 60000, '60 Sekunden, zum Messen an J2'], ['pumpe', 'Pumpe', 3000, '3 Sekunden'], ['summer', 'Summer', 1000, '1 Sekunde'], ['gruen', 'Grünes Lämpchen', 4000, '4 Sekunden'], ['rot', 'Rotes Lämpchen', 4000, '4 Sekunden']];
+  const TEILE = [['led', 'LED', 5000, '5 Sekunden'], ['led60', 'LED lange', 60000, '60 Sekunden, für J2'], ['pumpe', 'Pumpe', 3000, '3 Sekunden'], ['summer', 'Summer', 1000, '1 Sekunde'], ['gruen', 'Grünes Lämpchen', 4000, '4 Sekunden'], ['rot', 'Rotes Lämpchen', 4000, '4 Sekunden']];
   function schalter() { $('#sch').innerHTML = TEILE.map(([k, n, ms, x]) => `<button type="button" class="z" data-t="${k.replace('60', '')}" data-ms="${ms}" data-x="${x}"><span>${n}</span><small>${x}</small></button>`).join('') + '<button type="button" data-aus="1">Alles aus</button>'; }
-  $('#sch').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try { const f = b.dataset.aus ? await tu('aus', 0) : await tu(b.dataset.t, +b.dataset.ms); if (f) alert(f); else if (b.dataset.t === 'led' && !alt && !S.reed) alert('Der Reed-Kontakt ist offen. Dann sperrt die Platine die LED, auch wenn der Befehl ankommt. Halt den Magneten daran oder steck die Brücke.'); } catch (x) { alert('Keine Antwort von der Messbox. Versuch es noch einmal.'); } });
+  $('#sch').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'led') lang = +b.dataset.ms > 9000; try { const f = b.dataset.aus ? await tu('aus', 0) : await tu(b.dataset.t, +b.dataset.ms); if (f) alert(f); else if (b.dataset.t === 'led' && !alt && !S.reed) alert('Der Reed-Kontakt ist offen. Dann sperrt die Platine die LED, auch wenn der Befehl ankommt. Halt den Magneten daran oder steck die Brücke.'); } catch (x) { alert('Keine Antwort von der Messbox. Versuch es noch einmal.'); } });
   $('#suche').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Suche läuft …'; ruhe++; try { await neuSuchen(); } catch (x) { } ruhe--; b.disabled = false; b.textContent = 'Fühler und Karte neu suchen'; };
 
   // ---------------------------------------------------------------- Wackeltest
@@ -207,7 +209,7 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
     if (aus) { kasten(kopf(p) + `<p>${aus}</p><div class="reihe"><button type="button" id="w">Weiter</button></div>`); $('#w').onclick = () => weiter(null); return; }
     if (p.selbst) { kasten(kopf(p) + `<p>${p.x}</p><p class="kl">Suche läuft …</p>`); ruhe++; try { await p.selbst(); } catch (e) { } ruhe--; if (n === lauf) pruefe(i + 1); return; }
     if (p.wart) { const ende = Date.now() + p.s0 * 1000; kasten(kopf(p) + `<p>${p.x}</p><p class="kl" id="r" role="status"></p><div class="reihe"><button type="button" class="z" id="w">Geht nicht, weiter</button></div>`); let fertig = false; $('#w').onclick = () => { if (!fertig) { fertig = true; weiter(false); } }; while (!fertig && n === lauf) { if (S && p.wart()) { fertig = true; kasten(kopf(p) + '<p style="color:var(--gut);font-weight:600;font-size:1.2rem">✓ Erkannt</p>'); await warte(900); weiter(true); return; } const s = Math.ceil((ende - Date.now()) / 1000), r = $('#r'); if (r) r.textContent = s > 0 ? `Ich warte noch ${s} Sekunden.` : 'Noch nichts erkannt. Versuch es weiter oder geh weiter.'; await warte(150); } return; }
-    const frage = w => { kasten(kopf(p) + `${p.x ? `<p>${p.x}</p>` : ''}<p><b>${p.q}</b></p>${w ? `<p class="warnung">${esc(w)}</p>` : ''}<div class="reihe"><button type="button" id="ja">Ja</button><button type="button" class="z" id="nein">Nein</button><button type="button" class="z" id="noch">Noch einmal</button></div>`); $('#ja').onclick = () => weiter(true); $('#nein').onclick = () => weiter(false); $('#noch').onclick = los; }, los = async () => { let w = ''; try { w = await tu(...p.tu); } catch (e) { w = 'Keine Antwort, tipp auf „Noch einmal“.'; } frage(w); };
+    const frage = w => { kasten(kopf(p) + `${p.x ? `<p>${p.x}</p>` : ''}<p><b>${p.q}</b></p>${w ? `<p class="warnung">${esc(w)}</p>` : ''}<div class="reihe"><button type="button" id="ja">Ja</button><button type="button" class="z" id="nein">Nein</button><button type="button" class="z" id="noch">Noch einmal</button></div>`); $('#ja').onclick = () => weiter(true); $('#nein').onclick = () => weiter(false); $('#noch').onclick = los; }, los = async () => { let w = ''; lang = false; try { w = await tu(...p.tu); } catch (e) { w = 'Keine Antwort, tipp auf „Noch einmal“.'; } frage(w); };
     kasten(kopf(p) + `<p>${p.x || 'Gleich ist das nächste Lämpchen dran.'}</p><div class="reihe"><button type="button" id="w">Einschalten</button></div>`); $('#w').onclick = los; $('#w').focus({ preventScroll: true });
   }
   const URTEIL = () => { const L = lage(), Z = []; for (const p of P) if (p.k) Z.push([E[p.k], p.t, E[p.k] === false ? p.s : E[p.k] == null ? 'nicht geprüft' : 'in Ordnung', p.h]); for (const [k, n] of [['b1', 'BME280 Nr. 1'], ['b2', 'BME280 Nr. 2'], ['sd', 'Speicherkarte']]) Z.push([E[k], n, E[k] == null ? 'nicht geprüft' : L[k][1] + '. ' + L[k][2], k === 'sd' ? 'sd' : 'bme']); return Z; };
@@ -216,7 +218,7 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   $('#los').onclick = () => pruefe(0);
 
   function bericht(L) {
-    const d = S, w = n => E[n] ? `${E[n][0]} Wechsel in ${E[n][1]} s` : 'nicht gemacht', Z = ['Messbox-Test, ' + new Date().toLocaleString('de-DE'), 'Programm: ' + d.fw + (d.grund ? ', letzter Start: ' + d.grund : '') + ', Verbindung: ' + weg, '', ...Object.entries(NAMEN).map(([k, n]) => `${L[k][0] === 'gut' ? '[gut]  ' : L[k][0] === 'schlecht' ? '[FEHLER]' : '[offen] '} ${n}: ${L[k][1]}. ${L[k][2]}`), '', 'Gefragt: ' + [['summer', 'Summer'], ['pumpe', 'Pumpe'], ['gruen', 'grün'], ['rot', 'rot'], ['led', 'LED leuchtet']].map(([k, n]) => n + ' ' + (E[k] == null ? '?' : E[k] ? 'ja' : 'NEIN')).join(', '), 'Wackeltest Reed: ' + w('w_reed') + ', Modul W2: ' + w('w_id'), `Rohwerte: reed ${d.reed_mV} mV (${d.reed_min}–${d.reed_max}), Kennung ${d.id_mV} mV (${d.id_min}–${d.id_max}), SD-Antwort ${d.sd.antwort}, BME1 Chip ${d.b1.chip} SDA ${d.b1.sda} SCL ${d.b1.scl}, BME2 Chip ${d.b2.chip} SDA ${d.b2.sda} SCL ${d.b2.scl}`]; const t = Z.join('\n'), el = $('#bericht'); if (document.activeElement !== el) el.value = t;
+    const d = S, w = n => E[n] ? `${E[n][0]} Wechsel in ${E[n][1]} s` : 'nicht gemacht', Z = ['Messbox-Test, ' + new Date().toLocaleString('de-DE'), 'Programm: ' + d.fw + (d.grund ? ', letzter Start: ' + d.grund : '') + ', Verbindung: ' + weg, '', ...Object.entries(NAMEN).map(([k, n]) => `${L[k][0] === 'gut' ? '[gut]  ' : L[k][0] === 'schlecht' ? '[FEHLER]' : '[offen] '} ${n}: ${L[k][1]}. ${L[k][2]}`), '', 'Gefragt: ' + [['summer', 'Summer'], ['pumpe', 'Pumpe'], ['gruen', 'grün'], ['rot', 'rot'], ['led', 'LED leuchtet']].map(([k, n]) => n + ' ' + (E[k] == null ? '?' : E[k] ? 'ja' : 'NEIN')).join(', '), 'Wackeltest Reed: ' + w('w_reed') + ', Modul W2: ' + w('w_id'), ...(alt ? [] : [`Rohwerte: reed ${d.reed_mV} mV (${d.reed_min}–${d.reed_max}), Kennung ${d.id_mV} mV (${d.id_min}–${d.id_max}), SD-Antwort ${d.sd.antwort}, BME1 Chip ${d.b1.chip} SDA ${d.b1.sda} SCL ${d.b1.scl}, BME2 Chip ${d.b2.chip} SDA ${d.b2.sda} SCL ${d.b2.scl}`])]; const t = Z.join('\n'), el = $('#bericht'); if (document.activeElement !== el) el.value = t;
   }
   $('#kopie').onclick = async e => { const b = e.currentTarget, el = $('#bericht'); try { await navigator.clipboard.writeText(el.value); } catch (x) { el.select(); document.execCommand('copy'); } b.textContent = 'Kopiert ✓'; setTimeout(() => b.textContent = 'Text kopieren', 1800); };
 
@@ -226,8 +228,8 @@ textarea{width:100%;min-height:190px;font:400 .9rem/1.45 ui-monospace,Menlo,Cons
   if (AUF_BOX) { status('', 'Verbinde …'); (async () => { while (!await wlanProbe()) await warte(1200); })(); } else if (location.protocol === 'file:') wlanProbe();
 })();
 </script>
-<script src="assets/js/flash_daten.js?v=6892f0b8"></script>
-<script src="assets/js/esptool.js?v=6892f0b8"></script>
-<script src="assets/js/aufspielen.js?v=6892f0b8"></script>
+<script src="assets/js/flash_daten.js?v=e5f5a0f1"></script>
+<script src="assets/js/esptool.js?v=e5f5a0f1"></script>
+<script src="assets/js/aufspielen.js?v=e5f5a0f1"></script>
 </body>
 </html>

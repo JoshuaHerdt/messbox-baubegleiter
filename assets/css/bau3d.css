@@ -5,7 +5,7 @@
 .b3-buehne canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .b3-buehne canvas:active { cursor: grabbing; }
 .b3-marken { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.b3-marken span { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 2px 8px; border-radius: 6px; background: #22262d; color: #fff; font: 650 14px/1.35 var(--sans); box-shadow: 0 1px 4px #0004; will-change: transform; }
+.b3-marken span { position: absolute; left: 0; top: 0; width: max-content; max-width: calc(100% - 12px); text-align: center; padding: 2px 8px; border-radius: 6px; background: #22262d; color: #fff; font: 650 14px/1.35 var(--sans); box-shadow: 0 1px 4px #0004; will-change: transform; }
 .b3-marken .name { background: #fffdf8; color: #22262d; border: 1px solid #b9b2a2; }
 .b3-zurueck { position: absolute; left: 14px; top: 14px; min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; background: #fffdf8; color: #22262d; border: 1px solid #cfc8b8; font-weight: 600; text-decoration: none; }
 .b3-werkzeug { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -71,9 +71,15 @@
   .b3-spieler { grid-template-columns: minmax(0, 1fr); grid-template-rows: 44% minmax(0, 1fr); }
   .b3-text { border-left: 0; border-top: 1px solid var(--linie); }
 }
+/* Hochformat: die Knöpfe stehen in einer Leiste unter dem Bild, nicht darauf */
+@media (max-width: 640px), (max-width: 900px) and (orientation: portrait) {
+  .b3-leiste:not(.b3-nur) .b3-buehne { padding-bottom: 52px; } .b3-leiste:not(.b3-nur) .b3-marken { bottom: 52px; } .b3-leiste:not(.b3-nur) .b3-laden { bottom: 52px; }
+  .b3-leiste:not(.b3-nur) .b3-buehne::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: var(--flaeche-2, var(--flaeche)); border-top: 1px solid var(--linie); }
+  .b3-leiste:not(.b3-nur) .b3-zurueck { z-index: 1; left: 8px; top: auto; bottom: 4px; min-height: 44px; padding: 0 10px; font-size: 14px; } .b3-leiste:not(.b3-nur) .b3-werkzeug { z-index: 1; left: auto; right: 8px; bottom: 4px; gap: 6px; flex-wrap: nowrap; } .b3-leiste:not(.b3-nur) .b3-werkzeug button { padding: 0 10px; font-size: 14px; } .b3-leiste:not(.b3-nur) #blick span { display: none; }
+}
 @media (max-width: 640px), (max-height: 520px) {
   .b3-marken span { font-size: 12px; padding: 1px 6px; }
-  .b3-werkzeug { bottom: 8px; left: 8px; right: 8px; gap: 6px; } .b3-werkzeug button { padding: 0 11px; font-size: 14px; } .b3-zurueck { left: 8px; top: 8px; min-height: 44px; padding: 0 12px; }
+  .b3:not(.b3-leiste) .b3-werkzeug { bottom: 8px; left: 8px; right: 8px; gap: 6px; } .b3-werkzeug button { padding: 0 11px; font-size: 14px; } .b3:not(.b3-leiste) .b3-zurueck { left: 8px; top: 8px; min-height: 44px; padding: 0 12px; }
 }
 /* nur die Bühne, eingebettet in „Für Helena“ */
 .b3-nur .b3-text, .b3-nur .b3-zurueck { display: none; }

@@ -3,6 +3,7 @@
    nur gedreht. So kann keine Zeichnung seitenverkehrt werden. */
 (() => {
   'use strict';
+  if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;      // vor der ersten Farbe, sonst ist die erste Szene ausgeblichen
   const D = window.BAU3D, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const RUHE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const F = { karton: 0xe07b1f, weich: 0x2f6fc4, alu: 0xc6ccd4, pf: 0xd9dee4, rot: 0xe5383b, gruen: 0x3a9a5c, gold: 0xf2b705, schwarz: 0x202226, messing: 0xb08a2e };
@@ -284,7 +285,7 @@
     const l = new THREE.DirectionalLight(0xffffff, .9); l.name = 'licht'; l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.0006; l.shadow.normalBias = .6; buehne.add(l, l.target);
     orbit = new THREE.OrbitControls(kamera, c); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('start', () => { flug = null; if (szene) szene.frei = true; }); new ResizeObserver(gross).observe($('.b3-buehne')); gross(); laeuft = true; requestAnimationFrame(bild);
   }
-  function gross() { const b = $('.b3-buehne'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); if (szene) fahre(szene.sicht, true); }
+  function gross() { const b = renderer.domElement, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); hindZeit = 0; if (szene) szene.L.forEach(l => { l.w = l.h = 0; }); kamera.aspect = w / h; kamera.updateProjectionMatrix(); if (szene) fahre(szene.sicht, true); }
   const ort = s => { const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, d = V(Math.cos(e) * Math.cos(a), Math.sin(e), -Math.cos(e) * Math.sin(a)), h = Math.tan(kamera.fov * Math.PI / 360), k = Math.min(h, h * kamera.aspect * 1.12); return s.c.clone().add(d.multiplyScalar(s.b ? Math.max(s.r / h, s.b / (h * kamera.aspect * .95)) : s.r / k * .98)); };   // b = halbe Breite: füllt breite Bilder besser
   /** Kamerafahrt: s.fahrt = [[Zeit, Blick], …]. Wer selbst dreht, behält seinen Blick (frei), „Blick zurück“ holt die Fahrt wieder */
   function reise(s) { const F_ = s.fahrt, t = Math.min(uhr, s.T); let i = 0; while (i < F_.length - 1 && F_[i + 1][0] <= t) i++; const A = F_[i][1], a = ort(A); orbit.minDistance = A.r * .25; orbit.maxDistance = A.r * 12; kamera.position.copy(a); orbit.target.copy(A.c); if (i) { const w = r(t, F_[i][0], F_[i][0] + 1.1), B = F_[i - 1][1]; kamera.position.lerpVectors(ort(B), a, w); orbit.target.lerpVectors(B.c, A.c, w); } }
@@ -302,8 +303,17 @@
     for (const w of szene.waende) { const n = M(...NORM[w.n]), c = M(...NORM[w.n].map((x, i) => x * [111, 84, 0][i])); const da = w.da ? w.da() : 1, vor = kamera.position.clone().sub(c).dot(n) > 0; w.h = w.h ?? (vor ? w.min : 1); w.h += ((vor ? w.min : 1) - w.h) * Math.min(1, dt * 8 || 1); klar(w.o, w.h * da); }
     renderer.render(buehne, kamera); const B = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
     const sicht = [];
-    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(B < 600 && (l.weit || uhr > (l.klein ?? 1e9))); l.el.style.display = an ? '' : 'none'; if (!an) continue; l.w = l.w || l.el.offsetWidth; l.h = l.h || l.el.offsetHeight; let x = (p.x + 1) / 2 * B; const w = l.w / 2 + 4; if (x > -8 && x < B + 8 && w * 2 < B) x = Math.min(Math.max(x, w), B - w); l.x = x; l.y = (1 - p.y) / 2 * H; sicht.push(l); }
-    sicht.sort((a, b) => a.y - b.y).forEach((l, i) => { for (let k = 0; k < i; k++) { const q = sicht[k]; if (Math.abs(l.x - q.x) < (l.w + q.w) / 2 + 3 && Math.abs(l.y - q.y) < (l.h + q.h) / 2 + 2) l.y = q.y + (l.h + q.h) / 2 + 2; } l.el.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-50%)`; });
+    for (const l of szene.L) { const p = l.p.clone().project(kamera), an = p.z < 1 && uhr >= l.von && Math.min(uhr, szene.T) <= l.bis && !(B < 600 && (l.weit || uhr > (l.klein ?? 1e9))); l.el.style.display = an ? '' : 'none'; if (!an) continue; l.w = l.w || l.el.offsetWidth; l.h = l.h || l.el.offsetHeight; const x = (p.x + 1) / 2 * B, y = (1 - p.y) / 2 * H, w = Math.min(l.w / 2 + 4, B / 2), weit = l.art === 'name' ? 8 : H * .6; if (x < -8 || x > B + 8 || y < -weit || y > H + weit) { l.el.style.display = 'none'; continue; } l.x = Math.min(Math.max(x, w), B - w); [l.o, l.u] = platz(l, H); l.y = Math.min(Math.max(y, l.o), l.u); sicht.push(l); }
+    const eng = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 3, ab = (a, b) => (a.h + b.h) / 2 + 2;
+    sicht.sort((a, b) => a.y - b.y).forEach((l, i) => { for (let k = 0; k < i; k++) { const q = sicht[k]; if (eng(l, q) && Math.abs(l.y - q.y) < ab(l, q)) l.y = q.y + ab(l, q); } });
+    for (let i = sicht.length - 1; i >= 0; i--) { const l = sicht[i]; for (let k = sicht.length - 1; k > i; k--) { const q = sicht[k]; if (eng(l, q) && l.y > q.y - ab(l, q)) l.y = q.y - ab(l, q); } l.y = Math.min(l.y, l.u); }      // unten ist Schluss: von dort nach oben schieben
+    sicht.forEach(l => { l.el.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-50%)`; });
+  }
+  /* Beschriftungen bleiben im Bild und liegen nie unter einem Knopf */
+  let hind = [], hindZeit = 0;
+  function platz(l, H) {
+    const n = performance.now(); if (n - hindZeit > 600) { hindZeit = n; const c = renderer.domElement.getBoundingClientRect(); hind = [...document.querySelectorAll('.b3-buehne .b3-zurueck, .b3-buehne .b3-werkzeug button')].map(e => e.getBoundingClientRect()).filter(q => q.width && q.top < c.bottom).map(q => [q.left - c.left - 4, q.top - c.top - 4, q.right - c.left + 4, q.bottom - c.top + 4]); }
+    const a = l.w / 2, b = l.h / 2; let o = b + 3, u = H - b - 3; for (const q of hind) if (l.x + a > q[0] && l.x - a < q[2]) { if (q[1] + q[3] > H) u = Math.min(u, q[1] - b); else o = Math.max(o, q[3] + b); } return [o, u];
   }
   function zeige(s) {
     if (szene) { buehne.remove(szene.g); weg(szene.g); } szene = s; buehne.add(s.g); $('#marken').innerHTML = ''; for (const l of s.L) { l.el = document.createElement('span'); l.el.className = l.art; l.el.textContent = l.text; l.el.style.display = 'none'; $('#marken').append(l.el); }

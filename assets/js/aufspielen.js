@@ -5,7 +5,7 @@
   const KN = [...document.querySelectorAll('[data-fw]')]; if (!('serial' in navigator)) { KN.forEach(b => b.disabled = true); $('#auf').insertAdjacentHTML('beforeend', '<p class="warnung">Dieser Browser kann das nicht. Öffne die Seite am Computer in Chrome oder Edge.</p>'); return; }
   const bytes = atob;      // diese Fassung der Bibliothek will Text mit einem Zeichen je Byte
   async function auf(art) {
-    const F = window.MBFW[art]; let port; try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+    const F = window.MBFW[art]; let port; try { port = await navigator.serial.requestPort(); } catch (e) { $('#auf-lauf').hidden = false; balken(0); text('Es ist kein Anschluss ausgewählt. Steht in der Liste keiner mit „CP2102“ oder „USB Serial“? Dann nimm ein anderes USB-Kabel, denn viele können nur laden, und steck es direkt in den Computer. Am Windows-PC kann der Treiber „CP210x“ fehlen.'); return; }
     KN.forEach(b => b.disabled = true); $('#auf-lauf').hidden = false; balken(0); text('Suche den ESP32 …'); let T, gut = false;
     try {
       await window.MBTEST.zu(); T = new window.ESPTOOL.Transport(port, false); const L = new window.ESPTOOL.ESPLoader({ transport: T, baudrate: 460800, romBaudrate: 115200, enableTracing: false, terminal: { clean() { }, write: log, writeLine: t => log(t + '\n') } });

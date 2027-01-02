@@ -13,3 +13,6 @@
 .fe .b3-inhalt ul:not([class]) { margin: 0 0 12px; padding-left: 20px; line-height: 1.5; } .fe .b3-inhalt a { font-weight: 600; }
 .fe-tisch { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin: 10px 0 20px; }
 .fe-wert { display: block; font-weight: 600; margin: 4px 0 14px; } .fe-wert input { display: block; width: 100%; max-width: 260px; min-height: 48px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--linie); border-radius: 10px; background: var(--flaeche); color: var(--text); font: 500 1.05rem var(--sans); } .fe-text { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px solid var(--linie); border-radius: 10px; background: var(--flaeche); color: var(--text); font: inherit; }
+.b3-roll .b3-nav { padding: 0; margin: 2px 0 14px; border: 0; background: none; } .b3-wahl .fe-weg ol { display: block; list-style: decimal; margin: 0 0 12px; padding-left: 22px; } .b3-wahl .fe-weg li a { display: inline; height: auto; border: 0; background: none; color: var(--akzent); text-decoration: underline; }
+.fe-tab td { overflow-wrap: anywhere; } .fe-tab td:first-child { min-width: 5.2em; } .fe-tab td:last-child, .fe-tab th:last-child { padding-right: 0; }
+.fe .b3-mm { grid-template-columns: 84px minmax(0, 1fr); padding: 10px 12px; } .fe .b3-mm .b3-vc { width: 84px; }

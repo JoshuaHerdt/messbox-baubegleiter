@@ -325,7 +325,7 @@ pre.cmd { background: #1e232b; color: #e8edf3; padding: 12px 14px; border-radius
 .pruefen.klein { padding: 10px 14px; margin: 12px 0 0; font-size: .92rem; }
 @media (max-width: 699px) { .platte { grid-template-columns: minmax(0, 1fr); } .platte-bild { max-width: 320px; } }
 .liste-druck { padding: 4px 16px; }
-.druckteil { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linie); }
+.druckteil { display: grid; grid-template-columns: 112px minmax(210px, 1fr) minmax(0, 1.5fr); gap: 6px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linie); }
 .druckteil:first-child { border-top: 0; }
 .dt-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dt-aktion { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: flex-end; }
